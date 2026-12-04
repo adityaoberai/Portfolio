@@ -1,12 +1,10 @@
 # Dependency maintenance
 
-Last reviewed: 29 October 2026, using a clean install of `package-lock.json`.
+Last reviewed: 5 December 2026, using a clean npm cache and `package-lock.json`.
 
-## 31 October audit follow-up
+## 5 December audit update
 
-A clean install of the unchanged lockfile now fails the audit on [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), a moderate minimatch advisory published to the GitHub Advisory Database on 30 October. ESLint installs minimatch 3.1.5 and typescript-eslint installs 9.0.9. Both are lint dependencies; the advisory lists versions below 11.0.1 as affected, and the current 3.x and 9.x releases have no compatible patched version.
-
-Replacing minimatch 3 with 11 through a blanket override changes its API and needs a compatibility review. Keep the audit finding open until the lint toolchain can adopt a patched version or the applicability of the advisory has been reviewed.
+The audit had failed CI since 31 October, first on a minimatch advisory in the lint toolchain and then on newer SvelteKit, adapter-node, cross-spawn, and ws advisories. Updates within the current version ranges fix most of them: SvelteKit 2.70.4, adapter-node 5.5.8 (still pinned exactly), typescript-eslint 8.74.0 with a patched minimatch, cross-spawn 7.1.2, and ws 8.23.1. The `deepmerge` exception is removed because GitHub withdrew [GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4) on 16 November. Two new SvelteKit advisories affect only remote functions, which the site does not use, and have no SvelteKit 2 fix, so they are exceptions below.
 
 ## Audit policy
 
@@ -18,15 +16,16 @@ CI runs `npm run audit` at the strictest level: a finding of any severity fails 
 
 ## Exceptions
 
-The table lists the three triaged exceptions. Packages that depend on an affected package can also appear in audit output under the same advisory.
+The table lists the four triaged exceptions. Packages that depend on an affected package can also appear in audit output under the same advisory.
 
-| Advisory                                                                 | Dependency                                                                                            | Exposure in this repository                                                                                          | Follow-up                                                                                                                                                                     |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [GHSA-pfhg-q3qv-9q6r](https://github.com/advisories/GHSA-pfhg-q3qv-9q6r) | SvelteKit 2                                                                                           | The site has no form actions and does not use `use:enhance`.                                                         | Fixed in SvelteKit 3; see [Framework migration](#framework-migration).                                                                                                        |
-| [GHSA-27mw-82g8-phjj](https://github.com/advisories/GHSA-27mw-82g8-phjj) | SvelteKit 2                                                                                           | No prerendered page sets a cache-control header. The only explicit value is fixed, on the server-rendered home page. | Fixed in SvelteKit 3.                                                                                                                                                         |
-| [GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4) | `deepmerge` 4.3.1, via the Svelte Vite plugin and Rollup's node-resolve plugin (used by adapter-node) | Build tooling only: it merges this repository's own configuration and is not in the server bundle.                   | No patched release exists; 4.3.1 (March 2023) is the latest. The latest Svelte Vite plugin, 7.3.1, still depends on it, so SvelteKit 3 will not clear this. Recheck upstream. |
+| Advisory                                                                 | Dependency                     | Exposure in this repository                                                                                                                        | Follow-up                                                                     |
+| ------------------------------------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [GHSA-pfhg-q3qv-9q6r](https://github.com/advisories/GHSA-pfhg-q3qv-9q6r) | SvelteKit 2                    | The site has no form actions and does not use `use:enhance`.                                                                                       | Fixed in SvelteKit 3; see [Framework migration](#framework-migration).        |
+| [GHSA-27mw-82g8-phjj](https://github.com/advisories/GHSA-27mw-82g8-phjj) | SvelteKit 2                    | No prerendered page sets a cache-control header. The only explicit value is fixed, on the server-rendered home page.                               | Fixed in SvelteKit 3.                                                         |
+| [GHSA-3r8g-jcqq-3p5j](https://github.com/advisories/GHSA-3r8g-jcqq-3p5j) | SvelteKit 2 (2.42.0 and later) | Remote functions only. The site has no `.remote.ts` files, does not enable `experimental.remoteFunctions`, and imports nothing from `$app/server`. | Fixed after SvelteKit 3.1.0; see [Framework migration](#framework-migration). |
+| [GHSA-6cf5-gc4q-fm3x](https://github.com/advisories/GHSA-6cf5-gc4q-fm3x) | SvelteKit 2 (2.60.1 and later) | Remote functions only (`query.batch`), as above.                                                                                                   | Fixed after SvelteKit 3.1.0.                                                  |
 
-The exposure notes describe the current code. Revisit them when adding form actions, dynamic headers, cookies, or build plugins.
+The exposure notes describe the current code. Revisit them when adding form actions, remote functions, dynamic headers, cookies, or build plugins.
 
 ## Fixed with an override
 
@@ -34,6 +33,6 @@ The exposure notes describe the current code. Revisit them when adding form acti
 
 ## Framework migration
 
-SvelteKit 3 fixes both SvelteKit advisories. Version 3.1.0 needs Vite 8, TypeScript 6, the Svelte Vite plugin 7, and Svelte 5.57.1 or later; adapter-node 6 is the matching adapter. The repository's Node 22.18 minimum already meets its requirement. Prepare and validate these as one change. Rerun the complete CI suite, then check the Appwrite Sites preview, mode-cookie behavior, redirect status codes, WebGL fallback, and the physical-device checks in [room.md](room.md). Afterwards, remove the two SvelteKit exceptions and the `cookie` override, and reassess `deepmerge` against the resolved dependency tree.
+SvelteKit 3 fixes all four SvelteKit advisories; the two remote-function advisories affect 3.1.0 and earlier, so migrate to a later 3.x release. Version 3.1.0 needs Vite 8, TypeScript 6, the Svelte Vite plugin 7, and Svelte 5.57.1 or later; adapter-node 6 is the matching adapter. The repository's Node 22.18 minimum already meets its requirement. Prepare and validate these as one change. Rerun the complete CI suite, then check the Appwrite Sites preview, mode-cookie behavior, redirect status codes, WebGL fallback, and the physical-device checks in [room.md](room.md). Afterwards, remove the four SvelteKit exceptions and the `cookie` override.
 
-Do not run `npm audit fix --force` as a cleanup shortcut: it proposes major framework changes that need deployment and browser validation. Despite what it reports, it would not resolve `deepmerge` either.
+Do not run `npm audit fix --force` as a cleanup shortcut: it proposes major framework changes that need deployment and browser validation.

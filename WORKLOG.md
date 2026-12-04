@@ -13,6 +13,12 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 5 December 2026 – Dependency audit back to passing
+
+- PR CI had failed at `npm run audit` since 31 October, which stopped each run before the build and browser tests. Updates within the current version ranges fix the minimatch, cross-spawn (one critical, two high), ws, and most SvelteKit findings: SvelteKit 2.70.4, adapter-node 5.5.8 (pinned exactly, as before), typescript-eslint 8.74.0, cross-spawn 7.1.2, and ws 8.23.1.
+- Removed the `deepmerge` exception: GitHub withdrew that advisory on 16 November. Added exceptions for two SvelteKit 2 advisories with no 2.x fix (one high, one moderate). Both affect only remote functions, which the site does not use. [maintenance.md](docs/maintenance.md) records the exposure notes; SvelteKit 3 after 3.1.0 clears all four SvelteKit exceptions.
+- Validation: `npm run audit` passes with a fresh npm cache, and type checking, lint, 34 unit tests, the build, and all 79 browser tests pass on the updated tree.
+
 ## 5 December 2026 – Welcome over the loading room, and short links
 
 - The welcome now opens over the room, which starts loading behind it, and replaces the separate loading card for first-time visitors. Entering closes it and keeps the loaded room on `/`; `POST /mode` saves the room preference instead of navigating to `/world`. Entering before the room is ready keeps the welcome up as "Opening the room…" until the room opens or fails. A saved room view and direct `/world` visits have no welcome, so they keep the loading card. Visitors who choose On paper from the welcome now download the room's scene code too.
