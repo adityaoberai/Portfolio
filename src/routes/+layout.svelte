@@ -5,9 +5,9 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { afterNavigate, onNavigate } from '$app/navigation';
-	import { readJourney } from '$lib/world/journey';
-	import V3Header from '$lib/components/V3Header.svelte';
-	import V3Footer from '$lib/components/V3Footer.svelte';
+	import { readJourney } from '#lib/world/journey.ts';
+	import V3Header from '#lib/components/V3Header.svelte';
+	import V3Footer from '#lib/components/V3Footer.svelte';
 
 	const { children } = $props();
 	const path = $derived(page.url.pathname.replace(/\/$/, ''));
@@ -20,6 +20,8 @@
 		readJourney();
 	});
 	onNavigate((navigation) => {
+		// Shallow navigations (room panels, photo viewer) stay on the same page.
+		if (navigation.shallow && navigation.type === 'goto') return;
 		const surfaces = new Set(['/', '/world', '/index']);
 		if (
 			!navigation.from ||
@@ -39,7 +41,8 @@
 			void transition.finished.catch(() => {});
 		});
 	});
-	afterNavigate(() => {
+	afterNavigate(({ shallow, type }) => {
+		if (shallow && type === 'goto') return;
 		if ((page.url.pathname === '/index' || page.data.mode === 'index') && page.url.hash) {
 			// Section IDs are plain words; malformed shared fragments need no decoding.
 			document.getElementById(page.url.hash.slice(1))?.focus({ preventScroll: true });

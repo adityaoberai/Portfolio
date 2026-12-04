@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
 	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { pushState, replaceState } from '$app/navigation';
-	import { withWidth } from '$lib/data/photography';
-	import { trackEvent } from '$lib/analytics';
+	import { goto } from '$app/navigation';
+	import { withWidth } from '#lib/data/photography.ts';
+	import { trackEvent } from '#lib/analytics.ts';
 	interface Photo {
 		id: string;
 		title: string;
@@ -30,12 +30,14 @@
 			return;
 		event?.preventDefault();
 		opener = event?.currentTarget instanceof HTMLElement ? event.currentTarget : opener;
-		pushState('', { ...page.state, photo: { scope, id: photos[index].id } });
+		const state = { ...page.state, photo: { scope, id: photos[index].id } };
+		void goto('', { shallow: true, state });
 	}
 	function step(direction: number) {
 		if (selected === null) return;
 		const next = (selected + direction + photos.length) % photos.length;
-		replaceState('', { ...page.state, photo: { scope, id: photos[next].id } });
+		const state = { ...page.state, photo: { scope, id: photos[next].id } };
+		void goto('', { shallow: true, replace: true, state });
 	}
 	function dismiss() {
 		if (page.state.photo?.scope === scope) history.back();

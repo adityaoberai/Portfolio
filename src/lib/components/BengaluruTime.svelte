@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { bengaluruTime } from '$lib/data/now';
+	import { bengaluruTime } from '#lib/data/now.ts';
 
 	let date = $state<Date | null>(null);
 	onMount(() => {

@@ -1,4 +1,4 @@
-import { trackEvent } from '$lib/analytics';
+import { trackEvent } from '#lib/analytics.ts';
 
 type ContactSection = { section: string; page?: string };
 

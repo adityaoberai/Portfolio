@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import ModeSwitch from './ModeSwitch.svelte';
-	import { sections } from '$lib/data/sections';
+	import { sections } from '#lib/data/sections.ts';
 
 	// Deep pages get a section nav; World and Index have their own wayfinding.
 	// `overlay` floats the header over the full-page room.

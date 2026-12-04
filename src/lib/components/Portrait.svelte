@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { site } from '$lib/data/site';
+	import { site } from '#lib/data/site.ts';
 
 	// 480px derived copies (npm run assets); /aditya.jpg stays full size for organizers (/pic).
 	let {

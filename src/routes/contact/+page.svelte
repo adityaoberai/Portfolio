@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { contactVisibility } from '$lib/contact-visibility';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import Row from '$lib/components/Row.svelte';
-	import { site } from '$lib/data/site';
-	import { socialLinks, sponsorLink } from '$lib/data/links';
-	import { pexelsProfile } from '$lib/data/photography';
-	import { collection } from '$lib/data/collection';
+	import { contactVisibility } from '#lib/contact-visibility.ts';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import Row from '#lib/components/Row.svelte';
+	import { site } from '#lib/data/site.ts';
+	import { socialLinks, sponsorLink } from '#lib/data/links.ts';
+	import { pexelsProfile } from '#lib/data/photography.ts';
+	import { collection } from '#lib/data/collection.ts';
 
 	const domain = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 	const rows = [

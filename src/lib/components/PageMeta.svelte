@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { site } from '$lib/data/site';
-	import { canonicalPath } from '$lib/data/canonical';
-	import { person, type StructuredEntity } from '$lib/data/identity';
+	import { site } from '#lib/data/site.ts';
+	import { canonicalPath } from '#lib/data/canonical.ts';
+	import { person, type StructuredEntity } from '#lib/data/identity.ts';
 
 	let {
 		title,

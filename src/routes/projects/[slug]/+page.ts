@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { projectPages } from '$lib/data/projects';
+import { projectPages } from '#lib/data/projects.ts';
 import type { EntryGenerator, PageLoad } from './$types';
 
 export const entries: EntryGenerator = () => projectPages.map(({ slug }) => ({ slug }));

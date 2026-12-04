@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
-	import type { ContentTracking } from '$lib/analytics';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
+	import type { ContentTracking } from '#lib/analytics.ts';
 	// One entry in a V3 list: talks, podcasts, links, essays.
 	let {
 		meta,

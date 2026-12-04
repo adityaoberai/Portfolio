@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page as room } from '$lib/data/room';
-	import { site } from '$lib/data/site';
+	import { page as room } from '#lib/data/room.ts';
+	import { site } from '#lib/data/site.ts';
 
 	// The room loads behind the welcome, so the welcome is also its loading screen.
 	let { status, ondone }: { status: 'loading' | 'ready' | 'error'; ondone: () => void } = $props();
@@ -77,7 +77,7 @@
 		{room.welcome.lead}
 		<span class="keys">{room.welcome.keys}</span><span class="touch">{room.welcome.touch}</span>
 	</p>
-	<div class="actions" data-sveltekit-preload-data="off" data-sveltekit-replacestate="true">
+	<div class="actions" data-sveltekit-preload-data="false" data-sveltekit-replacestate="true">
 		<a class="btn-primary" href="/world" aria-disabled={entering || undefined} onclick={follow}
 			>{#if entering}{room.loading.title}{:else}Enter the room <span aria-hidden="true">→</span
 				>{/if}</a

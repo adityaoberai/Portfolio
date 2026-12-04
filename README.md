@@ -6,7 +6,7 @@ The home page is **My room**: a small 3D bedroom you can walk around, where each
 
 ## Stack
 
-- SvelteKit 2, Svelte 5, TypeScript, Tailwind CSS 4
+- SvelteKit 3, Svelte 5, Vite 8, TypeScript 6, Tailwind CSS 4
 - Three.js for the room, loaded only where the room is shown
 - `@sveltejs/adapter-node`: `/` serves the room behind a welcome dialog, or the visitor's saved view from their `mode` cookie. Most other pages are prerendered.
 - Hosted on Appwrite Sites, with Appwrite Analytics for events
@@ -68,7 +68,7 @@ CI checks static page routes and reads the project and talk detail links from th
 
 ## Short links
 
-Guessable paths such as `/resume`, `/cv`, `/email`, `/meet`, `/linkedin`, `/github`, `/talks`, and `/blog` redirect to the resume, the contact page, profiles, and site sections. They are listed in `src/lib/data/shortlinks.ts`, and one route (`src/routes/[...path=shortlink]`) serves all of them at runtime with a real 301 or 302. Matching ignores case and a trailing slash; any other path is still a 404. To add one, add a line to that file. `npm test` fails if a short link reuses a page or file path or points to a missing local destination, and the browser check in `tests/browser/pages.spec.ts` verifies the status codes.
+Guessable paths such as `/resume`, `/cv`, `/email`, `/meet`, `/linkedin`, `/github`, `/talks`, and `/blog` redirect to the resume, the contact page, profiles, and site sections. They are listed in `src/lib/data/shortlinks.ts`, and one route (`src/routes/[...path=shortlink]`, matched by `src/params.ts`) serves all of them at runtime with a real 301 or 302. Matching ignores case and a trailing slash; any other path is still a 404. To add one, add a line to that file. `npm test` fails if a short link reuses a page or file path or points to a missing local destination, and the browser check in `tests/browser/pages.spec.ts` verifies the status codes.
 
 ## Search and answer discovery
 

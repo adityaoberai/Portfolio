@@ -1,6 +1,6 @@
-import { browser, dev } from '$app/environment';
+import { browser, dev } from '$app/env';
 import { Analytics, Tracking } from 'appwrite';
-import { client } from '$lib/appwrite';
+import { client } from '#lib/appwrite.ts';
 
 type PortfolioEvent =
 	| 'room_station_opened'

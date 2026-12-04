@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import { about } from '$lib/data/about';
-	import { identityProfiles, microsoftInterview } from '$lib/data/profile';
-	import Portrait from '$lib/components/Portrait.svelte';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import { about } from '#lib/data/about.ts';
+	import { identityProfiles, microsoftInterview } from '#lib/data/profile.ts';
+	import Portrait from '#lib/components/Portrait.svelte';
 </script>
 
 <PageMeta

@@ -6,7 +6,7 @@ declare global {
 		// interface Locals {}
 		// interface PageData {}
 		interface PageState {
-			roomPanel?: import('$lib/world/layout').StationId | null;
+			roomPanel?: import('#lib/world/layout.ts').StationId | null;
 			roomPanelEntry?: boolean;
 			photo?: { scope: string; id: string };
 		}

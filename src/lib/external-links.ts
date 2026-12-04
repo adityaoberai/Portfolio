@@ -1,4 +1,4 @@
-import { site } from '$lib/data/site';
+import { site } from '#lib/data/site.ts';
 
 const siteOrigin = new URL(site.url).origin;
 

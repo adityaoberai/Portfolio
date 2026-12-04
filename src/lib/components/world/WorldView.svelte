@@ -1,20 +1,20 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { beforeNavigate, pushState, replaceState } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { page as route } from '$app/state';
-	import { trackEvent } from '$lib/analytics';
-	import V3Header from '$lib/components/V3Header.svelte';
-	import BengaluruTime from '$lib/components/BengaluruTime.svelte';
+	import { trackEvent } from '#lib/analytics.ts';
+	import V3Header from '#lib/components/V3Header.svelte';
+	import BengaluruTime from '#lib/components/BengaluruTime.svelte';
 	import MusicDock from './MusicDock.svelte';
 	import RoomMenu from './RoomMenu.svelte';
 	import StationPanel from './StationPanel.svelte';
 	import RoomJoystick from './RoomJoystick.svelte';
 	import WelcomeDialog from './WelcomeDialog.svelte';
-	import { curiosities, page as copy, stationById, stations } from '$lib/data/room';
-	import type { Curiosity } from '$lib/data/world';
-	import type { CuriosityId, StationId } from '$lib/world/layout';
-	import { readJourney, rememberJourney, stationId, type RoomJourney } from '$lib/world/journey';
-	import type { HoverTarget, RoomController, RoomState } from '$lib/world/scene';
+	import { curiosities, page as copy, stationById, stations } from '#lib/data/room.ts';
+	import type { Curiosity } from '#lib/data/world.ts';
+	import type { CuriosityId, StationId } from '#lib/world/layout.ts';
+	import { readJourney, rememberJourney, stationId, type RoomJourney } from '#lib/world/journey.ts';
+	import type { HoverTarget, RoomController, RoomState } from '#lib/world/scene.ts';
 
 	// With `welcome`, the room loads behind the welcome dialog instead of a loading card.
 	let { welcome = false }: { welcome?: boolean } = $props();
@@ -113,7 +113,10 @@
 				: 0
 		});
 	}
-	beforeNavigate(() => remember());
+	// Shallow history entries (open panels) are saved by their callers.
+	beforeNavigate(({ shallow, type }) => {
+		if (!(shallow && type === 'goto')) remember();
+	});
 	const quietFocus = { preventScroll: true, focusVisible: false };
 	function focusRoom() {
 		canvas.focus(quietFocus);
@@ -130,13 +133,32 @@
 	function baseUrl() {
 		return `${route.url.pathname}${route.url.search}`;
 	}
+	// SvelteKit 3 applies shallow history entries asynchronously, after the panel state here has
+	// changed. Until they land, `requested` stands in for the newest one and the panel effect
+	// waits, as when SvelteKit 2 applied them synchronously.
+	let panelEntries = $state(0);
+	let requested: { hash: string; state: typeof route.state } = { hash: '', state: {} };
+	function panelEntry() {
+		return panelEntries ? requested : { hash: location.hash, state: route.state };
+	}
+	function setPanelEntry(hash: string, replace: boolean, state: typeof route.state) {
+		requested = { hash, state };
+		panelEntries += 1;
+		void goto(`${baseUrl()}${hash}`, { shallow: true, replace, state }).finally(() => {
+			panelEntries -= 1;
+		});
+	}
+	function closePanelEntry() {
+		const { state } = panelEntry();
+		setPanelEntry('', true, { ...state, roomPanel: null, roomPanelEntry: false });
+	}
 	function selectStation(id: StationId) {
 		lastStation = id;
 		pending = id;
-		if (location.hash !== `#${id}`) {
-			const state = { ...route.state, roomPanel: id, roomPanelEntry: true };
-			if (route.state.roomPanelEntry) replaceState(`${baseUrl()}#${id}`, state);
-			else pushState(`${baseUrl()}#${id}`, state);
+		const entry = panelEntry();
+		if (entry.hash !== `#${id}`) {
+			const state = { ...entry.state, roomPanel: id, roomPanelEntry: true };
+			setPanelEntry(`#${id}`, entry.state.roomPanelEntry === true, state);
 		}
 		remember();
 	}
@@ -196,8 +218,8 @@
 		if (!dialog.open && open) closeStation();
 	}
 	function dismissStation() {
-		if (route.state.roomPanelEntry) history.back();
-		else replaceState(baseUrl(), { ...route.state, roomPanel: null, roomPanelEntry: false });
+		if (panelEntry().state.roomPanelEntry) history.back();
+		else closePanelEntry();
 	}
 	function closeStation() {
 		if (disposed) return;
@@ -245,7 +267,7 @@
 			route.state.roomPanel === undefined
 				? stationId(route.url.hash.slice(1))
 				: stationId(route.state.roomPanel);
-		if (status === 'loading') return;
+		if (status === 'loading' || panelEntries) return;
 		if (id) {
 			if (id === open || id === pending) return;
 			pending = id;
@@ -394,7 +416,7 @@
 		if (open || pending) {
 			dialog.close();
 			closeStation();
-			replaceState(baseUrl(), { ...route.state, roomPanel: null, roomPanelEntry: false });
+			closePanelEntry();
 		}
 		window.clearTimeout(noteTimer);
 		note = null;
@@ -477,7 +499,7 @@
 		if (!musicOn && touchControls && pending) {
 			pending = null;
 			room?.cancelVisit();
-			replaceState(baseUrl(), { ...route.state, roomPanel: null, roomPanelEntry: false });
+			closePanelEntry();
 		}
 		setMusic(!musicOn);
 		backToRoom();
@@ -597,7 +619,7 @@
 		const timeout = window.setTimeout(() => {
 			if (status === 'loading') status = 'error';
 		}, 15000);
-		void import('$lib/world/scene')
+		void import('#lib/world/scene.ts')
 			.then(({ createRoom }) => {
 				if (cancelled) return;
 				room = createRoom(canvas, {
