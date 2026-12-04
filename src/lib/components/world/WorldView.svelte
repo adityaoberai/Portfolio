@@ -122,10 +122,12 @@
 		if (status === 'ready') focusRoom();
 		else menuButton.focus({ preventScroll: true });
 	}
-	async function enterRoom() {
+	// Leaving the welcome focuses the room, or walks to the place the visitor picked.
+	async function enterRoom(station?: StationId) {
 		welcoming = false;
 		await tick();
-		backToRoom();
+		if (station) visit(station);
+		else backToRoom();
 	}
 	function baseUrl() {
 		return `${route.url.pathname}${route.url.search}`;

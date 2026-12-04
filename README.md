@@ -72,7 +72,7 @@ Guessable paths such as `/resume`, `/cv`, `/email`, `/meet`, `/linkedin`, `/gith
 
 ## Search and answer discovery
 
-The welcome dialog includes the introduction and links to `/world` and `/index` in the initial HTML. The index links to the portfolio pages. The longer biography lives in the mirror and on `/about`. Search metadata and crawlable links follow [Google's SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide).
+The welcome dialog includes Aditya's name and role, the introduction, and links into the room (`/world` and `/world#station`) in the initial HTML; the room's header behind it links to `/index`. The index links to the portfolio pages. The longer biography lives in the mirror and on `/about`. Search metadata and crawlable links follow [Google's SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide).
 
 `/about` uses `ProfilePage` and shares a stable `Person` ID with project, talk, and writing metadata. Edit the career dates, recognition, and public profiles in `src/lib/data/profile.ts`. Each project or talk with a `detail` record in `src/lib/data/projects.ts` or `src/lib/data/talks.ts` gets a prerendered page, a listing link, and a sitemap entry. Keep its slug stable and add sources for claims, outcomes, and co-speaker credits.
 

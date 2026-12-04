@@ -13,6 +13,12 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 5 December 2026 – Welcome links into the room
+
+- Following Aditya's review, the welcome swaps "See it on paper" for links to six places in the room: Work & build, Writing, Community & speaking, Photography, About, and Elsewhere & contact. Each links to `/world#station`. A plain click enters the room and walks to that station, which opens on arrival. An early click waits in the welcome like Enter does. The list is `page.welcome.places` in `world.ts`, labelled with each station's area; a unit test keeps it to visible stations.
+- Rewrote the copy. Name and role moved to a small line above the title, and the bio sentence and the controls line became one paragraph: "Everything I do lives somewhere in this room." plus the keyboard or touch instructions. On paper stays in the room's header, which remains in the initial HTML behind the welcome.
+- Validation: lint, type checking, 35 unit tests, and the build pass, plus the 21 mode, discovery, and accessibility browser tests, including a new check that a place link walks to the camera and opens it. The no-JavaScript check now reaches the index through the room's fallback link. Desktop and 390 × 844 screenshots checked. PR CI passed on the previous push (run 47437034260), the first full browser run in CI since 31 October.
+
 ## 5 December 2026 – Dependency audit back to passing
 
 - PR CI had failed at `npm run audit` since 31 October, which stopped each run before the build and browser tests. Updates within the current version ranges fix the minimatch, cross-spawn (one critical, two high), ws, and most SvelteKit findings: SvelteKit 2.70.4, adapter-node 5.5.8 (pinned exactly, as before), typescript-eslint 8.74.0, cross-spawn 7.1.2, and ws 8.23.1.

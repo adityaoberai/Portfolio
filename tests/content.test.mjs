@@ -148,3 +148,12 @@ test('short links never shadow a page or file, and lead somewhere real', async (
 	assert.equal(findShortLink('constructor'), undefined);
 	assert.equal(findShortLink('resume/pdf'), undefined);
 });
+
+test('world.ts: the welcome links only to visible stations, once each', async () => {
+	const { page, stationById } = await import('../src/lib/data/room.ts');
+	const { places } = page.welcome;
+	assert.ok(places.length > 0);
+	assert.equal(new Set(places).size, places.length, 'duplicate welcome place');
+	for (const id of places)
+		assert.ok(stationById[id], `welcome place "${id}" is not a visible station`);
+});

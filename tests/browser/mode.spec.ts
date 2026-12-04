@@ -13,7 +13,9 @@ test('the first visit loads the room behind the welcome, which entering reveals'
 	const enter = welcome.getByRole('link', { name: 'Enter the room' });
 	await expect(page.locator('dialog:modal')).toHaveCount(1);
 	await expect(enter).toBeFocused();
-	await expect(welcome).toHaveAccessibleDescription(/a room you can walk around\. Use WASD/);
+	await expect(welcome).toHaveAccessibleDescription(
+		/somewhere in this room\. Walk around with WASD or the arrow keys/
+	);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
 		'Come spend a minute in my world.'
 	);
@@ -67,7 +69,7 @@ test('the welcome explains touch controls where the joystick appears', async ({ 
 		await page.goto('/');
 		const welcome = page.getByRole('dialog', { name: /Come spend a minute/ });
 		await expect(welcome).toHaveAccessibleDescription(
-			/walk around\. Tap the floor or drag the stick/
+			/somewhere in this room\. Tap the floor to walk around/
 		);
 		await expect(welcome.getByText(/WASD/)).toBeHidden();
 	} finally {
@@ -75,22 +77,37 @@ test('the welcome explains touch controls where the joystick appears', async ({ 
 	}
 });
 
-test('the welcome index link and the room switch set the preferred view', async ({
-	page,
-	context
-}) => {
-	const scripts: string[] = [];
+test('a place in the welcome walks into the room and opens it there', async ({ page, context }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
-	await page.getByRole('dialog').getByRole('link', { name: 'See it on paper' }).click();
-	await expect(page).toHaveURL(/\/index$/);
-	expect(await modeCookie(context)).toBe('index');
-	// The welcome loaded the room, so check the saved index view in a fresh page.
-	await page.close();
-	page = await context.newPage();
+	const welcome = page.getByRole('dialog', { name: /Come spend a minute/ });
+	const places = welcome.getByRole('navigation', { name: 'Or go straight to' });
+	await expect(places.getByRole('link')).toHaveText([
+		'Work & build',
+		'Writing',
+		'Community & speaking',
+		'Photography',
+		'About',
+		'Elsewhere & contact'
+	]);
+	const photography = places.getByRole('link', { name: 'Photography' });
+	await expect(photography).toHaveAttribute('href', '/world#camera');
+	await expect(page.locator('canvas')).toHaveClass(/\bloaded\b/);
+	await photography.click();
+	await expect(welcome).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Fujifilm X-T30 II', exact: true })).toBeVisible();
+	await expect(page).toHaveURL(/\/#camera$/);
+	await expect.poll(() => modeCookie(context)).toBe('world');
+});
+
+test('the index and the room switch set the preferred view', async ({ page, context }) => {
+	const scripts: string[] = [];
 	page.on('response', async (response) => {
 		if (response.request().resourceType() === 'script')
 			scripts.push(await response.text().catch(() => '')); // A later navigation can discard a response body.
 	});
+	await page.goto('/index');
+	expect(await modeCookie(context)).toBe('index');
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('bring people together');
 	await expect(

@@ -148,7 +148,15 @@ export interface WorldConfig {
 		description: string;
 		eyebrow: string;
 		title: string;
-		welcome: { lead: string; keys: string; touch: string };
+		// The welcome's how-to sentence and its links into the room. `places` are station ids,
+		// labelled with each station's `area`; picking one enters the room and walks there.
+		welcome: {
+			lead: string;
+			keys: string;
+			touch: string;
+			placesLabel: string;
+			places: StationId[];
+		};
 		hint: {
 			idleKicker: string;
 			idleTitle: string;
@@ -208,9 +216,11 @@ export const world: WorldConfig = {
 		eyebrow: "Aditya's room · Bengaluru",
 		title: 'Come spend a minute in my world.',
 		welcome: {
-			lead: 'My world is a room you can walk around.',
-			keys: 'Use WASD or the arrow keys to move, and press E beside anything to look closer.',
-			touch: 'Tap the floor or drag the stick to move, and tap anything to look closer.'
+			lead: 'Everything I do lives somewhere in this room.',
+			keys: 'Walk around with WASD or the arrow keys, and press E to look at anything up close.',
+			touch: 'Tap the floor to walk around, and tap anything to look at it up close.',
+			placesLabel: 'Or go straight to',
+			places: ['desk', 'notebook', 'corkboard', 'camera', 'mirror', 'door']
 		},
 		hint: {
 			idleKicker: 'Start anywhere',
