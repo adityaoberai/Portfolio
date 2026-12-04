@@ -100,7 +100,8 @@ test('the welcome introduces the portfolio and leads to the index without JavaSc
 		const page = await context.newPage();
 		await page.goto('/');
 		const welcome = page.getByRole('dialog');
-		await expect(welcome).toContainText('Developer Relations Lead at Appwrite');
+		await expect(welcome).toContainText("Hi, I'm Aditya.");
+		await expect(page).toHaveTitle('Aditya Oberai · Developer Relations Lead at Appwrite');
 		await expect(welcome).not.toHaveAttribute('aria-modal', 'true');
 		await expect(welcome.getByRole('link', { name: 'Enter the room' })).toHaveAttribute(
 			'href',

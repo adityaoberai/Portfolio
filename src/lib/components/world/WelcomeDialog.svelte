@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page as room, stationById } from '$lib/data/room';
-	import { site } from '$lib/data/site';
 	import type { StationId } from '$lib/world/layout';
 
 	// The room loads behind the welcome, so the welcome is also its loading screen.
@@ -80,7 +79,6 @@
 	oncancel={cancel}
 	onclose={closed}
 >
-	<p class="eyebrow">{site.name} · {site.role}</p>
 	<h1 id="welcome-title">{room.title}</h1>
 	<p id="welcome-how" class="how">
 		{room.welcome.lead}
@@ -141,16 +139,10 @@
 	dialog::backdrop {
 		background: transparent;
 	}
-	.eyebrow {
-		margin-bottom: 12px;
-		color: var(--color-ink-soft);
-		font: 500 0.8125rem / 1.4 var(--font-ui);
-	}
 	h1 {
-		max-width: 19ch;
-		font-size: var(--type-page);
+		font-size: clamp(1.75rem, 3vw, 2.5rem);
 		font-weight: 500;
-		line-height: 1.08;
+		line-height: 1.1;
 		letter-spacing: -0.02em;
 		text-wrap: balance;
 	}

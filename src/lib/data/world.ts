@@ -214,7 +214,7 @@ export const world: WorldConfig = {
 		description:
 			"Come spend a minute in Aditya Oberai's world. A small, warm room to explore, with the same story on paper a click away.",
 		eyebrow: "Aditya's room · Bengaluru",
-		title: 'Come spend a minute in my world.',
+		title: "Hi, I'm Aditya. Welcome to my world :)",
 		welcome: {
 			lead: 'Everything I do lives somewhere in this room.',
 			keys: 'Walk around with WASD or the arrow keys, and press E to look at anything up close.',
