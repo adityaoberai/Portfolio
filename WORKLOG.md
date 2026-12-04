@@ -13,6 +13,12 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 5 December 2026 – On paper link in the welcome, and room settings layout
+
+- The Appwrite review on PR #26 asked for an index link in the welcome again: the modal covers the header's On paper link, and without JavaScript the shade blocks it. Aditya chose a quiet text link, "Or read it on paper" (`page.welcome.paper`), below the places. It replaces the history entry, as the old link did. The area links stay the main choice.
+- Room settings wrapped "Less motion" onto its own line once the settings became a padded box. Low power and Less motion now share a row, with Reset view below, so the controls have room to spare.
+- Validation: lint, type checking, 35 unit tests, the build, and 57 mode, discovery, accessibility, room, and UX browser tests pass. The no-JavaScript check uses the welcome's link to `/index` again, and a new check confirms the link saves the index preference.
+
 ## 5 December 2026 – Room menu sections
 
 - Following Aditya's review, "Little things in the room" and "Room settings" no longer continue the station list's dividers. The list now ends with a bottom rule, and each section is its own rounded, lightly tinted box, 20px below the list and 8px apart (`RoomMenu.svelte`).

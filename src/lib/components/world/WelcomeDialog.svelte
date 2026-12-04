@@ -107,6 +107,9 @@
 				{/each}
 			</ul>
 		</nav>
+		<p class="paper">
+			<a class="prose-link" href="/index" data-sveltekit-replacestate>{room.welcome.paper}</a>
+		</p>
 	</div>
 	<p class="sr-only" role="status">
 		{entering && status === 'loading' ? room.loading.title : ''}
@@ -201,6 +204,15 @@
 	.places a:hover {
 		border-color: var(--color-accent);
 		color: var(--color-accent);
+	}
+	.paper {
+		margin-top: 16px;
+		font: var(--type-caption) / 1.4 var(--font-ui);
+	}
+	.paper a {
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
 	}
 	a[aria-disabled='true'] {
 		cursor: progress;

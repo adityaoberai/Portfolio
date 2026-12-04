@@ -156,6 +156,8 @@ export interface WorldConfig {
 			touch: string;
 			placesLabel: string;
 			places: StationId[];
+			// A quiet text link to On paper (`/index`) under the places.
+			paper: string;
 		};
 		hint: {
 			idleKicker: string;
@@ -220,7 +222,8 @@ export const world: WorldConfig = {
 			keys: 'Walk around with WASD or the arrow keys, and press E to look at anything up close.',
 			touch: 'Tap the floor to walk around, and tap anything to look at it up close.',
 			placesLabel: 'Or go straight to',
-			places: ['desk', 'notebook', 'corkboard', 'camera', 'mirror', 'door']
+			places: ['desk', 'notebook', 'corkboard', 'camera', 'mirror', 'door'],
+			paper: 'Or read it on paper'
 		},
 		hint: {
 			idleKicker: 'Start anywhere',

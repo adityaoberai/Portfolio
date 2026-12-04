@@ -111,14 +111,7 @@ test('the welcome introduces the portfolio and leads to the index without JavaSc
 			'href',
 			'/world#notebook'
 		);
-		// The room's header behind the welcome keeps a crawlable link to the index.
-		await expect(page.locator('header a[href="/index"]')).toHaveCount(1);
-		await welcome.getByRole('link', { name: 'Enter the room' }).click();
-		await expect(page).toHaveURL(/\/world$/);
-		await page
-			.getByRole('link', { name: /See it on paper/ })
-			.first()
-			.click();
+		await welcome.getByRole('link', { name: 'Or read it on paper' }).click();
 		await expect(page).toHaveURL(/\/index$/);
 		await expect(page.locator('main a[href="/about"]')).toBeVisible();
 		await page.goto('/');

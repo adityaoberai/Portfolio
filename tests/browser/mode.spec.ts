@@ -100,6 +100,19 @@ test('a place in the welcome walks into the room and opens it there', async ({ p
 	await expect.poll(() => modeCookie(context)).toBe('world');
 });
 
+test('the welcome links to the index, which becomes the preferred view', async ({
+	page,
+	context
+}) => {
+	await page.goto('/');
+	await page
+		.getByRole('dialog', { name: /Welcome to my world/ })
+		.getByRole('link', { name: 'Or read it on paper' })
+		.click();
+	await expect(page).toHaveURL(/\/index$/);
+	expect(await modeCookie(context)).toBe('index');
+});
+
 test('the index and the room switch set the preferred view', async ({ page, context }) => {
 	const scripts: string[] = [];
 	page.on('response', async (response) => {
