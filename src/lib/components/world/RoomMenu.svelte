@@ -161,8 +161,19 @@
 	.guide .is-near a {
 		color: var(--color-accent);
 	}
+	/* The extras sit apart from the station list, each in its own box. */
+	.guide {
+		border-bottom: 1px solid var(--color-hairline);
+	}
 	details {
-		border-top: 1px solid var(--color-hairline);
+		margin-top: 8px;
+		padding: 0 14px;
+		border: 1px solid var(--color-hairline);
+		border-radius: 10px;
+		background: #f3efe3;
+	}
+	.little-things {
+		margin-top: 20px;
 	}
 	summary {
 		display: flex;

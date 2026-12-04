@@ -13,6 +13,11 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 5 December 2026 – Room menu sections
+
+- Following Aditya's review, "Little things in the room" and "Room settings" no longer continue the station list's dividers. The list now ends with a bottom rule, and each section is its own rounded, lightly tinted box, 20px below the list and 8px apart (`RoomMenu.svelte`).
+- Validation: lint, the build, and 41 accessibility, room, and UX browser tests pass. Checked desktop and phone menus with both sections closed and open.
+
 ## 5 December 2026 – Welcome links into the room
 
 - Following Aditya's review, the welcome swaps "See it on paper" for links to six places in the room: Work & build, Writing, Community & speaking, Photography, About, and Elsewhere & contact. Each links to `/world#station`. A plain click enters the room and walks to that station, which opens on arrival. An early click waits in the welcome like Enter does. The list is `page.welcome.places` in `world.ts`, labelled with each station's area; a unit test keeps it to visible stations.
