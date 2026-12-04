@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // THE ROOM'S CONTENT. Edit this file to change what World says and shows.
 //
-// page        Title, hints, menu, loading and failure copy.
+// page        Title, welcome, hints, menu, loading and failure copy. The welcome
+//             shows `keys` on desktop and `touch` where the joystick appears.
 // stations    The objects you can inspect. Order here = order in the menu and
 //             numbering (01, 02, …). `hidden: true` switches one off: it leaves
 //             the menu and can't be clicked, but stays in the room as decor.
@@ -45,6 +46,7 @@ import { books } from './books';
 import { collection } from './collection';
 import { socialLinks, sponsorLink } from './links';
 import { now } from './now';
+import { appwriteCareer } from './profile';
 import { cameraBody, pexelsProfile } from './photography';
 import { site } from './site';
 import { talks } from './talks';
@@ -146,6 +148,17 @@ export interface WorldConfig {
 		description: string;
 		eyebrow: string;
 		title: string;
+		// The welcome's how-to sentence and its links into the room. `places` are station ids,
+		// labelled with each station's `area`; picking one enters the room and walks there.
+		welcome: {
+			lead: string;
+			keys: string;
+			touch: string;
+			placesLabel: string;
+			places: StationId[];
+			// A quiet text link to On paper (`/index`) under the places.
+			paper: string;
+		};
 		hint: {
 			idleKicker: string;
 			idleTitle: string;
@@ -203,7 +216,15 @@ export const world: WorldConfig = {
 		description:
 			"Come spend a minute in Aditya Oberai's world. A small, warm room to explore, with the same story on paper a click away.",
 		eyebrow: "Aditya's room · Bengaluru",
-		title: 'Come spend a minute in my world.',
+		title: "Hi, I'm Aditya. Welcome to my world :)",
+		welcome: {
+			lead: 'Everything I do lives somewhere in this room.',
+			keys: 'Walk around with WASD or the arrow keys, and press E to look at anything up close.',
+			touch: 'Tap the floor to walk around, and tap anything to look at it up close.',
+			placesLabel: 'Or go straight to',
+			places: ['desk', 'notebook', 'corkboard', 'camera', 'mirror', 'door'],
+			paper: 'Or read it on paper'
+		},
 		hint: {
 			idleKicker: 'Start anywhere',
 			idleTitle: 'Walk up to something.',
@@ -261,13 +282,19 @@ export const world: WorldConfig = {
 			short: 'notebook',
 			area: 'Writing',
 			world: 'write',
-			summary: 'Essays on home, friendship, and being human. Plus 100+ technical articles.',
+			summary: `Essays on home, friendship, and being human. Plus ${appwriteCareer.articles} technical articles.`,
 			section: 'writing',
 			panel: {
 				title: 'Pages from the notebook',
 				lead: 'The personal essays live on oberai.blog; the professional writing lives on the Appwrite blog.',
 				blocks: [
 					{ type: 'items', style: 'pages', items: [{ type: 'essay', limit: 3 }] },
+					{
+						type: 'items',
+						style: 'pages',
+						heading: 'Selected technical writing',
+						items: [{ type: 'article', limit: 4 }]
+					},
 					{
 						type: 'feature',
 						style: 'aside',

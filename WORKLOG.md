@@ -8,15 +8,71 @@
 
 ## Current state
 
-- The portfolio on `main` uses SvelteKit 2, Svelte 5, Three.js, and adapter-node, hosted on Appwrite Sites. `/` chooses My room or On paper from the server-side mode cookie; `/world` and `/index` set that preference. Other content pages remain available directly.
+- The portfolio on `main` uses SvelteKit 2, Svelte 5, Three.js, and adapter-node, hosted on Appwrite Sites. `/` chooses My room or On paper from the server-side mode cookie, and first-time visitors get the welcome over the loading room; `/world` and `/index` set that preference. Short links are listed in `src/lib/data/shortlinks.ts`. Other content pages remain available directly.
 - Content lives under `src/lib/data/`. Room state, history, and dialogs belong to `WorldView.svelte`; the room menu and music controls have their own components. The scene loads only when the room is mounted.
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
+
+## 5 December 2026 – On paper link in the welcome, and room settings layout
+
+- The Appwrite review on PR #26 asked for an index link in the welcome again: the modal covers the header's On paper link, and without JavaScript the shade blocks it. Aditya chose a quiet text link, "Or read it on paper" (`page.welcome.paper`), below the places. It replaces the history entry, as the old link did. The area links stay the main choice.
+- Room settings wrapped "Less motion" onto its own line once the settings became a padded box. Low power and Less motion now share a row, with Reset view below, so the controls have room to spare.
+- Validation: lint, type checking, 35 unit tests, the build, and 57 mode, discovery, accessibility, room, and UX browser tests pass. The no-JavaScript check uses the welcome's link to `/index` again, and a new check confirms the link saves the index preference.
+
+## 5 December 2026 – Room menu sections
+
+- Following Aditya's review, "Little things in the room" and "Room settings" no longer continue the station list's dividers. The list now ends with a bottom rule, and each section is its own rounded, lightly tinted box, 20px below the list and 8px apart (`RoomMenu.svelte`).
+- Validation: lint, the build, and 41 accessibility, room, and UX browser tests pass. Checked desktop and phone menus with both sections closed and open.
+
+## 5 December 2026 – Welcome links into the room
+
+- Following Aditya's review, the welcome swaps "See it on paper" for links to six places in the room: Work & build, Writing, Community & speaking, Photography, About, and Elsewhere & contact. Each links to `/world#station`. A plain click enters the room and walks to that station, which opens on arrival. An early click waits in the welcome like Enter does. The list is `page.welcome.places` in `world.ts`, labelled with each station's area; a unit test keeps it to visible stations.
+- Rewrote the copy. The title is now "Hi, I'm Aditya. Welcome to my world :)" (`page.title`, used only by the welcome), set smaller than the page title scale, at 28–40px. The role line and bio sentence are gone; the role stays in the homepage's `<title>` and description. The controls line became one paragraph: "Everything I do lives somewhere in this room." plus the keyboard or touch instructions. On paper stays in the room's header, which remains in the initial HTML behind the welcome.
+- Validation: lint, type checking, 35 unit tests, and the build pass, plus the 31 mode, discovery, accessibility, and UX browser tests, including a new check that a place link walks to the camera and opens it. The no-JavaScript check now reaches the index through the room's fallback link. Desktop and 390 × 844 screenshots checked. PR CI passed on the previous push (run 47437034260), the first full browser run in CI since 31 October.
+
+## 5 December 2026 – Dependency audit back to passing
+
+- PR CI had failed at `npm run audit` since 31 October, which stopped each run before the build and browser tests. Updates within the current version ranges fix the minimatch, cross-spawn (one critical, two high), ws, and most SvelteKit findings: SvelteKit 2.70.4, adapter-node 5.5.8 (pinned exactly, as before), typescript-eslint 8.74.0, cross-spawn 7.1.2, and ws 8.23.1.
+- Removed the `deepmerge` exception: GitHub withdrew that advisory on 16 November. Added exceptions for two SvelteKit 2 advisories with no 2.x fix (one high, one moderate). Both affect only remote functions, which the site does not use. [maintenance.md](docs/maintenance.md) records the exposure notes; SvelteKit 3 after 3.1.0 clears all four SvelteKit exceptions.
+- Validation: `npm run audit` passes with a fresh npm cache, and type checking, lint, 34 unit tests, the build, and all 79 browser tests pass on the updated tree.
+
+## 5 December 2026 – Welcome over the loading room, and short links
+
+- The welcome now opens over the room, which starts loading behind it, and replaces the separate loading card for first-time visitors. Entering closes it and keeps the loaded room on `/`; `POST /mode` saves the room preference instead of navigating to `/world`. Entering before the room is ready keeps the welcome up as "Opening the room…" until the room opens or fails. A saved room view and direct `/world` visits have no welcome, so they keep the loading card. Visitors who choose On paper from the welcome now download the room's scene code too.
+- The welcome says the world is a room you can walk around, with one controls line: WASD, arrows, and E on desktop; tap, the stick, and tap-to-open where the room shows its joystick (`max-width: 820px` or a coarse pointer). A CSS media query picks the line, so it is right before hydration. The copy is `page.welcome` in `world.ts`.
+- Short links live in `src/lib/data/shortlinks.ts`, served by one `[...path=shortlink]` route. Added `/cv`, `/email`, `/mail`, `/linkedin`, `/github`, `/x`, `/twitter`, `/instagram`, `/newsletter`, `/sponsor`, `/blog`, `/talks`, and `/photos`. `/resume`, `/resume/docx`, `/pic`, and `/meet` moved into the table with unchanged status codes. Matching ignores case and a trailing slash; other paths still 404. A unit test rejects short links that shadow a page or file or point to a missing local destination.
+- Validation: type checking, lint, 34 unit tests, the production build (no short link prerendered), and all 79 browser tests across the eight specs pass. New browser checks cover the room loading behind the welcome, an early entry with a held scene script, the touch controls line, and the new redirects and 404s. Port 4173 was held by another local server, so the run used a scratch config on 4174, with a temporary port-adjusted copy of the analytics spec. Desktop and 390 × 844 touch screenshots checked.
+
+## 19 November 2026 – Pikachu V
+
+- Replaced the featured Pikachu with Pikachu V TG16/TG30 from Lost Origin Trainer Gallery using Aditya's supplied artwork. Regenerated the card image, shelf texture, and room still.
+- Verified the card and its metadata on `/collection` with JavaScript disabled and in the room's shelf panel. The room loaded the updated shelf texture. All 33 unit tests and six focused browser tests passed.
+
+## 18 November 2026 – Portfolio discovery
+
+- Review follow-up: preserve the saved view when opening legacy station links, use native modal semantics after hydration, and check HTTP responses before running accessibility audits.
+- Bring the discovery branch up to date with the November essay and resume edits. Serve the introduction in a welcome dialog before the room loads. Save the visitor's choice to enter the room or open the index.
+- Add project pages for Relief ATL, Offline Journal, and CodeCapture, plus talk pages for RenderATL, MCP Dev Summit Bengaluru, and All Things Open. Include project contributions and outcomes, talk takeaways and co-speakers, and links to primary sources.
+- Connect the profile, project, talk, and writing metadata to one Person ID. Use the recorded Appwrite career dates and the award organiser's CMX title across the relevant pages.
+- Prerender the portfolio directory and full text export from the shared content. Include the six detail URLs in the 18-page sitemap and verify that their listing pages link to them.
+- Verify the production HTML and text responses, including every sitemap entry and the local destinations in both exports. The build, lint, type check, and 33 unit tests pass. Browser coverage includes the welcome with and without JavaScript, the saved view, shared links, discovery, and the room layout.
+- The dependency audit also fails on `main` with the same lockfile and audit rules. The audit findings require a dependency maintenance change.
 
 ## 14 November 2026 – Latest personal essay
 
 - Added “The Unsubtly Intrusive Art Of Street Photography” as the newest essay and refreshed the Now page's update date.
 - Lint, type checking, all 33 unit tests, the production build, and sitemap freshness pass. Verified the listing on Writing, Now, and On paper, plus the notebook's resolved essay order. The dependency audit reports the same three advisories on this branch and `main`.
+
+## 31 October 2026 — Search and answer discovery
+
+- Follow Google's SEO Starter Guide for descriptive titles, concise summaries, canonical URLs, crawlable links, and useful source material. Add the Appwrite role to the homepage title and description, and make the work, speaking, and writing titles more descriptive. Keep the room's introduction in the mirror, which shares its text with `/about`.
+- Link introductory pages through one stable Person identity and WebSite graph. Use ProfilePage on `/about`, referencing the same Person, and include the verified Appwrite author, Microsoft MVP, and Sessionize profiles.
+- Canonicalize `/world` to `/` without redirecting the mode-setting route. Exclude the alias from the generated sitemap; independently verify its listed canonical target in the browser check. The sitemap now contains 12 canonical pages.
+- Prerender `/llms.txt` from the existing profile, section, and selected-writing records. Advertise it through `rel="describedby"`; check its plain-text response, Unicode content, and local destinations.
+- Curate four existing Appwrite articles with verified author, date, and URL. Share their records and analytics IDs across `/writing`, the notebook reader, and `/llms.txt`.
+- Document old-domain page, file, and short-link mappings in [redirects.md](docs/redirects.md). Domain forwarding remains an external setup task for Aditya.
+- Validation: clean installation, type checking (0 errors/0 warnings), lint, all 33 unit tests, the production build, sitemap freshness, and all 12 focused discovery/sitemap/mode/page browser checks pass. The expanded article-click analytics check and existing native contact-window check both pass in isolation. The full 70-test browser run encountered a timeout in that native contact-window check before its successful rerun. Desktop and phone writing views are visually checked.
+- The unchanged dependency tree reports a newly published moderate minimatch advisory. Record it in [maintenance.md](docs/maintenance.md#31-october-audit-follow-up); no audit exception or dependency override is added.
 
 ## 29 October 2026 — Strict dependency audit
 

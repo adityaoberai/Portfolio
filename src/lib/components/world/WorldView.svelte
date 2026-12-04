@@ -9,11 +9,16 @@
 	import RoomMenu from './RoomMenu.svelte';
 	import StationPanel from './StationPanel.svelte';
 	import RoomJoystick from './RoomJoystick.svelte';
+	import WelcomeDialog from './WelcomeDialog.svelte';
 	import { curiosities, page as copy, stationById, stations } from '$lib/data/room';
 	import type { Curiosity } from '$lib/data/world';
 	import type { CuriosityId, StationId } from '$lib/world/layout';
 	import { readJourney, rememberJourney, stationId, type RoomJourney } from '$lib/world/journey';
 	import type { HoverTarget, RoomController, RoomState } from '$lib/world/scene';
+
+	// With `welcome`, the room loads behind the welcome dialog instead of a loading card.
+	let { welcome = false }: { welcome?: boolean } = $props();
+	let welcoming = $derived(welcome);
 
 	let canvas: HTMLCanvasElement;
 	let frameEl = $state<HTMLElement>(null!);
@@ -116,6 +121,13 @@
 	function backToRoom() {
 		if (status === 'ready') focusRoom();
 		else menuButton.focus({ preventScroll: true });
+	}
+	// Leaving the welcome focuses the room, or walks to the place the visitor picked.
+	async function enterRoom(station?: StationId) {
+		welcoming = false;
+		await tick();
+		if (station) visit(station);
+		else backToRoom();
 	}
 	function baseUrl() {
 		return `${route.url.pathname}${route.url.search}`;
@@ -328,6 +340,7 @@
 		}
 		if (
 			status !== 'ready' ||
+			welcoming ||
 			playerRowOpen ||
 			document.activeElement !== document.body ||
 			sheetOpen() ||
@@ -514,16 +527,17 @@
 		frameEl.style.setProperty('--corner', cornerInset);
 		dialog.style.setProperty('--corner', cornerInset);
 		frameEl.style.setProperty('--menu-top', `${menuButton.getBoundingClientRect().bottom + 12}px`);
-		const titleBottom = topEl.getBoundingClientRect().bottom;
+		const headerBottom = topEl.getBoundingClientRect().bottom;
+		frameEl.style.setProperty('--room-header-bottom', `${headerBottom}px`);
 		room.setInsets(
 			stacked
 				? {
-						top: titleBottom + 8,
+						top: headerBottom + 8,
 						bottom: inspecting ? 16 : Math.max(24, height - Math.min(cornerTop, cardTop) + 12),
 						units: 9.4
 					}
 				: {
-						top: inspecting ? 80 : titleBottom * 0.5,
+						top: inspecting ? 80 : headerBottom * 0.5,
 						bottom: compactPlayer || playerRowOpen ? Math.max(24, height - cornerTop + 12) : 24,
 						units: 8.6
 					}
@@ -658,9 +672,11 @@
 	class="world"
 	class:row-panel={playerRowOpen || objectRowOpen}
 	class:inspecting={Boolean((open && (!narrow || expanded)) || poemReading)}
-	aria-labelledby="world-title"
+	aria-labelledby={welcoming ? undefined : 'world-title'}
 	bind:this={frameEl}
 >
+	<!-- The welcome dialog holds the page heading until the visitor enters. -->
+	{#if !welcoming}<h1 id="world-title" class="sr-only">Aditya Oberai’s room</h1>{/if}
 	<canvas
 		bind:this={canvas}
 		tabindex={status === 'ready' ? 0 : -1}
@@ -676,7 +692,7 @@
 		Explore Aditya's room through the object menu, or see it on paper.
 	</canvas>
 	{#if status !== 'ready'}
-		<div class="fallback" role="status">
+		<div class="fallback" class:welcoming role={welcoming ? undefined : 'status'}>
 			<img
 				class="still"
 				src="/room-still.jpg"
@@ -685,17 +701,18 @@
 				height="1000"
 				fetchpriority="high"
 			/>
-			<div class="fallback-card">
-				<h2>{status === 'loading' ? copy.loading.title : copy.failed.title}</h2>
-				<p>{status === 'loading' ? copy.loading.text : copy.failed.text}</p>
-				<div class="fallback-actions">
-					<a href="/index">See it on paper →</a>{#if status === 'error'}<button
-							onclick={() => location.reload()}>Try the room again</button
-						>{/if}
-				</div>
-			</div>
+			{#if !welcoming}<div class="fallback-card">
+					<h2>{status === 'loading' ? copy.loading.title : copy.failed.title}</h2>
+					<p>{status === 'loading' ? copy.loading.text : copy.failed.text}</p>
+					<div class="fallback-actions">
+						<a href="/index">See it on paper →</a>{#if status === 'error'}<button
+								onclick={() => location.reload()}>Try the room again</button
+							>{/if}
+					</div>
+				</div>{/if}
 		</div>
 	{/if}
+	{#if welcoming}<WelcomeDialog {status} ondone={enterRoom} />{/if}
 	<noscript
 		><p class="no-script">
 			The interactive room needs JavaScript. <a href="/index">See it on paper →</a>
@@ -703,9 +720,6 @@
 	>
 	<div class="top" bind:this={topEl}>
 		<V3Header overlay menu={roomMenu} />
-		<div class="welcome">
-			<h1 id="world-title">{copy.title}</h1>
-		</div>
 		{#if diagnostics && roomState}<output class="diagnostics"
 				>{roomState.calls} draws · {roomState.triangles} triangles · DPR {roomState.dpr} · {roomState.frames}
 				rendered frames · {roomState.moving ? 'moving' : 'idle'}</output
@@ -763,7 +777,7 @@
 						>
 					{:else}<p>
 							{coarse || narrow
-								? 'Take a wander. Drag the stick or tap the floor to move.'
+								? 'Move with the stick or tap the floor.'
 								: 'Take a wander. WASD or arrows to move, E to look closer.'}
 						</p>{/if}
 				</div>
@@ -951,20 +965,6 @@
 	.top :global(button) {
 		pointer-events: auto;
 	}
-	.welcome {
-		padding: 0 var(--gutter);
-		max-width: 520px;
-	}
-	h1 {
-		max-width: 30ch;
-		font-size: clamp(1.25rem, 1.65vw, 1.5rem);
-		line-height: 1.3;
-		letter-spacing: -0.01em;
-		font-weight: 400;
-	}
-	.inspecting .welcome {
-		display: none;
-	}
 	.inspecting .top :global(.identity) {
 		visibility: hidden;
 	}
@@ -1135,6 +1135,11 @@
 		opacity: 0.4;
 		filter: saturate(0.6);
 		pointer-events: none;
+	}
+	/* Behind the welcome, the still stands in for the room until the live view fades in. */
+	.welcoming .still {
+		opacity: 1;
+		filter: none;
 	}
 	.fallback-card {
 		position: relative;
@@ -1328,9 +1333,6 @@
 		}
 	}
 	@media (max-width: 820px), (pointer: coarse) {
-		.welcome {
-			display: none;
-		}
 		.corner {
 			left: 16px;
 			right: 16px;
@@ -1390,9 +1392,9 @@
 	@media (max-height: 500px) and (min-aspect-ratio: 3/2) {
 		.room-hint.touch-hint {
 			position: fixed;
-			top: 72px;
+			top: calc(var(--room-header-bottom, 64px) + 8px);
 			left: 16px;
-			max-width: calc(20vw - 32px);
+			max-width: calc(26vw - 32px);
 		}
 	}
 	@media (max-width: 820px) {

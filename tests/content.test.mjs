@@ -8,10 +8,11 @@ import { workThemes } from '../src/lib/data/work.ts';
 import { projects } from '../src/lib/data/projects.ts';
 import { talks } from '../src/lib/data/talks.ts';
 import { podcasts } from '../src/lib/data/podcasts.ts';
-import { writingSamples } from '../src/lib/data/writing.ts';
+import { technicalWritingSamples, writingSamples } from '../src/lib/data/writing.ts';
 import { photographs } from '../src/lib/data/photography.ts';
 import { communityInitiatives } from '../src/lib/data/community.ts';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import {
 	cardImage,
 	favouriteCards,
@@ -58,6 +59,7 @@ test('every source record becomes exactly one artifact with a unique id', () => 
 		talks.length +
 		podcasts.length +
 		writingSamples.length +
+		technicalWritingSamples.length +
 		photographs.length +
 		communityInitiatives.length +
 		favouriteCards.length;
@@ -122,4 +124,36 @@ test('world.ts: picks resolve ids and queries, and mistakes name the station', a
 		['project-relief-atl', 'project-ai-crystal-ball']
 	);
 	assert.equal(pick([{ type: 'talk', featured: true }], where).length, 4);
+});
+
+test('short links never shadow a page or file, and lead somewhere real', async () => {
+	const { findShortLink, shortLinks } = await import('../src/lib/data/shortlinks.ts');
+	const routes = readdirSync(new URL('../src/routes/', import.meta.url), {
+		recursive: true,
+		encoding: 'utf8'
+	})
+		.map((file) => file.split(sep).join('/'))
+		.filter((file) => /(^|\/)\+(page\.svelte|server\.ts)$/.test(file))
+		.map((file) => file.split('/').slice(0, -1).join('/'));
+	const isFile = (path) => existsSync(new URL(`../static/${path}`, import.meta.url));
+	for (const [path, { to }] of Object.entries(shortLinks)) {
+		assert.equal(path, path.toLowerCase(), `/${path}: list short links in lowercase`);
+		assert.ok(!routes.includes(path), `/${path} is already a page`);
+		assert.ok(!isFile(path), `/${path} is already a file`);
+		if (to.startsWith('/'))
+			assert.ok(routes.includes(to.slice(1)) || isFile(to.slice(1)), `/${path} → ${to} is missing`);
+		else assert.match(to, /^https:\/\//, `/${path} should use HTTPS`);
+	}
+	assert.equal(findShortLink('CV/'), shortLinks.cv);
+	assert.equal(findShortLink('constructor'), undefined);
+	assert.equal(findShortLink('resume/pdf'), undefined);
+});
+
+test('world.ts: the welcome links only to visible stations, once each', async () => {
+	const { page, stationById } = await import('../src/lib/data/room.ts');
+	const { places } = page.welcome;
+	assert.ok(places.length > 0);
+	assert.equal(new Set(places).size, places.length, 'duplicate welcome place');
+	for (const id of places)
+		assert.ok(stationById[id], `welcome place "${id}" is not a visible station`);
 });

@@ -9,7 +9,8 @@ import { text } from 'node:stream/consumers';
 const exceptions = {
 	'GHSA-pfhg-q3qv-9q6r': 'low', // SvelteKit 2: enhanced form redirect
 	'GHSA-27mw-82g8-phjj': 'low', // SvelteKit 2: prerendered cache-control header
-	'GHSA-gcqx-w48m-w2h4': 'low' // deepmerge 4.3.1, build tooling: no patched release
+	'GHSA-3r8g-jcqq-3p5j': 'high', // SvelteKit 2: remote function `form` parsing; no remote functions
+	'GHSA-6cf5-gc4q-fm3x': 'moderate' // SvelteKit 2: remote `query.batch` collision; no remote functions
 };
 
 const report = JSON.parse(await text(process.stdin));
