@@ -9,11 +9,16 @@
 	import RoomMenu from './RoomMenu.svelte';
 	import StationPanel from './StationPanel.svelte';
 	import RoomJoystick from './RoomJoystick.svelte';
+	import WelcomeDialog from './WelcomeDialog.svelte';
 	import { curiosities, page as copy, stationById, stations } from '$lib/data/room';
 	import type { Curiosity } from '$lib/data/world';
 	import type { CuriosityId, StationId } from '$lib/world/layout';
 	import { readJourney, rememberJourney, stationId, type RoomJourney } from '$lib/world/journey';
 	import type { HoverTarget, RoomController, RoomState } from '$lib/world/scene';
+
+	// With `welcome`, the room loads behind the welcome dialog instead of a loading card.
+	let { welcome = false }: { welcome?: boolean } = $props();
+	let welcoming = $derived(welcome);
 
 	let canvas: HTMLCanvasElement;
 	let frameEl = $state<HTMLElement>(null!);
@@ -116,6 +121,11 @@
 	function backToRoom() {
 		if (status === 'ready') focusRoom();
 		else menuButton.focus({ preventScroll: true });
+	}
+	async function enterRoom() {
+		welcoming = false;
+		await tick();
+		backToRoom();
 	}
 	function baseUrl() {
 		return `${route.url.pathname}${route.url.search}`;
@@ -328,6 +338,7 @@
 		}
 		if (
 			status !== 'ready' ||
+			welcoming ||
 			playerRowOpen ||
 			document.activeElement !== document.body ||
 			sheetOpen() ||
@@ -659,10 +670,11 @@
 	class="world"
 	class:row-panel={playerRowOpen || objectRowOpen}
 	class:inspecting={Boolean((open && (!narrow || expanded)) || poemReading)}
-	aria-labelledby="world-title"
+	aria-labelledby={welcoming ? undefined : 'world-title'}
 	bind:this={frameEl}
 >
-	<h1 id="world-title" class="sr-only">Aditya Oberai’s room</h1>
+	<!-- The welcome dialog holds the page heading until the visitor enters. -->
+	{#if !welcoming}<h1 id="world-title" class="sr-only">Aditya Oberai’s room</h1>{/if}
 	<canvas
 		bind:this={canvas}
 		tabindex={status === 'ready' ? 0 : -1}
@@ -678,7 +690,7 @@
 		Explore Aditya's room through the object menu, or see it on paper.
 	</canvas>
 	{#if status !== 'ready'}
-		<div class="fallback" role="status">
+		<div class="fallback" class:welcoming role={welcoming ? undefined : 'status'}>
 			<img
 				class="still"
 				src="/room-still.jpg"
@@ -687,17 +699,18 @@
 				height="1000"
 				fetchpriority="high"
 			/>
-			<div class="fallback-card">
-				<h2>{status === 'loading' ? copy.loading.title : copy.failed.title}</h2>
-				<p>{status === 'loading' ? copy.loading.text : copy.failed.text}</p>
-				<div class="fallback-actions">
-					<a href="/index">See it on paper →</a>{#if status === 'error'}<button
-							onclick={() => location.reload()}>Try the room again</button
-						>{/if}
-				</div>
-			</div>
+			{#if !welcoming}<div class="fallback-card">
+					<h2>{status === 'loading' ? copy.loading.title : copy.failed.title}</h2>
+					<p>{status === 'loading' ? copy.loading.text : copy.failed.text}</p>
+					<div class="fallback-actions">
+						<a href="/index">See it on paper →</a>{#if status === 'error'}<button
+								onclick={() => location.reload()}>Try the room again</button
+							>{/if}
+					</div>
+				</div>{/if}
 		</div>
 	{/if}
+	{#if welcoming}<WelcomeDialog {status} ondone={enterRoom} />{/if}
 	<noscript
 		><p class="no-script">
 			The interactive room needs JavaScript. <a href="/index">See it on paper →</a>
@@ -1120,6 +1133,11 @@
 		opacity: 0.4;
 		filter: saturate(0.6);
 		pointer-events: none;
+	}
+	/* Behind the welcome, the still stands in for the room until the live view fades in. */
+	.welcoming .still {
+		opacity: 1;
+		filter: none;
 	}
 	.fallback-card {
 		position: relative;

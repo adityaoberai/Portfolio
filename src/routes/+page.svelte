@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
 	import PageMeta from '$lib/components/PageMeta.svelte';
-	import WelcomeDialog from '$lib/components/world/WelcomeDialog.svelte';
 	import WorldView from '$lib/components/world/WorldView.svelte';
 	import IndexView from '$lib/components/index/IndexView.svelte';
 	import { stationId } from '$lib/world/journey';
@@ -21,8 +20,7 @@
 <PageMeta path="/" />
 {#if data.mode === 'index'}
 	<IndexView />
-{:else if data.mode === 'world'}
-	<WorldView />
 {:else}
-	<WelcomeDialog />
+	<!-- Without a saved view, the room loads behind the welcome. -->
+	<WorldView welcome={data.mode === null} />
 {/if}

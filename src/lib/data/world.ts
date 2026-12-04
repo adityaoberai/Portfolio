@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // THE ROOM'S CONTENT. Edit this file to change what World says and shows.
 //
-// page        Title, hints, menu, loading and failure copy.
+// page        Title, welcome, hints, menu, loading and failure copy. The welcome
+//             shows `keys` on desktop and `touch` where the joystick appears.
 // stations    The objects you can inspect. Order here = order in the menu and
 //             numbering (01, 02, …). `hidden: true` switches one off: it leaves
 //             the menu and can't be clicked, but stays in the room as decor.
@@ -147,6 +148,7 @@ export interface WorldConfig {
 		description: string;
 		eyebrow: string;
 		title: string;
+		welcome: { lead: string; keys: string; touch: string };
 		hint: {
 			idleKicker: string;
 			idleTitle: string;
@@ -205,6 +207,11 @@ export const world: WorldConfig = {
 			"Come spend a minute in Aditya Oberai's world. A small, warm room to explore, with the same story on paper a click away.",
 		eyebrow: "Aditya's room · Bengaluru",
 		title: 'Come spend a minute in my world.',
+		welcome: {
+			lead: 'My world is a room you can walk around.',
+			keys: 'Use WASD or the arrow keys to move, and press E beside anything to look closer.',
+			touch: 'Tap the floor or drag the stick to move, and tap anything to look closer.'
+		},
 		hint: {
 			idleKicker: 'Start anywhere',
 			idleTitle: 'Walk up to something.',

@@ -41,6 +41,8 @@ The first seven routes below were present in the previous conventional site's si
 | `/favicon.ico`            | `https://adityaoberai.com/favicon.ico` | Existing icon link.                                      |
 | `/sitemap.xml`            | `https://adityaoberai.com/sitemap.xml` | Current canonical content URLs.                          |
 
+The new site's other short links, listed in `src/lib/data/shortlinks.ts`, also work through the old domain when forwarding preserves the path.
+
 Apply the mapping to HTTP/HTTPS and bare/www variants of the old domain. Keep the old domain's robots.txt crawlable so crawlers can discover its redirects. Unknown paths should retain their path to the new site, which returns a real 404 for missing content, rather than all landing on the homepage.
 
 After setup, check the status and Location headers for `/`, `/work`, `/speaking`, `/resume`, and a missing path. Confirm query strings and browser fragments survive forwarding. Verify both domains in Search Console, submit the new sitemap, and complete the Change of Address flow if it has not already been done.

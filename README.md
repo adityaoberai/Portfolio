@@ -8,7 +8,7 @@ The home page is **My room**: a small 3D bedroom you can walk around, where each
 
 - SvelteKit 2, Svelte 5, TypeScript, Tailwind CSS 4
 - Three.js for the room, loaded only where the room is shown
-- `@sveltejs/adapter-node`: `/` serves the welcome dialog or the visitor's saved view from their `mode` cookie. Most other pages are prerendered.
+- `@sveltejs/adapter-node`: `/` serves the room behind a welcome dialog, or the visitor's saved view from their `mode` cookie. Most other pages are prerendered.
 - Hosted on Appwrite Sites, with Appwrite Analytics for events
 
 ## Getting started
@@ -65,6 +65,10 @@ GitHub Actions runs lint, type checking, unit tests, the dependency audit, the p
 [`/sitemap.xml`](https://adityaoberai.com/sitemap.xml) is generated into `static/sitemap.xml` from the current page routes by `scripts/sitemap.mjs` and advertised in `static/robots.txt`. Every `npm run build` runs the update automatically. After adding or removing a public page, run `npm run sitemap:update` and commit the regenerated file. `npm run sitemap:check` verifies freshness without changing it; CI runs this before the build so a stale committed sitemap cannot pass by being regenerated silently.
 
 CI checks static page routes and reads the project and talk detail links from their listing pages. It compares these with the sitemap and verifies the XML, production hostname, robots declaration, successful HTTP responses, canonical URLs, and indexability. `/404` is excluded with `noindex`. `/world` is a usable alias whose canonical is `/`. Declare new aliases in `src/lib/data/canonical.ts` and add an independent expectation to the browser check. Run `npm run build && npm run test:sitemap` locally to verify a change.
+
+## Short links
+
+Guessable paths such as `/resume`, `/cv`, `/email`, `/meet`, `/linkedin`, `/github`, `/talks`, and `/blog` redirect to the resume, the contact page, profiles, and site sections. They are listed in `src/lib/data/shortlinks.ts`, and one route (`src/routes/[...path=shortlink]`) serves all of them at runtime with a real 301 or 302. Matching ignores case and a trailing slash; any other path is still a 404. To add one, add a line to that file. `npm test` fails if a short link reuses a page or file path or points to a missing local destination, and the browser check in `tests/browser/pages.spec.ts` verifies the status codes.
 
 ## Search and answer discovery
 

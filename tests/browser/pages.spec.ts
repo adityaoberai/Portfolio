@@ -69,14 +69,28 @@ test('"In the room" links open the matching station in World', async ({ browser 
 	await context.close();
 });
 
-test('short links still redirect with real status codes', async ({ request }) => {
+test('short links redirect with real status codes', async ({ request }) => {
 	for (const [path, status, location] of [
 		['/pic', 301, '/aditya.jpg'],
 		['/resume', 302, '/resume.pdf'],
-		['/resume/docx', 302, '/resume.docx']
+		['/resume/', 302, '/resume.pdf'],
+		['/resume/docx', 302, '/resume.docx'],
+		['/cv', 302, '/resume.pdf'],
+		['/CV', 302, '/resume.pdf'],
+		['/meet', 302, 'https://meet.google.com/'],
+		['/email', 302, '/contact'],
+		['/linkedin', 302, 'https://www.linkedin.com/in/adityaoberai1/'],
+		['/github', 302, 'https://github.com/adityaoberai'],
+		['/twitter', 302, 'https://x.com/adityaoberai'],
+		['/newsletter', 302, 'https://oberai.blog'],
+		['/talks', 302, '/speaking'],
+		['/blog', 302, '/writing']
 	] as const) {
 		const response = await request.get(path, { maxRedirects: 0 });
 		expect(response.status(), path).toBe(status);
-		expect(response.headers()['location']).toContain(location);
+		expect(response.headers()['location'], path).toContain(location);
 	}
+	// Unlisted paths are still real 404s, not redirects.
+	for (const path of ['/cvs', '/resume/pdf', '/constructor'])
+		expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
 });

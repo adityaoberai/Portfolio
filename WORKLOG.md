@@ -8,10 +8,17 @@
 
 ## Current state
 
-- The portfolio on `main` uses SvelteKit 2, Svelte 5, Three.js, and adapter-node, hosted on Appwrite Sites. `/` chooses My room or On paper from the server-side mode cookie; `/world` and `/index` set that preference. Other content pages remain available directly.
+- The portfolio on `main` uses SvelteKit 2, Svelte 5, Three.js, and adapter-node, hosted on Appwrite Sites. `/` chooses My room or On paper from the server-side mode cookie, and first-time visitors get the welcome over the loading room; `/world` and `/index` set that preference. Short links are listed in `src/lib/data/shortlinks.ts`. Other content pages remain available directly.
 - Content lives under `src/lib/data/`. Room state, history, and dialogs belong to `WorldView.svelte`; the room menu and music controls have their own components. The scene loads only when the room is mounted.
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
+
+## 5 December 2026 – Welcome over the loading room, and short links
+
+- The welcome now opens over the room, which starts loading behind it, and replaces the separate loading card for first-time visitors. Entering closes it and keeps the loaded room on `/`; `POST /mode` saves the room preference instead of navigating to `/world`. Entering before the room is ready keeps the welcome up as "Opening the room…" until the room opens or fails. A saved room view and direct `/world` visits have no welcome, so they keep the loading card. Visitors who choose On paper from the welcome now download the room's scene code too.
+- The welcome says the world is a room you can walk around, with one controls line: WASD, arrows, and E on desktop; tap, the stick, and tap-to-open where the room shows its joystick (`max-width: 820px` or a coarse pointer). A CSS media query picks the line, so it is right before hydration. The copy is `page.welcome` in `world.ts`.
+- Short links live in `src/lib/data/shortlinks.ts`, served by one `[...path=shortlink]` route. Added `/cv`, `/email`, `/mail`, `/linkedin`, `/github`, `/x`, `/twitter`, `/instagram`, `/newsletter`, `/sponsor`, `/blog`, `/talks`, and `/photos`. `/resume`, `/resume/docx`, `/pic`, and `/meet` moved into the table with unchanged status codes. Matching ignores case and a trailing slash; other paths still 404. A unit test rejects short links that shadow a page or file or point to a missing local destination.
+- Validation: type checking, lint, 34 unit tests, the production build (no short link prerendered), and all 79 browser tests across the eight specs pass. New browser checks cover the room loading behind the welcome, an early entry with a held scene script, the touch controls line, and the new redirects and 404s. Port 4173 was held by another local server, so the run used a scratch config on 4174, with a temporary port-adjusted copy of the analytics spec. Desktop and 390 × 844 touch screenshots checked.
 
 ## 19 November 2026 – Pikachu V
 
