@@ -76,7 +76,7 @@
 	<details class="settings">
 		<summary>Room settings</summary>
 		<div>
-			<button onclick={() => onsetting('view')} disabled={!ready}>Reset view</button><label
+			<label
 				><input
 					type="checkbox"
 					bind:checked={lowQuality}
@@ -88,7 +88,7 @@
 					bind:checked={reducedMotion}
 					onchange={(event) => onsetting('less_motion', event.currentTarget.checked)}
 				/> Less motion</label
-			>
+			><button onclick={() => onsetting('view')} disabled={!ready}>Reset view</button>
 		</div>
 	</details>
 </div>
@@ -161,8 +161,19 @@
 	.guide .is-near a {
 		color: var(--color-accent);
 	}
+	/* The extras sit apart from the station list, each in its own box. */
+	.guide {
+		border-bottom: 1px solid var(--color-hairline);
+	}
 	details {
-		border-top: 1px solid var(--color-hairline);
+		margin-top: 8px;
+		padding: 0 14px;
+		border: 1px solid var(--color-hairline);
+		border-radius: 10px;
+		background: #f3efe3;
+	}
+	.little-things {
+		margin-top: 20px;
 	}
 	summary {
 		display: flex;
@@ -198,11 +209,16 @@
 		text-underline-offset: 4px;
 		cursor: pointer;
 	}
+	/* Both switches share a row; Reset view sits below, so nothing wraps on its own. */
 	.settings div {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 20px;
-		padding-bottom: 12px;
+		display: grid;
+		grid-template-columns: repeat(2, max-content);
+		gap: 0 24px;
+		padding-bottom: 8px;
+	}
+	.settings div button {
+		grid-column: 1 / -1;
+		justify-self: start;
 	}
 	.settings button,
 	.settings label {
