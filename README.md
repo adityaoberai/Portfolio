@@ -68,7 +68,7 @@ CI checks static page routes and reads the project and talk detail links from th
 
 ## Short links
 
-Guessable paths such as `/resume`, `/cv`, `/email`, `/meet`, `/linkedin`, `/github`, `/talks`, and `/blog` redirect to the resume, the contact page, profiles, and site sections. They are listed in `src/lib/data/shortlinks.ts`, and one route (`src/routes/[...path=shortlink]`, matched by `src/params.ts`) serves all of them at runtime with a real 301 or 302. Matching ignores case and a trailing slash; any other path is still a 404. To add one, add a line to that file. `npm test` fails if a short link reuses a page or file path or points to a missing local destination, and the browser check in `tests/browser/pages.spec.ts` verifies the status codes.
+Guessable paths such as `/resume`, `/cv`, `/email`, `/meet`, `/linkedin`, `/github`, `/talks`, and `/blog` redirect to the resume, the contact page, profiles, and site sections. They are listed in `src/lib/data/shortlinks.ts`, and one route (`src/routes/[...path=shortlink]`, matched by `src/params.ts`) serves all of them at runtime with a real 301 or 302. Matching ignores case and a trailing slash; any other path is still a 404. To add one, add a line to that file, with `external: true` if it leads to another site. `npm test` fails if a short link reuses a page or file path, points to a missing local destination, or is marked external wrongly, and the browser check in `tests/browser/pages.spec.ts` verifies the status codes.
 
 ## Search and answer discovery
 
