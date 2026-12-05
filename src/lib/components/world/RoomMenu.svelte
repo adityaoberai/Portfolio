@@ -1,8 +1,8 @@
 <script lang="ts">
-	import ModeSwitch from '$lib/components/ModeSwitch.svelte';
-	import BengaluruTime from '$lib/components/BengaluruTime.svelte';
-	import { curiosities, stations } from '$lib/data/room';
-	import type { CuriosityId, StationId } from '$lib/world/layout';
+	import ModeSwitch from '#lib/components/ModeSwitch.svelte';
+	import BengaluruTime from '#lib/components/BengaluruTime.svelte';
+	import { curiosities, stations } from '#lib/data/room.ts';
+	import type { CuriosityId, StationId } from '#lib/world/layout.ts';
 	let {
 		element = $bindable<HTMLDivElement>(null!),
 		lowQuality = $bindable(false),

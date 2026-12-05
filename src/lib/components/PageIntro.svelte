@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { StationId } from '$lib/world/layout';
-	import { stationById } from '$lib/data/room';
+	import type { StationId } from '#lib/world/layout.ts';
+	import { stationById } from '#lib/data/room.ts';
 
 	// Opening of every deep page. `station` links back to the matching object in the room.
 	let { title, station, children }: { title: string; station?: StationId; children?: Snippet } =

@@ -8,7 +8,7 @@
 		image,
 		alt
 	}: { name: string; grade?: string; caption?: string; image?: string; alt?: string } = $props();
-	import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from '$lib/data/collection';
+	import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from '#lib/data/collection.ts';
 
 	let rx = $state(0);
 	let ry = $state(0);

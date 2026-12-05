@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
-	import { roomJourney } from '$lib/world/journey';
-	import { site } from '$lib/data/site';
-	import Portrait from '$lib/components/Portrait.svelte';
-	import { highlights } from '$lib/data/highlights';
-	import { sections } from '$lib/data/sections';
-	import { trackEvent } from '$lib/analytics';
-	import { contactVisibility } from '$lib/contact-visibility';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
+	import { roomJourney } from '#lib/world/journey.ts';
+	import { site } from '#lib/data/site.ts';
+	import Portrait from '#lib/components/Portrait.svelte';
+	import { highlights } from '#lib/data/highlights.ts';
+	import { sections } from '#lib/data/sections.ts';
+	import { trackEvent } from '#lib/analytics.ts';
+	import { contactVisibility } from '#lib/contact-visibility.ts';
 	const directory = sections.filter((section) => section.id !== 'now');
 	const roomHref = $derived(`/world${$roomJourney?.panel ? `#${$roomJourney.panel}` : ''}`);
 </script>
@@ -43,7 +43,7 @@
 	<a
 		class="room-invitation"
 		href={roomHref}
-		data-sveltekit-preload-data="off"
+		data-sveltekit-preload-data="false"
 		onclick={() => trackEvent('mode_switched', { from: 'index', to: 'world' })}
 	>
 		<img

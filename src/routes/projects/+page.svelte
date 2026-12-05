@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import { projectPagePath, projects } from '$lib/data/projects';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import { projectPagePath, projects } from '#lib/data/projects.ts';
 </script>
 
 <PageMeta

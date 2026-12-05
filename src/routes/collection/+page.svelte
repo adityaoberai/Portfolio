@@ -1,14 +1,14 @@
 <script lang="ts">
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import Slab from '$lib/components/world/Slab.svelte';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import Slab from '#lib/components/world/Slab.svelte';
 	import {
 		CARD_IMAGE_HEIGHT,
 		CARD_IMAGE_WIDTH,
 		cardImage,
 		collection,
 		favouriteCards
-	} from '$lib/data/collection';
+	} from '#lib/data/collection.ts';
 
 	const favourite = favouriteCards.find((card) => card.name === collection.favourite);
 </script>

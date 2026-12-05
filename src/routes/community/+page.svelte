@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import { communityInitiatives } from '$lib/data/community';
-	import { workThemes } from '$lib/data/work';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import { communityInitiatives } from '#lib/data/community.ts';
+	import { workThemes } from '#lib/data/work.ts';
 
 	// People first: what it is, why it exists, and who it's for come before any numbers.
 	const facets = [

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
 	import { onMount } from 'svelte';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import { bengaluruTime, now } from '$lib/data/now';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import { bengaluruTime, now } from '#lib/data/now.ts';
 
 	// Prerendered: the time is filled in on the visitor's device.
 	let time = $state('');

@@ -1,10 +1,10 @@
 <script lang="ts">
-	import PhotoGallery from '$lib/components/PhotoGallery.svelte';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import { ofType } from '$lib/data/artifacts';
-	import { cameraBody, pexelsProfile, photoPlaces } from '$lib/data/photography';
-	import { communityInitiatives } from '$lib/data/community';
+	import PhotoGallery from '#lib/components/PhotoGallery.svelte';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import { ofType } from '#lib/data/artifacts.ts';
+	import { cameraBody, pexelsProfile, photoPlaces } from '#lib/data/photography.ts';
+	import { communityInitiatives } from '#lib/data/community.ts';
 
 	const photos = ofType('photo');
 	const walks = communityInitiatives.find((c) => c.slug === 'photo-walks');

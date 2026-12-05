@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import Row from '$lib/components/Row.svelte';
-	import { talks, speakingTopics, talkPagePath } from '$lib/data/talks';
-	import { cmxAward, identityProfiles, speakerBio } from '$lib/data/profile';
-	import { podcasts } from '$lib/data/podcasts';
-	import { site } from '$lib/data/site';
-	import { contentId, trackEvent } from '$lib/analytics';
-	import { contactVisibility } from '$lib/contact-visibility';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import Row from '#lib/components/Row.svelte';
+	import { talks, speakingTopics, talkPagePath } from '#lib/data/talks.ts';
+	import { cmxAward, identityProfiles, speakerBio } from '#lib/data/profile.ts';
+	import { podcasts } from '#lib/data/podcasts.ts';
+	import { site } from '#lib/data/site.ts';
+	import { contentId, trackEvent } from '#lib/analytics.ts';
+	import { contactVisibility } from '#lib/contact-visibility.ts';
 
 	const featured = talks.filter((t) => t.featured);
 	let copied = $state(false);

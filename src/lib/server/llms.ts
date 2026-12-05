@@ -1,14 +1,14 @@
-import { about } from '$lib/data/about';
-import { communityInitiatives } from '$lib/data/community';
-import { now } from '$lib/data/now';
-import { podcasts } from '$lib/data/podcasts';
-import { identityProfiles } from '$lib/data/profile';
-import { projectPagePath, projectPages, projects } from '$lib/data/projects';
-import { sectionById, type SectionId } from '$lib/data/sections';
-import { site } from '$lib/data/site';
-import { speakingTopics, talkPagePath, talkPages, talkResources, talks } from '$lib/data/talks';
-import { technicalWritingSamples, writingSamples } from '$lib/data/writing';
-import { workThemes } from '$lib/data/work';
+import { about } from '#lib/data/about.ts';
+import { communityInitiatives } from '#lib/data/community.ts';
+import { now } from '#lib/data/now.ts';
+import { podcasts } from '#lib/data/podcasts.ts';
+import { identityProfiles } from '#lib/data/profile.ts';
+import { projectPagePath, projectPages, projects } from '#lib/data/projects.ts';
+import { sectionById, type SectionId } from '#lib/data/sections.ts';
+import { site } from '#lib/data/site.ts';
+import { speakingTopics, talkPagePath, talkPages, talkResources, talks } from '#lib/data/talks.ts';
+import { technicalWritingSamples, writingSamples } from '#lib/data/writing.ts';
+import { workThemes } from '#lib/data/work.ts';
 
 const link = (label: string, href: string) => `[${label}](${new URL(href, site.url).href})`;
 const bullet = (label: string, href: string, description: string) =>

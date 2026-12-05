@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page as room, stationById } from '$lib/data/room';
-	import type { StationId } from '$lib/world/layout';
+	import { page as room, stationById } from '#lib/data/room.ts';
+	import type { StationId } from '#lib/world/layout.ts';
 
 	// The room loads behind the welcome, so the welcome is also its loading screen.
 	let {
@@ -84,7 +84,7 @@
 		{room.welcome.lead}
 		<span class="keys">{room.welcome.keys}</span><span class="touch">{room.welcome.touch}</span>
 	</p>
-	<div data-sveltekit-preload-data="off">
+	<div data-sveltekit-preload-data="false">
 		<a
 			class="btn-primary enter"
 			href="/world"

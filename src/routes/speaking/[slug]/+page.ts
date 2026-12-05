@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { talkPages } from '$lib/data/talks';
+import { talkPages } from '#lib/data/talks.ts';
 import type { EntryGenerator, PageLoad } from './$types';
 
 export const entries: EntryGenerator = () => talkPages.map(({ detail }) => ({ slug: detail.slug }));

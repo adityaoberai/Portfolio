@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { contentId } from '$lib/analytics';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import { person, type StructuredEntity } from '$lib/data/identity';
-	import { site } from '$lib/data/site';
-	import { talkPagePath, talkResources } from '$lib/data/talks';
-	import { externalLinkAttrs } from '$lib/external-links';
+	import { contentId } from '#lib/analytics.ts';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import { person, type StructuredEntity } from '#lib/data/identity.ts';
+	import { site } from '#lib/data/site.ts';
+	import { talkPagePath, talkResources } from '#lib/data/talks.ts';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

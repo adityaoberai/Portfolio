@@ -1,10 +1,10 @@
 <script lang="ts">
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import { person, type StructuredEntity } from '$lib/data/identity';
-	import { projectPagePath } from '$lib/data/projects';
-	import { site } from '$lib/data/site';
-	import { externalLinkAttrs } from '$lib/external-links';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import { person, type StructuredEntity } from '#lib/data/identity.ts';
+	import { projectPagePath } from '#lib/data/projects.ts';
+	import { site } from '#lib/data/site.ts';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
