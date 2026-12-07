@@ -81,7 +81,7 @@ test('the room, its guide, and every station meet WCAG 2.2 AA (automated checks)
 						corkboard: 'Community & speaking',
 						mirror: 'About',
 						window: 'Now',
-						door: 'Elsewhere & contact'
+						door: 'Contact'
 					} as Record<string, string>
 				)[name],
 				exact: true

@@ -937,7 +937,7 @@ test('every station in the room opens from the guide', async ({ browser }) => {
 		['corkboard', 'Pinned to the corkboard'],
 		['mirror', 'Making complicated things make sense.'],
 		['window', 'Right now'],
-		['door', 'Elsewhere']
+		['door', 'Contact']
 	]) {
 		await openMenu(page);
 		await page
@@ -952,7 +952,7 @@ test('every station in the room opens from the guide', async ({ browser }) => {
 						corkboard: 'Community & speaking',
 						mirror: 'About',
 						window: 'Now',
-						door: 'Elsewhere & contact'
+						door: 'Contact'
 					} as Record<string, string>
 				)[name],
 				exact: true
@@ -1013,7 +1013,7 @@ test('arrival never steals focus from a deep-linked station or other pages', asy
 	const context = await browser.newContext({ reducedMotion: 'reduce' });
 	const page = await context.newPage();
 	await page.goto('/world#door');
-	await expect(page.getByRole('heading', { name: 'Elsewhere' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Contact', exact: true })).toBeVisible();
 	expect(await page.evaluate(() => Boolean(document.activeElement?.closest('dialog')))).toBe(true);
 	await page.goto('/index');
 	await page.waitForLoadState('networkidle');
