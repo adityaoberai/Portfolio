@@ -17,7 +17,7 @@
 			</p>
 		</div>
 		<nav
-			aria-label="Elsewhere"
+			aria-label="Contact"
 			data-contact-section="footer"
 			use:contactVisibility={{ section: 'footer', page: page.url.pathname }}
 		>

@@ -55,8 +55,8 @@
 		<a href="/resume">Resume (PDF) →</a>
 	</p>
 
-	<section class="v3-section" aria-labelledby="elsewhere-title">
-		<h2 id="elsewhere-title"><span class="n">01</span>Elsewhere</h2>
+	<section class="v3-section" aria-labelledby="online-title">
+		<h2 id="online-title"><span class="n">01</span>Find me online</h2>
 		<div class="list">
 			{#each rows as row (row.href)}
 				<Row meta={row.meta} title={row.title} subtitle={row.subtitle} href={row.href} external />
