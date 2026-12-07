@@ -1,8 +1,7 @@
-import { text } from '@sveltejs/kit';
-import { llmsFull } from '$lib/server/llms';
+import { llmsFull } from '#lib/server/llms.ts';
 
 export const prerender = true;
 
 export function GET() {
-	return text(llmsFull());
+	return new Response(llmsFull());
 }

@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { contactVisibility } from '$lib/contact-visibility';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import Row from '$lib/components/Row.svelte';
-	import { site } from '$lib/data/site';
-	import { socialLinks, sponsorLink } from '$lib/data/links';
-	import { pexelsProfile } from '$lib/data/photography';
-	import { collection } from '$lib/data/collection';
+	import { contactVisibility } from '#lib/contact-visibility.ts';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import Row from '#lib/components/Row.svelte';
+	import { site } from '#lib/data/site.ts';
+	import { socialLinks, sponsorLink } from '#lib/data/links.ts';
+	import { pexelsProfile } from '#lib/data/photography.ts';
+	import { collection } from '#lib/data/collection.ts';
 
 	const domain = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 	const rows = [
@@ -55,8 +55,8 @@
 		<a href="/resume">Resume (PDF) →</a>
 	</p>
 
-	<section class="v3-section" aria-labelledby="elsewhere-title">
-		<h2 id="elsewhere-title"><span class="n">01</span>Elsewhere</h2>
+	<section class="v3-section" aria-labelledby="online-title">
+		<h2 id="online-title"><span class="n">01</span>Find me online</h2>
 		<div class="list">
 			{#each rows as row (row.href)}
 				<Row meta={row.meta} title={row.title} subtitle={row.subtitle} href={row.href} external />

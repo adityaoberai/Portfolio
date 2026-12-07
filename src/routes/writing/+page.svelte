@@ -1,13 +1,13 @@
 <script lang="ts">
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import Row from '$lib/components/Row.svelte';
-	import { ofType } from '$lib/data/artifacts';
-	import { person } from '$lib/data/identity';
-	import { appwriteCareer } from '$lib/data/profile';
-	import { workThemes } from '$lib/data/work';
-	import { technicalWritingSamples } from '$lib/data/writing';
-	import { contentId } from '$lib/analytics';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import Row from '#lib/components/Row.svelte';
+	import { ofType } from '#lib/data/artifacts.ts';
+	import { person } from '#lib/data/identity.ts';
+	import { appwriteCareer } from '#lib/data/profile.ts';
+	import { workThemes } from '#lib/data/work.ts';
+	import { technicalWritingSamples } from '#lib/data/writing.ts';
+	import { contentId } from '#lib/analytics.ts';
 
 	const essays = ofType('essay');
 	const articles = ofType('article');

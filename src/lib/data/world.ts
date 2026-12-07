@@ -473,12 +473,12 @@ export const world: WorldConfig = {
 			id: 'door',
 			object: 'Door',
 			short: 'door',
-			area: 'Elsewhere & contact',
+			area: 'Contact',
 			world: 'personal',
 			summary: 'GitHub, LinkedIn, the newsletter, Pexels, Collectr, and how to reach me.',
 			section: 'contact',
 			panel: {
-				title: 'Elsewhere',
+				title: 'Contact',
 				lead: 'The quickest way to reach me is still email.',
 				blocks: [
 					{

@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { externalLinkAttrs, linkDestinationId } from '$lib/external-links';
+	import { externalLinkAttrs, linkDestinationId } from '#lib/external-links.ts';
 	// Renders a station's panel from src/lib/data/world.ts: title, lead, then its
 	// blocks in order, then links. No copy lives here.
-	import type { StationId } from '$lib/world/layout';
-	import { panels, stationById } from '$lib/data/room';
-	import PhotoGallery from '$lib/components/PhotoGallery.svelte';
-	import { bengaluruTime } from '$lib/data/now';
-	import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from '$lib/data/collection';
-	import type { Artifact } from '$lib/data/artifacts';
+	import type { StationId } from '#lib/world/layout.ts';
+	import { panels, stationById } from '#lib/data/room.ts';
+	import PhotoGallery from '#lib/components/PhotoGallery.svelte';
+	import { bengaluruTime } from '#lib/data/now.ts';
+	import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from '#lib/data/collection.ts';
+	import type { Artifact } from '#lib/data/artifacts.ts';
 	import Slab from './Slab.svelte';
-	import Portrait from '$lib/components/Portrait.svelte';
+	import Portrait from '#lib/components/Portrait.svelte';
 
 	let { id }: { id: StationId } = $props();
 	const station = $derived(stationById[id]);

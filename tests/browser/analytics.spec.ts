@@ -281,11 +281,9 @@ test('mobile contact preview counts a view only when its reader opens', async ({
 	await page.getByRole('button', { name: 'Room menu', exact: true }).click();
 	await page
 		.getByRole('navigation', { name: 'In the room', exact: true })
-		.getByRole('link', { name: 'Elsewhere & contact', exact: true })
+		.getByRole('link', { name: 'Contact', exact: true })
 		.click();
-	await expect(
-		page.getByRole('button', { name: 'Open Elsewhere & contact', exact: true })
-	).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Open Contact', exact: true })).toBeVisible();
 	expect(events.filter((event) => event.name === 'contact_section_viewed')).toHaveLength(0);
 	expect(events.filter((event) => event.name === 'room_station_viewed')).toHaveLength(0);
 	expect(events.find((event) => event.name === 'contact_clicked')?.props).toEqual([
@@ -296,7 +294,7 @@ test('mobile contact preview counts a view only when its reader opens', async ({
 		'section',
 		'room_menu'
 	]);
-	await page.getByRole('button', { name: 'Open Elsewhere & contact', exact: true }).click();
+	await page.getByRole('button', { name: 'Open Contact', exact: true }).click();
 	await expect
 		.poll(() => events.filter((event) => event.name === 'contact_section_viewed').length)
 		.toBe(1);
@@ -321,7 +319,7 @@ test('mobile contact preview counts a view only when its reader opens', async ({
 		'room'
 	]);
 	await page.getByRole('button', { name: 'See room', exact: false }).click();
-	await page.getByRole('button', { name: 'Open Elsewhere & contact', exact: true }).click();
+	await page.getByRole('button', { name: 'Open Contact', exact: true }).click();
 	await expect(page.getByRole('dialog')).toHaveAttribute('aria-modal', 'true');
 	expect(events.filter((event) => event.name === 'contact_section_viewed')).toHaveLength(1);
 	expect(events.filter((event) => event.name === 'room_station_viewed')).toHaveLength(1);
@@ -647,7 +645,7 @@ test('modified contact-menu activations identify page navigation and primary cli
 	await page.goto('/world');
 	await expect(page.locator('canvas.loaded')).toBeVisible();
 	const menu = page.getByRole('navigation', { name: 'In the room', exact: true });
-	const contact = menu.getByRole('link', { name: 'Elsewhere & contact', exact: true });
+	const contact = menu.getByRole('link', { name: 'Contact', exact: true });
 	const openMenu = async () => {
 		if (!(await menu.isVisible()))
 			await page.getByRole('button', { name: 'Room menu', exact: true }).click();

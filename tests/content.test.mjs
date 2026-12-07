@@ -136,8 +136,13 @@ test('short links never shadow a page or file, and lead somewhere real', async (
 		.filter((file) => /(^|\/)\+(page\.svelte|server\.ts)$/.test(file))
 		.map((file) => file.split('/').slice(0, -1).join('/'));
 	const isFile = (path) => existsSync(new URL(`../static/${path}`, import.meta.url));
-	for (const [path, { to }] of Object.entries(shortLinks)) {
+	for (const [path, { to, external }] of Object.entries(shortLinks)) {
 		assert.equal(path, path.toLowerCase(), `/${path}: list short links in lowercase`);
+		assert.equal(
+			external ?? false,
+			!to.startsWith('/'),
+			`/${path}: mark external links, and only those`
+		);
 		assert.ok(!routes.includes(path), `/${path} is already a page`);
 		assert.ok(!isFile(path), `/${path} is already a file`);
 		if (to.startsWith('/'))

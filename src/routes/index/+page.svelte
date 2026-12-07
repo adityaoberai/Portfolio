@@ -1,6 +1,6 @@
 <script lang="ts">
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import IndexView from '$lib/components/index/IndexView.svelte';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import IndexView from '#lib/components/index/IndexView.svelte';
 </script>
 
 <PageMeta

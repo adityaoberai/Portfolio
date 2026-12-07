@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
 	import { page } from '$app/state';
-	import { contactVisibility } from '$lib/contact-visibility';
-	import { site } from '$lib/data/site';
-	import { socialLinks } from '$lib/data/links';
-	import { sectionById } from '$lib/data/sections';
+	import { contactVisibility } from '#lib/contact-visibility.ts';
+	import { site } from '#lib/data/site.ts';
+	import { socialLinks } from '#lib/data/links.ts';
+	import { sectionById } from '#lib/data/sections.ts';
 </script>
 
 <footer class="v3-footer">
@@ -17,7 +17,7 @@
 			</p>
 		</div>
 		<nav
-			aria-label="Elsewhere"
+			aria-label="Contact"
 			data-contact-section="footer"
 			use:contactVisibility={{ section: 'footer', page: page.url.pathname }}
 		>

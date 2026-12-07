@@ -6,7 +6,7 @@ The home page is **My room**: a small 3D bedroom you can walk around, where each
 
 ## Stack
 
-- SvelteKit 2, Svelte 5, TypeScript, Tailwind CSS 4
+- SvelteKit 3, Svelte 5, Vite 8, TypeScript 6, Tailwind CSS 4
 - Three.js for the room, loaded only where the room is shown
 - `@sveltejs/adapter-node`: `/` serves the room behind a welcome dialog, or the visitor's saved view from their `mode` cookie. Most other pages are prerendered.
 - Hosted on Appwrite Sites, with Appwrite Analytics for events
@@ -68,11 +68,11 @@ CI checks static page routes and reads the project and talk detail links from th
 
 ## Short links
 
-Guessable paths such as `/resume`, `/cv`, `/email`, `/meet`, `/linkedin`, `/github`, `/talks`, and `/blog` redirect to the resume, the contact page, profiles, and site sections. They are listed in `src/lib/data/shortlinks.ts`, and one route (`src/routes/[...path=shortlink]`) serves all of them at runtime with a real 301 or 302. Matching ignores case and a trailing slash; any other path is still a 404. To add one, add a line to that file. `npm test` fails if a short link reuses a page or file path or points to a missing local destination, and the browser check in `tests/browser/pages.spec.ts` verifies the status codes.
+Guessable paths such as `/resume`, `/cv`, `/email`, `/meet`, `/linkedin`, `/github`, `/talks`, and `/blog` redirect to the resume, the contact page, profiles, and site sections. They are listed in `src/lib/data/shortlinks.ts`, and one route (`src/routes/[...path=shortlink]`, matched by `src/params.ts`) serves all of them at runtime with a real 301 or 302. Matching ignores case and a trailing slash; any other path is still a 404. To add one, add a line to that file, with `external: true` if it leads to another site. `npm test` fails if a short link reuses a page or file path, points to a missing local destination, or is marked external wrongly, and the browser check in `tests/browser/pages.spec.ts` verifies the status codes.
 
 ## Search and answer discovery
 
-The welcome dialog includes Aditya's name and role, the introduction, and links into the room (`/world` and `/world#station`) in the initial HTML; the room's header behind it links to `/index`. The index links to the portfolio pages. The longer biography lives in the mirror and on `/about`. Search metadata and crawlable links follow [Google's SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide).
+The welcome dialog greets visitors by name and links into the room (`/world` and `/world#station`) and to `/index` in the initial HTML; the room's header behind it also links to `/index`. The index links to the portfolio pages. The longer biography lives in the mirror and on `/about`. Search metadata and crawlable links follow [Google's SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide).
 
 `/about` uses `ProfilePage` and shares a stable `Person` ID with project, talk, and writing metadata. Edit the career dates, recognition, and public profiles in `src/lib/data/profile.ts`. Each project or talk with a `detail` record in `src/lib/data/projects.ts` or `src/lib/data/talks.ts` gets a prerendered page, a listing link, and a sitemap entry. Keep its slug stable and add sources for claims, outcomes, and co-speaker credits.
 

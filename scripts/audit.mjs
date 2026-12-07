@@ -5,13 +5,9 @@
 import { text } from 'node:stream/consumers';
 
 // Advisory id → the severity it was triaged at. Keep in step with docs/maintenance.md.
-// A re-scored advisory fails until it is triaged again.
-const exceptions = {
-	'GHSA-pfhg-q3qv-9q6r': 'low', // SvelteKit 2: enhanced form redirect
-	'GHSA-27mw-82g8-phjj': 'low', // SvelteKit 2: prerendered cache-control header
-	'GHSA-3r8g-jcqq-3p5j': 'high', // SvelteKit 2: remote function `form` parsing; no remote functions
-	'GHSA-6cf5-gc4q-fm3x': 'moderate' // SvelteKit 2: remote `query.batch` collision; no remote functions
-};
+// A re-scored advisory fails until it is triaged again. Empty since the SvelteKit 3 migration.
+/** @type {Record<string, string>} */
+const exceptions = {};
 
 const report = JSON.parse(await text(process.stdin));
 if (report.auditReportVersion !== 2)
@@ -42,5 +38,9 @@ if (problems.length) {
 	console.error(`npm audit failed (see docs/maintenance.md):\n- ${problems.join('\n- ')}`);
 	process.exitCode = 1;
 } else {
-	console.log(`npm audit passed: only the ${advisories.size} documented exceptions are reported.`);
+	console.log(
+		advisories.size
+			? `npm audit passed: only the ${advisories.size} documented exceptions are reported.`
+			: 'npm audit passed: no advisories reported.'
+	);
 }

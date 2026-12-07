@@ -88,7 +88,7 @@ test('a place in the welcome walks into the room and opens it there', async ({ p
 		'Community & speaking',
 		'Photography',
 		'About',
-		'Elsewhere & contact'
+		'Contact'
 	]);
 	const photography = places.getByRole('link', { name: 'Photography' });
 	await expect(photography).toHaveAttribute('href', '/world#camera');

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { roomJourney } from '$lib/world/journey';
-	import { stationById } from '$lib/data/room';
-	import { trackEvent } from '$lib/analytics';
+	import { roomJourney } from '#lib/world/journey.ts';
+	import { stationById } from '#lib/data/room.ts';
+	import { trackEvent } from '#lib/analytics.ts';
 	const path = $derived(page.url.pathname.replace(/\/$/, ''));
 	const inRoom = $derived(path === '/world' || (path === '' && page.data.mode !== 'index'));
 	const station = $derived($roomJourney?.station);
@@ -14,7 +14,7 @@
 <nav class="surface-link" aria-label="Explore another way">
 	<a
 		href={inRoom ? paperHref : roomHref}
-		data-sveltekit-preload-data="off"
+		data-sveltekit-preload-data="false"
 		onclick={() =>
 			trackEvent('mode_switched', {
 				from: inRoom ? 'world' : 'index',

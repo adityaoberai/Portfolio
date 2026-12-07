@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { externalLinkAttrs } from '$lib/external-links';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import PageIntro from '$lib/components/PageIntro.svelte';
-	import { appwriteCareer } from '$lib/data/profile';
-	import { site } from '$lib/data/site';
-	import { workThemes } from '$lib/data/work';
-	import { contentId } from '$lib/analytics';
+	import { externalLinkAttrs } from '#lib/external-links.ts';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
+	import { appwriteCareer } from '#lib/data/profile.ts';
+	import { site } from '#lib/data/site.ts';
+	import { workThemes } from '#lib/data/work.ts';
+	import { contentId } from '#lib/analytics.ts';
 </script>
 
 <PageMeta
