@@ -459,9 +459,9 @@ test('an unavailable SoundCloud track keeps the playlist open and can recover', 
 test('the gramophone plays the playlist, with SoundCloud’s player over the hint card', async ({
 	page
 }) => {
-	// The spinning record keeps the renderer active for the entire interaction.
-	// Exercise the desktop layout at a smaller drawing-buffer size on software WebGL.
-	await page.setViewportSize({ width: 1024, height: 864 });
+	// This walkthrough keeps WebGL animating through two playback sessions
+	// and a station visit. Leave each assertion at its normal five-second limit.
+	test.setTimeout(60_000);
 	const soundcloudRequests: string[] = [];
 	page.on('request', (request) => {
 		if (request.url().startsWith('https://w.soundcloud.com/'))
