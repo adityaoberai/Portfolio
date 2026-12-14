@@ -61,8 +61,8 @@
 		else viewer.close();
 	}
 	function closed() {
-		selected = null;
-		if (opener?.isConnected) opener.focus({ preventScroll: true });
+		// The browser can deliver this event after Forward has reopened the viewer.
+		if (!viewer.open && opener?.isConnected) opener.focus({ preventScroll: true });
 	}
 	$effect(() => {
 		const photo = page.state.photo;
@@ -77,7 +77,10 @@
 				if (changed) trackEvent('photo_viewed', { photo_id: photos[index].id, scope });
 				viewer.focus({ preventScroll: true });
 			});
-		} else if (viewer.open) viewer.close();
+		} else {
+			selected = null;
+			if (viewer.open) viewer.close();
+		}
 	});
 	function keys(event: KeyboardEvent) {
 		event.stopPropagation();

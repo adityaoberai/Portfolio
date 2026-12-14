@@ -241,6 +241,9 @@ test('each wall frame opens its own photograph and returns to the room in one st
 	}
 	await page.goForward();
 	await expect(viewer).toBeVisible();
+	// Simulate a queued close event from the previous history entry arriving late.
+	await viewer.dispatchEvent('close');
+	await expect(viewer.getByRole('heading')).toHaveText(/Modern architectural building in Toronto/);
 	await viewer.getByRole('button', { name: /Next photo/ }).tap();
 	await expect(viewer.getByRole('heading')).toHaveText(/Toronto skyline/);
 	await page.goBack();

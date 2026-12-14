@@ -18,6 +18,7 @@
 - Added wood grain, woven textiles, rounded upholstery, curtains and new furniture details. Shifted the main rug left and towards the window so the floor shows between it and the bed on both desktop and mobile.
 - Swapped the mirror and cabinet. The far right corner now holds the X-T30 II with its XF zoom mounted and the upright Viltrox prime. Both lenses are listed in the camera reader and on the photography page.
 - Hung six photographs on both walls. The two Toronto prints sit above the camera, Hawa Mahal above the door and the three Bengaluru photographs above the desk and mirror. Selecting a print opens its photo directly. Back returns to the same spot in the room.
+- Clear the photo selection with the history entry. A late close event can no longer empty a photo reopened with Forward.
 - Separated overlapping surfaces on the hairline, camera plates and cabinet top. The camera now interpolates the pan in screen space and uses the final reader position throughout the zoom.
 - Changed the joystick test to move back to clear floor before checking keyboard movement. A long drag on GitHub Actions had already reached the right wall. The mobile desk test now waits for the desk to return to its original screen position after closing Photography.
 - Separated the mobile music test for cancelling a pending camera visit from the playback and layout test. Their combined run on GitHub Actions timed out during the last layout measurement.
