@@ -38,6 +38,7 @@ import {
 	type Material,
 	type Texture
 } from 'three';
+import { printSrc } from '../data/photography';
 import { SHELF_ATLAS, shelfCards } from '../data/collection';
 import {
 	Batch,
@@ -191,7 +192,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		const flag = new Batch();
 		buildShell(lit);
 		buildDesk(lit);
-		buildPhotography(lit);
+		const prints = buildPhotography(lit);
 		buildCollection(lit, faces, shelfCards.length);
 		buildBedroom(lit);
 		buildWindow(lit);
@@ -202,6 +203,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		buildGramophone(lit);
 		buildDecor(lit, flag);
 		return {
+			prints: prints.map(({ id, geometry }) => ({ id, geometry: keep(geometry) })),
 			lit: keep(lit.build()),
 			faces: keep(faces.build()),
 			flag: keep(flag.build())
@@ -348,6 +350,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	}
 	pictures(geometry.faces, SHELF_ATLAS);
 	pictures(geometry.flag, FLAG.texture);
+	for (const print of geometry.prints) pictures(print.geometry, printSrc(print.id));
 
 	// The door swings open while its station is focused.
 	const door = new Group();
@@ -725,7 +728,17 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			};
 		const area = focusViewport(canvas.clientWidth, canvas.clientHeight, insets.top, panelBounds);
 		if (!area.usable) return { target: view.target.clone(), zoom: view.zoom, door: at.door };
-		const zoom = canvas.clientWidth <= 820 ? 2.1 : FOCUS_ZOOM;
+		// Fit both the glass on the cabinet and the prints above it into the uncovered area.
+		const zoom =
+			focused?.id === 'camera'
+				? Math.min(
+						3.3,
+						(area.height * (camera.top - camera.bottom)) / canvas.clientHeight / 1.95,
+						(area.width * (camera.right - camera.left)) / canvas.clientWidth / 2.25
+					)
+				: canvas.clientWidth <= 820
+					? 2.1
+					: FOCUS_ZOOM;
 		const width = (camera.right - camera.left) / zoom;
 		const height = (camera.top - camera.bottom) / zoom;
 		camera.updateMatrixWorld();
@@ -913,7 +926,10 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		if (!station || paused || disposed) return;
 		options.onSelect?.(id);
 		const here = position();
-		if (Math.hypot(here.x - station.approach.x, here.z - station.approach.z) < 0.35)
+		if (
+			Math.hypot(here.x - station.approach.x, here.z - station.approach.z) <
+			(id === 'camera' ? 0.06 : 0.35)
+		)
 			inspect(station);
 		else moveTo(station.approach, () => inspect(station));
 	}

@@ -24,10 +24,10 @@ How the 3D room (`/world`, and `/` for most visitors) is built, the rules that k
 
 | Measure                     | Budget    | Last measured                                               |
 | --------------------------- | --------- | ----------------------------------------------------------- |
-| Draw calls                  | < 150     | 19 in the overview, plus a separate mirror pass when needed |
-| Triangles                   | < 15k     | 14,720 by day and 14,786 at night in the overview           |
-| Lazy scene JavaScript, gzip | < 200 KB  | 154 KB                                                      |
-| Textures                    | As needed | 2 downloaded and 3 generated locally                        |
+| Draw calls                  | < 150     | 22 in the overview, plus a separate mirror pass when needed |
+| Triangles                   | < 15k     | 14,538 by day and 14,604 at night in the overview           |
+| Lazy scene JavaScript, gzip | < 200 KB  | 155 KB                                                      |
+| Textures                    | As needed | 5 downloaded and 3 generated locally                        |
 
 `npm run perf` measures a proxy: headless Chromium, software WebGL, and a phone-sized viewport with a 4× CPU throttle. It can't measure GPU cost or heat, so it doesn't replace the phone test below.
 
@@ -38,13 +38,14 @@ To stay inside the budget:
 - The window, shelf and desk lights follow Bengaluru time. They update on entry and when returning to the tab. The character's stride follows distance travelled, with a maximum of two 50 ms collision steps per frame. Reduced motion disables the walking animation.
 - Render frames only for movement, camera easing, resizing, input, or state changes, and clamp long frame deltas. Rendering stops when the tab is hidden, the window loses focus, or the room is torn down. The one exception is the gramophone: while the record plays, the room renders about 30 frames a second.
 - Render at the screen's real pixel density, with antialiasing, capped at 6 million drawing-buffer pixels. Low power renders at 1×.
-- The card and flag images load after the room is up, with a plain stand-in until then.
+- The card, flag and print images load after the room is up, with a plain stand-in until then.
 - Add instanced meshes, optimized GLB models, compressed textures, or lazy downloads only when real assets need them.
 
 ## Layout
 
 - Every screen uses the same 7 × 6.2 room and furniture positions. Portrait screens can use a different camera angle; responsive framing scales and centres the view around the available space. It never stretches the floor plan or moves the furniture. Rotating a phone preserves the character's position and the room's proportions. Movement, taps, hitboxes, camera focus, the mirror, and saved positions all use the same coordinates.
 - The scene frames the room in the space the overlays leave (`setInsets`), so the header, hint, controls, and reading sheets never cover it.
+- The photography cabinet sits in the far right corner. Its three frames use the Pexels IDs in `WALL_PRINTS` in `layout.ts`. The gallery starts with those images and adds three more from `cameraPhotos` in `photography.ts`. Keep each 400px JPEG in `static/room/prints/<id>.jpg` and its original link in `pexels-photos.json`. The viewer requests the large image first and falls back to the local print if the CDN fails.
 - The mirror reflects only the character. A second fixed orthographic camera looks along the room camera's view reflected in the glass and renders the character's meshes (layer 1) into a small 4× multisampled texture. It runs only on frames where the character could show in the mirror. The mirror's approach point is where the reflection is centred, and a unit test checks it.
 - The hallway behind the door is separate from the room's static geometry and drawn through a stencil of the doorway. Its passes run only while the door is open, so a closed door shows nothing outside and an open one never reveals the back of the set.
 

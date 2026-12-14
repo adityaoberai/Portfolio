@@ -3,7 +3,7 @@
 	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { withWidth } from '#lib/data/photography.ts';
+	import { cameraPhotos, printSrc, withWidth } from '#lib/data/photography.ts';
 	import { trackEvent } from '#lib/analytics.ts';
 	interface Photo {
 		id: string;
@@ -18,6 +18,16 @@
 		panel = false,
 		compact = false
 	}: { photos: Photo[]; scope?: string; panel?: boolean; compact?: boolean } = $props();
+	function localPrint(photo: Photo) {
+		const id = photo.id.replace(/^photo-/, '');
+		return cameraPhotos.includes(id) ? printSrc(id) : undefined;
+	}
+	function fallback(image: Element, photo: Photo) {
+		const src = localPrint(photo);
+		if (!src || image.getAttribute('src') === src) return;
+		image.removeAttribute('srcset');
+		image.setAttribute('src', src);
+	}
 	let viewer: HTMLDialogElement;
 	let selected = $state<number | null>(null);
 	let opener: HTMLElement | null = null;
@@ -72,7 +82,9 @@
 </script>
 
 <ul class="photo-grid" class:panel class:compact aria-label="Photographs">
-	{#each photos as photo, i (photo.id)}<li>
+	{#each photos as photo, i (photo.id)}
+		{@const thumbnail = panel ? localPrint(photo) : undefined}
+		<li>
 			<a
 				href={photo.externalUrl ?? photo.link ?? '/photography'}
 				{...externalLinkAttrs(photo.externalUrl ?? photo.link)}
@@ -80,11 +92,14 @@
 				aria-label="View photo: {photo.title}"
 			>
 				<img
-					src={withWidth(photo.image, panel ? 400 : 600)}
-					srcset="{withWidth(photo.image, 400)} 400w, {withWidth(
-						photo.image,
-						800
-					)} 800w, {withWidth(photo.image, 1200)} 1200w"
+					src={thumbnail ?? withWidth(photo.image, panel ? 400 : 600)}
+					srcset={thumbnail
+						? undefined
+						: `${withWidth(photo.image, 400)} 400w, ${withWidth(
+								photo.image,
+								800
+							)} 800w, ${withWidth(photo.image, 1200)} 1200w`}
+					onerror={(event) => fallback(event.currentTarget, photo)}
 					sizes={panel
 						? '(max-width: 820px) 90vw, 240px'
 						: '(max-width: 650px) 50vw, (max-width: 1100px) 33vw, 400px'}
@@ -115,7 +130,15 @@
 			<button onclick={dismiss} aria-label="Close photo">Close ×</button>
 		</header>
 		<figure>
-			<img src={withWidth(current.image, 1600)} alt={current.title} width="1200" height="1200" />
+			{#key current.id}
+				<img
+					src={withWidth(current.image, 1600)}
+					alt={current.title}
+					width="1200"
+					height="1200"
+					onerror={(event) => current && fallback(event.currentTarget, current)}
+				/>
+			{/key}
 			<figcaption>
 				<h2 id="{scope}-photo-title">{current.title}</h2>
 				{#if current.externalUrl || current.link}<a

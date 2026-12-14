@@ -20,6 +20,7 @@ import { books } from '../data/books';
 import {
 	BED,
 	CABINET,
+	WALL_PRINTS,
 	DESK,
 	FLAG,
 	BOARD,
@@ -34,7 +35,7 @@ import {
 	type Vec3
 } from './layout';
 
-type Shape = 'box' | 'cylinder' | 'sphere' | 'disc' | 'cone' | 'plane';
+type Shape = 'box' | 'cylinder' | 'sphere' | 'disc' | 'spot' | 'cone' | 'plane';
 
 function createBases(): Record<Shape, BufferGeometry> {
 	return {
@@ -42,6 +43,7 @@ function createBases(): Record<Shape, BufferGeometry> {
 		cylinder: new CylinderGeometry(1, 1, 1, 10),
 		sphere: new SphereGeometry(1, 10, 6),
 		disc: new CircleGeometry(1, 64),
+		spot: new CircleGeometry(1, 10),
 		cone: new ConeGeometry(1, 1, 8),
 		plane: new PlaneGeometry(1, 1)
 	};
@@ -648,48 +650,70 @@ export function buildDesk(lit: Batch) {
 	});
 }
 
-// The photography corner (CABINET in layout.ts). Drawn as it stood against the
-// back wall, centred on (3.05, -2.7), then moved as one piece.
-export function buildPhotography(lit: Batch) {
-	lit.group([CABINET.x, 0, CABINET.z], CABINET.angle, () =>
-		lit.group([-3.05, 0, 2.7], 0, () => photographyCorner(lit))
-	);
+// The longer XF zoom faces the room. The shorter Viltrox sits upright on its rear cap.
+function cameraKit(lit: Batch) {
+	const black = '#222322';
+	const silver = '#dfdcd0';
+	const leather = '#934128';
+	const forward: Vec3 = [Math.PI / 2, 0, 0];
+	lit.add('box', '#566359', [0, 0.008, 0], [0.96, 0.016, 0.55], undefined, 'linen');
+	lit.group([-0.13, 0.016, -0.07], 0.39, () => {
+		// Silver X-T30 II top plate, viewfinder, shutter button and control dials.
+		lit.box(black, [0, 0.135, 0], [0.48, 0.26, 0.16]);
+		lit.box(silver, [0, 0.016, 0], [0.48, 0.032, 0.16]);
+		lit.box(silver, [0, 0.273, 0], [0.48, 0.05, 0.16]);
+		lit.box('#b9b9af', [0.018, 0.31, -0.012], [0.16, 0.096, 0.15]);
+		lit.box(black, [0.018, 0.362, -0.025], [0.098, 0.014, 0.085]);
+		lit.box('#333331', [-0.201, 0.137, 0.073], [0.078, 0.223, 0.092]);
+		for (const x of [-0.157, 0.163]) lit.cylinder('#797972', [x, 0.315, -0.019], 0.052, 0.04);
+		lit.cylinder('#cc5231', [-0.175, 0.307, 0.058], 0.022, 0.02);
+		// Mount, zoom ring, focus ring and a blue coating inside the front rim.
+		lit.cylinder('#a8a198', [0.015, 0.146, 0.097], 0.132, 0.038, forward);
+		lit.cylinder(black, [0.015, 0.146, 0.224], 0.12, 0.223, forward);
+		lit.cylinder('#434542', [0.015, 0.146, 0.184], 0.126, 0.075, forward);
+		lit.cylinder('#656764', [0.015, 0.146, 0.292], 0.124, 0.017, forward);
+		lit.cylinder('#142c3e', [0.015, 0.146, 0.336], 0.092, 0.005, forward);
+		lit.add('spot', '#7ca7bb', [-0.015, 0.18, 0.34], [0.032, 0.016, 1], [0, 0, 0.5]);
+	});
+	lit.cylinder(black, [0.328, 0.127, -0.02], 0.105, 0.222);
+	lit.cylinder('#515352', [0.328, 0.16, -0.02], 0.111, 0.116);
+	lit.cylinder('#dba759', [0.328, 0.075, -0.02], 0.108, 0.012);
+	lit.cylinder('#19374a', [0.328, 0.24, -0.02], 0.078, 0.006);
+	lit.add('spot', '#7ca7bb', [0.302, 0.244, -0.044], [0.025, 0.013, 1], [-Math.PI / 2, 0, 0]);
+	// Folded leather wrist strap spilling over the lip of the cabinet.
+	lit.box(leather, [-0.38, 0.122, 0.08], [0.047, 0.262, 0.015], [-0.66, 0, 0.21]);
+	lit.box(leather, [-0.408, 0.024, 0.243], [0.05, 0.014, 0.184]);
+	for (const side of [-1, 1]) {
+		lit.box(
+			leather,
+			[-0.407 + side * 0.035, -0.108, 0.333],
+			[0.04, 0.255, 0.014],
+			[0, 0, -side * 0.22]
+		);
+	}
+	lit.box('#cc9b56', [-0.407, -0.188, 0.342], [0.079, 0.036, 0.013]);
 }
 
-function photographyCorner(lit: Batch) {
-	lit.wood('#9c704c', [3.05, 0.45, -2.7], [0.85, 0.9, 0.6]);
-	lit.wood('#704936', [3.05, 0.87, -2.7], [0.9, 0.06, 0.65]);
-	for (const x of [2.85, 3.25]) {
-		lit.wood('#754a34', [x, 0.46, -2.392], [0.39, 0.72, 0.026]);
-		lit.wood('#ac7a51', [x, 0.46, -2.374], [0.34, 0.66, 0.022]);
-	}
-	for (const x of [2.97, 3.13]) lit.box('#d3a05e', [x, 0.55, -2.35], [0.04, 0.04, 0.02]);
-
-	// Fujifilm X-T30 II: silver top plate, retro dials, black body.
-	lit.group([3.02, 0.9, -2.66], 0.35, () => {
-		lit.box('#2b2b2a', [0, 0.11, 0], [0.34, 0.2, 0.12]);
-		lit.box('#bdbbb3', [0, 0.225, 0], [0.34, 0.03, 0.12]);
-		lit.box('#2b2b2a', [0, 0.28, -0.005], [0.12, 0.08, 0.1]);
-		lit.cylinder('#c7c5bd', [-0.11, 0.26, 0], 0.032, 0.035);
-		lit.cylinder('#c7c5bd', [0.1, 0.26, 0], 0.036, 0.03);
-		lit.cylinder('#1f1f1e', [0, 0.11, 0.12], 0.068, 0.14, [Math.PI / 2, 0, 0]);
-		lit.cylinder('#8d8b84', [0, 0.11, 0.16], 0.071, 0.025, [Math.PI / 2, 0, 0]);
-		lit.box('#1d1d1c', [-0.155, 0.1, 0.045], [0.04, 0.17, 0.04]);
+export function buildPhotography(lit: Batch) {
+	const { x, z, angle, width, height } = CABINET;
+	lit.group([x, 0, z], angle, () => {
+		lit.wood('#956845', [0, height / 2, 0], [width - 0.05, height, 0.6]);
+		lit.wood('#754832', [0, height - 0.03, 0], [width, 0.06, 0.65]);
+		for (const y of [0.26, 0.65]) {
+			lit.wood('#69432e', [0, y, 0.302], [width - 0.1, 0.39, 0.025]);
+			lit.wood('#b88356', [0, y, 0.32], [width - 0.14, 0.353, 0.018]);
+			lit.box('#e0b576', [0, y, 0.347], [0.185, 0.035, 0.045]);
+		}
+		lit.group([0, height, 0], 0, () => cameraKit(lit));
 	});
-
-	// A strand of prints above the camera.
-	lit.box('#6b5a48', [3.02, 2.47, -2.99], [0.95, 0.012, 0.012]);
-	const prints: [string, string][] = [
-		['#e9c38e', '#b46a4a'],
-		['#9fb7c9', '#58707e'],
-		['#d8d0b8', '#8b6a4e']
-	];
-	prints.forEach(([sky, ground], i) => {
-		const x = 2.72 + i * 0.3;
-		lit.box('#f4efe2', [x, 2.24, -2.985], [0.25, 0.33, 0.012], [0, 0, (i - 1) * 0.05]);
-		lit.box(sky, [x, 2.3, -2.977], [0.21, 0.13, 0.006], [0, 0, (i - 1) * 0.05]);
-		lit.box(ground, [x, 2.18, -2.977], [0.21, 0.13, 0.006], [0, 0, (i - 1) * 0.05]);
-		lit.box('#c9a24a', [x, 2.44, -2.975], [0.035, 0.05, 0.02]);
+	// A portrait and two landscapes, matted in walnut frames on the back wall.
+	return WALL_PRINTS.map(({ id, dx, y, w, h }) => {
+		const center = x + dx;
+		lit.wood('#51382b', [center, y, -2.966], [w + 0.082, h + 0.082, 0.05]);
+		lit.box('#fff7e5', [center, y, -2.938], [w + 0.05, h + 0.05, 0.008]);
+		const print = new Batch();
+		print.picture([center, y, -2.932], w, h, [0, 0, 0], [0, 0, 1, 1]);
+		return { id, geometry: print.build() };
 	});
 }
 
@@ -875,7 +899,7 @@ function windowArt(lit: Batch) {
 			[0.05, 0.05],
 			[0.02, -0.03]
 		])
-			lit.add('sphere', '#d0573a', [x + dx, y + dy, -2.93], [0.025, 0.02, 0.004]);
+			lit.add('spot', '#d0573a', [x + dx, y + dy, -2.923], [0.025, 0.02, 1]);
 	}
 	lit.box('#e9dbbb', [DRAWN_AT, WINDOW.y, -2.925], [0.05, 1.18, 0.03]);
 	lit.box('#e9dbbb', [DRAWN_AT, WINDOW.y, -2.925], [1.28, 0.05, 0.03]);

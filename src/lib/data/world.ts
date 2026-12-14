@@ -47,7 +47,7 @@ import { collection } from './collection';
 import { socialLinks, sponsorLink } from './links';
 import { now } from './now';
 import { appwriteCareer } from './profile';
-import { cameraBody, pexelsProfile } from './photography';
+import { cameraBody, cameraLenses, cameraPhotos, pexelsProfile } from './photography';
 import { site } from './site';
 import { talks } from './talks';
 import { workThemes } from './work';
@@ -315,8 +315,14 @@ export const world: WorldConfig = {
 			section: 'photography',
 			panel: {
 				title: cameraBody,
-				lead: 'Street, travel, and the moments between conference sessions.',
-				blocks: [{ type: 'items', style: 'photos', items: [{ type: 'photo', limit: 6 }] }],
+				lead: `I shoot with a ${cameraLenses}.`,
+				blocks: [
+					{
+						type: 'items',
+						style: 'photos',
+						items: cameraPhotos.map((id) => `photo-${id}`)
+					}
+				],
 				links: [
 					{ label: 'All photographs' },
 					{ label: 'The full archive on Pexels', href: pexelsProfile }

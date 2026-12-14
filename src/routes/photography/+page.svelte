@@ -3,7 +3,7 @@
 	import PageMeta from '#lib/components/PageMeta.svelte';
 	import PageIntro from '#lib/components/PageIntro.svelte';
 	import { ofType } from '#lib/data/artifacts.ts';
-	import { cameraBody, pexelsProfile, photoPlaces } from '#lib/data/photography.ts';
+	import { cameraBody, cameraLenses, pexelsProfile, photoPlaces } from '#lib/data/photography.ts';
 	import { communityInitiatives } from '#lib/data/community.ts';
 
 	const photos = ofType('photo');
@@ -20,7 +20,7 @@
 	<PageIntro title="Hallways, cities, people mid-laugh." station="camera">
 		<p>
 			Photography started as a conference habit and turned into a serious pursuit. I shoot on a
-			{cameraBody}, and my archive on Pexels is free for anyone to use.
+			{cameraBody} with a {cameraLenses}. My archive on Pexels is free for anyone to use.
 		</p>
 	</PageIntro>
 

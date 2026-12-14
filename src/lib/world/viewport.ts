@@ -18,6 +18,8 @@ export function focusViewport(
 	return {
 		x: (left + right) / 2,
 		y: (top + bottom) / 2,
+		width: right - left,
+		height: bottom - top,
 		usable: right - left >= 160 && bottom - top >= 120
 	};
 }

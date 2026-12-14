@@ -158,6 +158,41 @@ test('clicking objects in the room opens them; curiosities leave a note', async 
 	await expect(page.getByRole('dialog')).not.toBeVisible();
 });
 
+test('the corner prints open the camera kit and the mirror beside them opens About', async ({
+	page
+}) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.route('https://images.pexels.com/**', (route) => route.abort());
+	await openRoom(page);
+	const print = await page.evaluate(() =>
+		(
+			window as unknown as {
+				__room: { project(point: number[]): Anchor };
+			}
+		).__room.project([2.61, 2.06, -2.932])
+	);
+	await page.mouse.click(print.x, print.y);
+	const kit = page.getByRole('dialog', { name: 'Fujifilm X-T30 II' });
+	await expect(kit).toContainText('XF 18–55 mm f/2.8–4');
+	await expect(kit).toContainText('Viltrox 35 mm f/1.7');
+	const toronto = kit.getByRole('link', { name: /View photo: Toronto skyline/ });
+	await expect(toronto.locator('img')).toHaveJSProperty('naturalWidth', 400);
+	await toronto.click();
+	const viewer = page.locator('dialog.photo-viewer');
+	await expect(viewer).toBeVisible();
+	await expect(viewer.locator('img')).toHaveJSProperty('naturalWidth', 400);
+	await viewer.getByRole('button', { name: 'Close photo' }).click();
+	await expect(kit).toBeVisible();
+	await kit.getByRole('button', { name: 'Close and return to the room' }).click();
+	await expect(kit).toBeHidden();
+	const mirror = await anchor(page, 'mirror');
+	await page.mouse.click(mirror.x, mirror.y);
+	await expect(
+		page.getByRole('heading', { name: 'Making complicated things make sense.' })
+	).toBeVisible();
+});
+
 test('trying to sleep on the bed turns the character away, and Frost’s poem pops up', async ({
 	page
 }) => {
@@ -804,6 +839,11 @@ test('mobile joystick stops on release, cancellation, blur and menus; Enter open
 	await stopped();
 	await page.keyboard.press('Escape');
 	await expect(stick).toBeEnabled();
+	// Touch events can run for different numbers of frames on CI. A drag may
+	// already have reached the right wall, so start the keyboard check on clear floor.
+	const center = await floor(page, 0, 0);
+	await page.touchscreen.tap(center.x, center.y);
+	await expect.poll(async () => Math.abs((await snapshot()).x)).toBeLessThan(0.02);
 	await stick.focus();
 	const beforeKeys = await snapshot();
 	await page.keyboard.down('ArrowRight');

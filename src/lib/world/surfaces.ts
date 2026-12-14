@@ -1,5 +1,5 @@
 import { CanvasTexture, SRGBColorSpace, type BufferGeometry } from 'three';
-import { BOARD, FOOTPRINTS, MIRROR, ROOM, RUG } from './layout';
+import { BOARD, CABINET, FOOTPRINTS, MIRROR, ROOM, RUG } from './layout';
 
 // One atlas for the static batch. Coordinates are in canvas pixels, top left first.
 // Leave gutters between swatches so the smaller mip levels don't pick up a neighbour.
@@ -82,7 +82,7 @@ function wall(c: Brush, back: boolean) {
 	if (back) {
 		for (const [{ x, halfX }, height] of [
 			[FOOTPRINTS.shelf, 2.3],
-			[FOOTPRINTS.cabinet, 0.9],
+			[FOOTPRINTS.cabinet, CABINET.height],
 			[FOOTPRINTS.mirror, MIRROR.glass.height + 0.14]
 		] as const) {
 			shade(c, x + 3.65 - halfX, 3.13 - height, halfX * 2, height, 0.42, 0.6);

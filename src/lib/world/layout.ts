@@ -95,10 +95,14 @@ export function onShelf(x: number, z: number): Point {
 	return { x: SHELF.x + c * x + s * z, z: SHELF.z - s * x + c * z };
 }
 
-// The camera cabinet stands against the back wall right of the shelf, with a
-// strand of prints above it; the mirror leans against the back wall in the right
-// corner. Both are drawn in their own frames (build.ts).
-export const CABINET = { x: 1.95, z: -2.7, angle: 0 };
+// The mirror sits between the shelf and the photography cabinet in the far right corner.
+export const CABINET = { x: 2.9, z: -2.7, angle: 0, width: 1.08, height: 0.92 };
+// Pexels ids for the first three photographs in the station, in wall order.
+export const WALL_PRINTS = [
+	{ id: '38499057', dx: -0.29, y: 2.06, w: 0.46, h: 0.69 },
+	{ id: '30171014', dx: 0.3, y: 2.265, w: 0.45, h: 0.3 },
+	{ id: '38443330', dx: 0.3, y: 1.845, w: 0.45, h: 0.3 }
+];
 
 // One board on the left wall above the sofa: a wide corkboard with the lanyards
 // hanging on the half nearer the desk and notes and photos pinned on the half
@@ -108,7 +112,7 @@ export const LANYARDS = { x: -3.47, z: -0.65, angle: Math.PI / 2, drop: -0.12 };
 // The mirror leans back by `lean`; `glass` is its pane in the mirror's frame
 // (+x faces out): the front surface, the centre height, and the size.
 export const MIRROR = {
-	x: 3.05,
+	x: 1.85,
 	z: -2.88,
 	angle: -Math.PI / 2,
 	lean: 0.08,
@@ -147,9 +151,15 @@ export const GRAMOPHONE = {
 export const FOOTPRINTS = {
 	desk: { x: DESK.x, z: DESK.z, halfX: DESK.length / 2, halfZ: DESK.depth / 2, angle: DESK.angle },
 	deskChair: { x: -2.4, z: -2.15, halfX: 0.26, halfZ: 0.25, angle: Math.PI / 2 - 0.3 },
-	cabinet: { x: CABINET.x, z: CABINET.z, halfX: 0.45, halfZ: 0.3, angle: CABINET.angle },
+	cabinet: {
+		x: CABINET.x,
+		z: CABINET.z,
+		halfX: CABINET.width / 2,
+		halfZ: 0.325,
+		angle: CABINET.angle
+	},
 	shelf: { x: SHELF.x, z: SHELF.z, halfX: 0.275, halfZ: 0.6, angle: SHELF.angle },
-	mirror: edges(2.64, 3.46, -3, -2.62),
+	mirror: edges(MIRROR.x - 0.41, MIRROR.x + 0.41, -3, -2.62),
 	bed: edges(BED.x - 0.7, BED.x + 0.7, BED.z - BED.length / 2, BED.z + BED.length / 2),
 	// Beside the head of the bed, near the front edge: the suitcase, turned a little
 	// towards the room, and the ball. Anywhere else near the bed, the bed hides them
@@ -235,9 +245,10 @@ export const STATIONS: StationLayout[] = [
 	},
 	{
 		id: 'camera',
-		approach: { x: CABINET.x, z: -1.95 },
-		hit: { center: [CABINET.x + 0.02, 1.25, -2.72], size: [1.05, 2.5, 0.85] },
-		focus: [CABINET.x + 0.03, 1.2, -2.7],
+		// Stand to the left so the lens stays visible from both room angles.
+		approach: { x: CABINET.x - 0.31, z: -1.84 },
+		hit: { center: [CABINET.x, 1.25, CABINET.z], size: [1.14, 2.5, 0.72] },
+		focus: [CABINET.x, 1.58, CABINET.z],
 		priority: 0
 	},
 	{
@@ -266,11 +277,11 @@ export const STATIONS: StationLayout[] = [
 	},
 	{
 		id: 'mirror',
-		// Left of centre and clear of the cabinet: the camera looks at the glass from
+		// Left of centre and clear of the shelf: the camera looks at the glass from
 		// the right, so this is where the character's reflection lands in the middle.
-		approach: { x: 2.5, z: -2.05 },
-		hit: { center: [3.05, 1.0, -2.85], size: [0.95, 2.0, 0.55] },
-		focus: [3.05, 1.1, -2.9],
+		approach: { x: MIRROR.x - 0.55, z: -2.05 },
+		hit: { center: [MIRROR.x, 1.0, MIRROR.z + 0.03], size: [0.95, 2.0, 0.55] },
+		focus: [MIRROR.x, 1.1, MIRROR.z - 0.02],
 		priority: 0
 	},
 	{
