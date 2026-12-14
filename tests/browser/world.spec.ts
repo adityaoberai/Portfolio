@@ -121,7 +121,8 @@ test('keyboard and floor movement stop at rest; the desk opens and focus returns
 
 test('walking up to a station and pressing E inspects it', async ({ page }) => {
 	await openRoom(page);
-	const target = await floor(page, 0.75, -1.95);
+	const { approach } = STATIONS.find((s) => s.id === 'shelf')!;
+	const target = await floor(page, approach.x, approach.z);
 	await page.mouse.click(target.x, target.y);
 	const canvas = page.locator('canvas');
 	await expect(canvas).toHaveAttribute('data-near', 'shelf');

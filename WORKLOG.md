@@ -13,6 +13,13 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 15 December 2026 – Mirror spacing and desk lighting
+
+- Moved the shelf closer to the window and shifted the window and desk prints slightly left. Centred the mirror between the shelf and photography cabinet and lined up the print above it.
+- Turned the mirror towards the room camera. The floor ring and walk target now sit directly in front of the glass. The mobile About view fits the character and reflection above the reader.
+- Moved the lamp beside the notebook. The shade and warm spotlight aim at the pages. Refreshed the loading image and share preview.
+- Checked the reflection, floor marker and desk lighting in Chromium at 384 × 686 and 1440 × 1000. Added tests for mirror spacing and reflection at both camera angles. The production build and nine targeted browser tests passed. Physical phone checks remain open.
+
 ## 14 December 2026 – Room lighting, surfaces, character and mobile navigation
 
 - Added wood grain, woven textiles, rounded upholstery, curtains and new furniture details. Shifted the main rug left and towards the window so the floor shows between it and the bed on both desktop and mobile.

@@ -72,14 +72,17 @@ export const LAPTOP = {
 	tilt: 0.3
 };
 
-// The Pokémon shelf stands against the back wall, between the lanyards and the
-// flag, its front (its own +x) turned to face the room. Top to bottom: Blastoise
+export const WINDOW = { x: -1.37, y: 1.95, width: 1.26, height: 1.16 };
+
+// The Pokémon shelf stands against the back wall, between the window and the
+// mirror, its front (its own +x) turned to face the room. Top to bottom: Blastoise
 // on top, the favourite cards in a row, the Batman cowl and LEGO DeLorean, books,
 // then binders and sealed boxes. `boards` are the centres of the five boards
 // (0.05 thick); each row stands on the board below it. The cowl and DeLorean are
 // placed in the shelf's own frame (+z is screen-left once it stands there).
 export const SHELF = {
-	x: 0.75,
+	x: 0.35,
+	width: 1.2,
 	z: -2.725,
 	angle: -Math.PI / 2,
 	boards: [0.05, 0.45, 0.93, 1.7, 2.28],
@@ -95,8 +98,18 @@ export function onShelf(x: number, z: number): Point {
 	return { x: SHELF.x + c * x + s * z, z: SHELF.z - s * x + c * z };
 }
 
-// The mirror sits between the shelf and the photography cabinet in the far right corner.
 export const CABINET = { x: 2.9, z: -2.7, angle: 0, width: 1.08, height: 0.92 };
+
+// Centre the mirror in the gap. Turn the pane partway towards the camera so the
+// reflection is centred when the character stands directly in front of the frame.
+export const MIRROR = {
+	x: (SHELF.x + SHELF.width / 2 + CABINET.x - CABINET.width / 2) / 2,
+	z: -2.755,
+	angle: -Math.PI / 2 + 0.295,
+	lean: 0.045,
+	glass: { front: 0.055, y: 0.99, width: 0.66, height: 1.76 }
+};
+
 // The centre is on the face of the print. Use the same pose for drawing and picking.
 function wallPrint(
 	id: string,
@@ -116,9 +129,9 @@ function wallPrint(
 export const WALL_PRINTS = [
 	wallPrint('38499057', 'back', CABINET.x - 0.3, 2.06, 0.416, 0.624), // Toronto skyline
 	wallPrint('30171014', 'left', 2.5, 2.65, 0.69, 0.46), // Hawa Mahal above the door
-	wallPrint('38443330', 'back', -2.84, 2.38, 0.75, 0.5), // Bengaluru market
-	wallPrint('37269415', 'back', -2.84, 1.68, 0.75, 0.5), // Maruti above the desk
-	wallPrint('37785519', 'back', 1.83, 2.39, 0.66, 0.495), // Festival above the mirror
+	wallPrint('38443330', 'back', -2.9, 2.38, 0.75, 0.5), // Bengaluru market
+	wallPrint('37269415', 'back', -2.9, 1.68, 0.75, 0.5), // Maruti above the desk
+	wallPrint('37785519', 'back', MIRROR.x, 2.39, 0.66, 0.495), // Festival above the mirror
 	wallPrint('38185278', 'back', CABINET.x + 0.29, 2.06, 0.468, 0.624) // Toronto architecture
 ];
 
@@ -127,15 +140,6 @@ export const WALL_PRINTS = [
 // nearer the door, under a rail along its top. `z` is its centre and `width` its length along the wall.
 export const BOARD = { z: -0.025, width: 2.5, y: 1.9, height: 1.05 };
 export const LANYARDS = { x: -3.47, z: -0.65, angle: Math.PI / 2, drop: -0.12 };
-// The mirror leans back by `lean`; `glass` is its pane in the mirror's frame
-// (+x faces out): the front surface, the centre height, and the size.
-export const MIRROR = {
-	x: 1.85,
-	z: -2.88,
-	angle: -Math.PI / 2,
-	lean: 0.08,
-	glass: { front: 0.055, y: 0.99, width: 0.66, height: 1.76 }
-};
 
 // The bed in the front-right corner: along the right edge, its headboard against
 // the front (both walls are cut away for the camera). Drawn in its own frame
@@ -176,8 +180,13 @@ export const FOOTPRINTS = {
 		halfZ: 0.325,
 		angle: CABINET.angle
 	},
-	shelf: { x: SHELF.x, z: SHELF.z, halfX: 0.275, halfZ: 0.6, angle: SHELF.angle },
-	mirror: edges(MIRROR.x - 0.41, MIRROR.x + 0.41, -3, -2.62),
+	shelf: { x: SHELF.x, z: SHELF.z, halfX: 0.275, halfZ: SHELF.width / 2, angle: SHELF.angle },
+	mirror: {
+		...within(MIRROR, 0.1, 0),
+		halfX: 0.17,
+		halfZ: 0.41,
+		angle: MIRROR.angle
+	},
 	bed: edges(BED.x - 0.7, BED.x + 0.7, BED.z - BED.length / 2, BED.z + BED.length / 2),
 	// Beside the head of the bed, near the front edge: the suitcase, turned a little
 	// towards the room, and the ball. Anywhere else near the bed, the bed hides them
@@ -232,7 +241,7 @@ export interface Seat {
 }
 
 // A point in a turned footprint's frame, in the room.
-function within(f: Footprint, x: number, z: number): Point {
+function within(f: Point & { angle: number }, x: number, z: number): Point {
 	const c = Math.cos(f.angle);
 	const s = Math.sin(f.angle);
 	return { x: f.x + c * x + s * z, z: f.z - s * x + c * z };
@@ -271,9 +280,9 @@ export const STATIONS: StationLayout[] = [
 	},
 	{
 		id: 'shelf',
-		approach: { x: 0.75, z: -1.95 },
-		hit: { center: [0.75, 1.25, -2.72], size: [1.4, 2.6, 0.75] },
-		focus: [0.75, 1.35, -2.65],
+		approach: { x: SHELF.x, z: -1.95 },
+		hit: { center: [SHELF.x, 1.25, SHELF.z], size: [SHELF.width + 0.2, 2.6, 0.75] },
+		focus: [SHELF.x, 1.35, -2.65],
 		priority: 0
 	},
 	{
@@ -295,18 +304,16 @@ export const STATIONS: StationLayout[] = [
 	},
 	{
 		id: 'mirror',
-		// Left of centre and clear of the shelf: the camera looks at the glass from
-		// the right, so this is where the character's reflection lands in the middle.
-		approach: { x: MIRROR.x - 0.55, z: -2.05 },
-		hit: { center: [MIRROR.x, 1.0, MIRROR.z + 0.03], size: [0.95, 2.0, 0.55] },
-		focus: [MIRROR.x, 1.1, MIRROR.z - 0.02],
+		approach: { x: MIRROR.x, z: MIRROR.z + 0.84 },
+		hit: { center: [MIRROR.x, 1, MIRROR.z], size: [0.88, 2.0, 0.4] },
+		focus: [MIRROR.x, 0.99, MIRROR.z + 0.38],
 		priority: 0
 	},
 	{
 		id: 'window',
-		approach: { x: -1.25, z: -2.3 },
-		hit: { center: [-1.25, 1.95, -2.92], size: [1.5, 1.5, 0.45] },
-		focus: [-1.25, 1.9, -2.95],
+		approach: { x: WINDOW.x, z: -2.3 },
+		hit: { center: [WINDOW.x, WINDOW.y, -2.92], size: [1.5, 1.5, 0.45] },
+		focus: [WINDOW.x, 1.9, -2.95],
 		priority: 0
 	},
 	{

@@ -21,6 +21,7 @@ import {
 	BED,
 	CABINET,
 	WALL_PRINTS,
+	WINDOW,
 	DESK,
 	FLAG,
 	BOARD,
@@ -585,9 +586,40 @@ export function zephyrusG15(b: Batch) {
 	});
 }
 
-// The desk in the back-left corner (DESK in layout.ts), drawn in its own frame:
-// the laptop in the middle, the lamp at the back end, the open notebook at the
-// front end, drawers underneath. The chair stands in the room's frame.
+// In the desk's frame, the shade and the real light share the same aim.
+const notebook = new Vector3(-0.49, DESK.height, 0.1);
+const pages = notebook.clone().add(new Vector3(0, 0.034, 0));
+const neck = notebook.clone().add(new Vector3(-0.12, 0.46, -0.22));
+const beam = pages.clone().sub(neck).normalize();
+export const DESK_LAMP = { bulb: neck.clone().addScaledVector(beam, 0.12), pages };
+
+function buildDeskLamp(lit: Batch) {
+	const metal = '#2f3133';
+	const base = notebook.clone().add(new Vector3(-0.17, 0.012, -0.36));
+	const elbow = base.clone().add(new Vector3(-0.04, 0.31, -0.025));
+	const up = new Vector3(0, 1, 0);
+	const arm = (start: Vector3, end: Vector3) => {
+		const axis = end.clone().sub(start);
+		lit.box(
+			metal,
+			start.clone().lerp(end, 0.5).toArray(),
+			[0.022, axis.length(), 0.022],
+			turn(up, axis)
+		);
+	};
+	lit.cylinder(metal, base.toArray(), 0.08, 0.024);
+	arm(base, elbow);
+	lit.add('sphere', metal, elbow.toArray(), [0.02, 0.02, 0.02]);
+	arm(elbow, neck);
+	lit.group(neck.toArray(), turn(new Vector3(0, -1, 0), beam), () => {
+		lit.cylinder(metal, [0, -0.016, 0], 0.029, 0.05);
+		lit.add('cone', metal, [0, -0.06, 0], [0.085, 0.12, 0.085]);
+		lit.cylinder('#c49a60', [0, -0.12, 0], 0.086, 0.009);
+	});
+	lit.add('sphere', '#ffe9b8', DESK_LAMP.bulb.toArray(), [0.035, 0.035, 0.035]);
+}
+
+// The desk in the back-left corner, with the chair in the room's frame.
 export function buildDesk(lit: Batch) {
 	const { length, depth, height } = DESK;
 	lit.group([DESK.x, 0, DESK.z], DESK.angle, () => {
@@ -607,20 +639,11 @@ export function buildDesk(lit: Batch) {
 
 		lit.group([LAPTOP.x, height, LAPTOP.z], 0, () => zephyrusG15(lit));
 
-		// Desk lamp at the back end: a dark base, a two-part arm reaching towards the
-		// laptop, and a shade opening downwards over a warm bulb.
-		const lamp = '#2f3133';
-		const z = -0.25;
-		lit.cylinder(lamp, [0.68, height + 0.012, z], 0.08, 0.024);
-		lit.box(lamp, [0.66, height + 0.17, z], [0.022, 0.32, 0.022], [0, 0, 0.12]);
-		lit.add('sphere', lamp, [0.641, height + 0.329, z], [0.02, 0.02, 0.02]);
-		lit.box(lamp, [0.525, height + 0.388, z], [0.02, 0.26, 0.02], [0, 0, 1.1]);
-		lit.add('cone', lamp, [0.42, height + 0.42, z], [0.075, 0.11, 0.075], [0, 0, -0.35]);
-		lit.add('sphere', '#ffe9b8', [0.4, height + 0.37, z], [0.03, 0.03, 0.03]);
+		buildDeskLamp(lit);
 
 		// Open notebook and fountain pen.
 		lit.group(
-			[-0.49, height, 0.1],
+			notebook.toArray(),
 			-0.12,
 			() => {
 				lit.box('#5f7f6a', [0, 0.01, 0], [0.66, 0.02, 0.46]);
@@ -727,14 +750,15 @@ export function buildPhotography(lit: Batch) {
 // `cards` slabs show cell i of the shelf atlas, left to right. Slabs past that stay
 // abstract.
 export function buildCollection(lit: Batch, faces: Batch, cards: number) {
-	const { boards } = SHELF;
+	const { boards, width } = SHELF;
+	const edge = width / 2 - 0.02;
 	const row = (board: number) => boards[board] + 0.025;
 	const place: [Vec3, number] = [[SHELF.x, 0, SHELF.z], SHELF.angle];
 	lit.group(...place, () =>
 		faces.group(...place, () => {
-			lit.box('#e9e0c8', [-0.265, 1.15, 0], [0.02, 2.3, 1.2]);
-			for (const z of [-0.58, 0.58]) lit.wood('#8f6a4c', [0, 1.15, z], [0.55, 2.3, 0.04]);
-			for (const y of boards) lit.wood('#9f7753', [0, y, 0], [0.55, 0.05, 1.2]);
+			lit.box('#e9e0c8', [-0.265, 1.15, 0], [0.02, 2.3, width]);
+			for (const z of [-edge, edge]) lit.wood('#8f6a4c', [0, 1.15, z], [0.55, 2.3, 0.04]);
+			for (const y of boards) lit.wood('#9f7753', [0, y, 0], [0.55, 0.05, width]);
 
 			// Graded slabs: clear case, card, red label. The card's picture sits just in
 			// front of its yellow face, which shows until the atlas has loaded.
@@ -857,7 +881,6 @@ export function buildLeg(b: Batch) {
 // skyline and gulmohar trees. The sky pane and the
 // building lights are separate meshes (see scene.ts). The art is drawn centred on
 // x = DRAWN_AT and moved to WINDOW.x as one piece.
-export const WINDOW = { x: -1.25, y: 1.95, width: 1.26, height: 1.16 };
 const DRAWN_AT = -2.2;
 const toWindow = (b: Batch, draw: () => void) => b.group([WINDOW.x - DRAWN_AT, 0, 0], 0, draw);
 const skylineBase = WINDOW.y - WINDOW.height / 2;
@@ -876,7 +899,7 @@ export function buildWindow(lit: Batch) {
 
 function windowArt(lit: Batch) {
 	// A pair of gathered curtains, pulled back from the skyline.
-	lit.cylinder('#624733', [DRAWN_AT, 2.73, -2.83], 0.018, 1.93, [0, 0, Math.PI / 2]);
+	lit.cylinder('#624733', [DRAWN_AT, 2.73, -2.83], 0.018, 1.84, [0, 0, Math.PI / 2]);
 	for (const side of [-1, 1]) {
 		for (let fold = 0; fold < 4; fold++) {
 			const x = DRAWN_AT + side * (0.645 + fold * 0.06);
@@ -977,10 +1000,10 @@ export function buildMirror(lit: Batch) {
 		lit.wood('#8f6a4c', [0, 0.97, 0], [0.08, 1.92, 0.82]);
 		lit.box('#abc9d7', [glass.front - 0.01, glass.y, 0], [0.02, glass.height, glass.width]);
 		for (const [y, z] of [
-			[1.35, -0.12],
-			[1.05, 0.12]
+			[1.68, 0.23],
+			[0.31, -0.23]
 		])
-			lit.box('#d3e3ec', [0.057, y, z], [0.005, 0.55, 0.05], [0.5, 0, 0]);
+			lit.box('#d3e3ec', [glass.front + 0.003, y, z], [0.004, 0.29, 0.026], [0.5, 0, 0]);
 		lit.box('#6f4f37', [0.12, 0.03, 0], [0.3, 0.06, 0.7]);
 	});
 }

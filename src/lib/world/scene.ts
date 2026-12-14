@@ -11,6 +11,7 @@ import {
 	Float32BufferAttribute,
 	Color,
 	PointLight,
+	SpotLight,
 	PCFShadowMap,
 	CustomBlending,
 	DirectionalLight,
@@ -42,6 +43,7 @@ import { printSrc } from '../data/photography';
 import { SHELF_ATLAS, shelfCards } from '../data/collection';
 import {
 	Batch,
+	DESK_LAMP,
 	buildArm,
 	buildBedroom,
 	buildCharacterBody,
@@ -61,12 +63,12 @@ import {
 	buildRecord,
 	buildShell,
 	buildTonearm,
-	buildWindow,
-	WINDOW
+	buildWindow
 } from './build';
 import { roomSurfaces, softShadow, windowPattern } from './surfaces';
 import { bengaluruHour, skyAt } from './time';
 import {
+	WINDOW,
 	CAMERA_OFFSET,
 	CAMERA_TARGET,
 	CURIOSITIES,
@@ -275,9 +277,10 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	lid.add(display);
 	desk.add(lid);
 	roomRoot.add(deskPlacement);
-	const lamp = new PointLight('#ffb864', 0, 2.6);
-	lamp.position.set(0.4, DESK.height + 0.325, -0.12);
-	desk.add(lamp);
+	const lamp = new SpotLight('#ffcb88', 0, 1.1, Math.PI / 3.6, 0.65);
+	lamp.position.copy(DESK_LAMP.bulb);
+	lamp.target.position.copy(DESK_LAMP.pages);
+	desk.add(lamp, lamp.target);
 	const windowLight = new PointLight('#fff1d6', 0, 5);
 	windowLight.position.set(WINDOW.x, WINDOW.y, -2.16);
 	roomRoot.add(windowLight);
@@ -328,7 +331,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		shelfLight.intensity = evening ? 0.48 : 0.08;
 		sunlight.material.color.set(golden ? '#ffbe64' : '#fff6cd');
 		sunlight.material.opacity = golden ? 0.27 : 0.175;
-		lamp.intensity = evening ? 0.68 : golden ? 0.35 : 0.08;
+		lamp.intensity = evening ? 0.22 : golden ? 0.11 : 0.025;
 	}
 	applySky();
 
@@ -745,6 +748,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 				(area.width * (camera.right - camera.left)) / canvas.clientWidth / width
 			);
 		if (focused?.id === 'camera') zoom = fit(2.25, 1.95, 3.3);
+		if (mobile && focused?.id === 'mirror') zoom = fit(2.1, 2.3, 2.1);
 		if (mobile && seated?.id === 'corkboard' && seated.seat) {
 			// The board is above the sofa. Frame the sitter and cushion together on phones.
 			const { x, lift, z } = seated.seat;
@@ -942,7 +946,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		const here = position();
 		if (
 			Math.hypot(here.x - station.approach.x, here.z - station.approach.z) <
-			(id === 'camera' ? 0.06 : 0.35)
+			(id === 'camera' || id === 'mirror' ? 0.06 : 0.35)
 		)
 			inspect(station);
 		else moveTo(station.approach, () => inspect(station));

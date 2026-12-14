@@ -80,12 +80,13 @@ function wall(c: Brush, back: boolean) {
 	shade(c, 0, -1, width, 1, 0.32, 0.22);
 	shade(c, 0, 2.94, width, 1, 1.3, 0.48);
 	if (back) {
-		for (const [{ x, halfX }, height] of [
+		for (const [{ x, halfX, halfZ, angle }, height] of [
 			[FOOTPRINTS.shelf, 2.3],
 			[FOOTPRINTS.cabinet, CABINET.height],
 			[FOOTPRINTS.mirror, MIRROR.glass.height + 0.14]
 		] as const) {
-			shade(c, x + 3.65 - halfX, 3.13 - height, halfX * 2, height, 0.42, 0.6);
+			const span = Math.abs(halfX * Math.cos(angle)) + Math.abs(halfZ * Math.sin(angle));
+			shade(c, x + 3.65 - span, 3.13 - height, span * 2, height, 0.42, 0.6);
 		}
 	} else {
 		shade(
