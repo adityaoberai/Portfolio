@@ -13,6 +13,14 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 14 December 2026 – Room lighting, surfaces and walking
+
+- Added wood grain, woven textiles, rounded upholstery, curtains and new furniture details. The layout, station targets and camera framing are unchanged.
+- Added soft shadows, projected daylight, and local lighting for the desk, display shelf and window. The room reuses its static shadow map after the first frame and skips it in Low power.
+- Matched the character's stride and arm swing to distance travelled. Slower frames can take two collision steps, each capped at 50 ms. Tests cover walking at 10, 15, 30 and 60 fps and the steady-state triangle budget.
+- Verification passed for the production build, type checks, lint, sitemap, all 36 unit tests and all 25 room browser tests in Chromium.
+- Physical phone performance and heat remain unverified. See [the phone checklist](docs/room.md#real-phone-test-not-yet-passed).
+
 ## 5 December 2026 – SvelteKit 3
 
 - Upgraded to SvelteKit 3.5.0 to clear the four SvelteKit 2 audit exceptions and the `cookie` override. Peers, checked with `npm view`: Svelte 5.60.2, Vite 8.4.1, `@sveltejs/vite-plugin-svelte` 7.3.3, TypeScript 6.0.3, and svelte-check 4.7.9. adapter-node 6.0.6 is still pinned exactly. TypeScript stays on 6.0: SvelteKit accepts 7.1, but svelte-check and typescript-eslint don't support it yet. With a fresh npm cache, `npm run audit` reports no advisories, so `scripts/audit.mjs` has no exceptions. [maintenance.md](docs/maintenance.md#framework-migration) has the details.

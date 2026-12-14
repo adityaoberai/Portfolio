@@ -13,7 +13,9 @@ import {
 	Vector3,
 	type BufferGeometry
 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mapFinish, type Finish } from './surfaces';
 import { books } from '../data/books';
 import {
 	BED,
@@ -26,6 +28,7 @@ import {
 	LANYARDS,
 	LAPTOP,
 	MIRROR,
+	RUG,
 	SHELF,
 	SIDE_TABLE,
 	type Vec3
@@ -50,6 +53,10 @@ export class Batch {
 	private parts: BufferGeometry[] = [];
 	private stack: Matrix4[] = [new Matrix4()];
 	private readonly bases = createBases();
+	private readonly textured: boolean;
+	constructor(atlas?: 'surfaces') {
+		this.textured = atlas === 'surfaces';
+	}
 
 	private get top() {
 		return this.stack[this.stack.length - 1];
@@ -66,14 +73,31 @@ export class Batch {
 		this.stack.pop();
 	}
 
-	add(shape: Shape, color: string, position: Vec3, scale: Vec3, rotation: Vec3 = [0, 0, 0]) {
-		const geometry = this.bases[shape].clone();
+	add(
+		shape: Shape,
+		color: string,
+		position: Vec3,
+		scale: Vec3,
+		rotation: Vec3 = [0, 0, 0],
+		finish: Finish = 'plain',
+		radius = 0
+	) {
+		const geometry = radius
+			? new RoundedBoxGeometry(...scale, 1, radius)
+			: this.bases[shape].clone();
+		if (radius) {
+			// RoundedBoxGeometry emits independent triangles. Keep the batch indexed.
+			geometry.setIndex(
+				Array.from({ length: geometry.getAttribute('position').count }, (_, i) => i)
+			);
+		}
 		const local = new Matrix4().compose(
 			new Vector3(...position),
 			new Quaternion().setFromEuler(new Euler(...rotation)),
-			new Vector3(...scale)
+			radius ? new Vector3(1, 1, 1) : new Vector3(...scale)
 		);
 		geometry.applyMatrix4(this.top.clone().multiply(local));
+		if (this.textured) mapFinish(geometry, finish);
 		const { r, g, b } = new Color(color);
 		const count = geometry.getAttribute('position').count;
 		const colors = new Float32Array(count * 3);
@@ -86,13 +110,16 @@ export class Batch {
 		this.add('box', color, position, scale, rotation);
 	}
 
-	cylinder(color: string, position: Vec3, radius: number, height: number, rotation?: Vec3) {
-		this.add('cylinder', color, position, [radius, height, radius], rotation);
+	wood(color: string, position: Vec3, scale: Vec3) {
+		this.add('box', color, position, scale, undefined, 'wood');
 	}
 
-	// Flat floor decal: rugs, shadows, markers.
-	decal(color: string, x: number, z: number, sx: number, sz: number, y = 0.012) {
-		this.add('disc', color, [x, y, z], [sx, sz, 1], [-Math.PI / 2, 0, 0]);
+	cushion(color: string, position: Vec3, scale: Vec3, rotation?: Vec3) {
+		this.add('box', color, position, scale, rotation, 'linen', 0.05);
+	}
+
+	cylinder(color: string, position: Vec3, radius: number, height: number, rotation?: Vec3) {
+		this.add('cylinder', color, position, [radius, height, radius], rotation);
 	}
 
 	// A flat picture facing local +z that shows one cell of a texture atlas:
@@ -381,18 +408,18 @@ export function premierLeagueBall(b: Batch, [x, y, z]: Vec3, radius: number) {
 // A two-seat sofa, local +z facing out and its back to the wall: a terracotta
 // frame, cream seat cushions, tilted back cushions, and a green throw cushion.
 export function twoSeatSofa(b: Batch) {
-	b.box('#b8644a', [0, 0.2, 0], [1.5, 0.24, 0.8]);
-	b.box('#a85a42', [0, 0.55, -0.32], [1.5, 0.6, 0.16]);
+	b.cushion('#b8644a', [0, 0.2, 0], [1.5, 0.24, 0.8]);
+	b.cushion('#a85a42', [0, 0.55, -0.32], [1.5, 0.6, 0.16]);
 	for (const side of [-1, 1]) {
-		b.box('#a85a42', [side * 0.69, 0.42, 0.02], [0.12, 0.3, 0.76]);
-		b.box('#e2c9a4', [side * 0.31, 0.37, 0.07], [0.6, 0.1, 0.58]);
-		b.box('#c67a5a', [side * 0.31, 0.6, -0.2], [0.58, 0.32, 0.1], [-0.12, 0, 0]);
+		b.cushion('#a85a42', [side * 0.69, 0.42, 0.02], [0.12, 0.3, 0.76]);
+		b.cushion('#e2c9a4', [side * 0.31, 0.37, 0.07], [0.6, 0.1, 0.58]);
+		b.cushion('#c67a5a', [side * 0.31, 0.6, -0.2], [0.58, 0.32, 0.1], [-0.12, 0, 0]);
 	}
 	for (const x of [-0.66, 0.66])
 		for (const z of [-0.32, 0.32]) b.box('#5d4a3a', [x, 0.04, z], [0.06, 0.08, 0.06]);
 	b.group([-0.44, 0.53, -0.1], [-0.18, 0.15, 0], () => {
-		b.box('#5f8f73', [0, 0, 0], [0.24, 0.22, 0.07]);
-		b.box('#6d9c80', [0, 0, 0.01], [0.2, 0.18, 0.07]);
+		b.cushion('#5f8f73', [0, 0, 0], [0.24, 0.22, 0.07]);
+		b.box('#b5c09a', [0, 0, 0.035], [0.08, 0.08, 0.006], [0, 0, Math.PI / 4]);
 	});
 }
 
@@ -493,35 +520,45 @@ export function buildTonearm(b: Batch) {
 	b.box('#2f3133', [0, groove + 0.005, arm.length], [0.005, 0.01, 0.005]);
 }
 
-export function buildShell(lit: Batch, unlit: Batch) {
-	unlit.decal('#d7d8c8', 0, 0.1, 5.1, 4.4, -0.35);
-	lit.box('#ad805b', [-0.075, -0.2, 0.025], [7.15, 0.32, 6.35]);
-	lit.box('#dfc49a', [0, -0.025, 0.1], [7, 0.06, 6.2]);
-	for (let x = -3.3; x < 3.4; x += 0.55) lit.box('#cfb186', [x, 0.009, 0.1], [0.015, 0.005, 6.1]);
-	// Plank ends, staggered from board to board, about every 2.2.
-	for (let i = 0; i < 12; i++) {
-		const x = -3.025 + i * 0.55;
-		for (let z = -2.7 + ((i * 0.9) % 2.2); z < 3.1; z += 2.2)
-			lit.box('#cfb186', [x, 0.009, z], [0.535, 0.005, 0.015]);
-	}
-	lit.box('#e4ddc4', [-0.075, 1.52, -3.075], [7.15, 3.1, 0.15]);
-	// Left wall in three pieces around the doorway (z 2.1 to 2.9, 2.1 high: the door slab).
-	lit.box('#c5cdb2', [-3.575, 1.52, -0.45], [0.15, 3.1, 5.1]);
-	lit.box('#c5cdb2', [-3.575, 1.52, 3.05], [0.15, 3.1, 0.3]);
-	lit.box('#c5cdb2', [-3.575, 2.585, 2.5], [0.15, 0.97, 0.8]);
-	lit.box('#b4ae91', [0, 0.13, -2.98], [7, 0.22, 0.05]);
+export function buildShell(lit: Batch) {
+	lit.wood('#85593f', [-0.075, -0.2, 0.025], [7.15, 0.32, 6.35]);
+	lit.wood('#b68055', [-0.075, -0.055, 0.025], [7.16, 0.04, 6.36]);
+	lit.add('box', '#ffffff', [0, -0.025, 0.1], [7, 0.06, 6.2], undefined, 'floor');
+	lit.add('box', '#f4ead6', [-0.075, 1.52, -3.075], [7.15, 3.1, 0.15], undefined, 'back');
+	// Left wall in three pieces around the doorway.
+	lit.add('box', '#a9bdb0', [-3.575, 1.52, -0.45], [0.15, 3.1, 5.1], undefined, 'left');
+	lit.add('box', '#a9bdb0', [-3.575, 1.52, 3.05], [0.15, 3.1, 0.3], undefined, 'left');
+	lit.add('box', '#a9bdb0', [-3.575, 2.585, 2.5], [0.15, 0.97, 0.8], undefined, 'left');
+	lit.wood('#966747', [0, 0.13, -2.98], [7, 0.22, 0.05]);
+	lit.wood('#c99b72', [0, 0.24, -2.97], [7, 0.035, 0.065]);
 	for (const [z, length] of [
 		[-0.45, 5.1],
 		[3.05, 0.3]
-	])
-		lit.box('#94a086', [-3.48, 0.13, z], [0.05, 0.22, length]);
-	lit.box('#a87753', [-0.075, 3.1, -3.075], [7.25, 0.1, 0.21]);
-	lit.box('#a87753', [-3.575, 3.1, 0.1], [0.21, 0.1, 6.3]);
+	]) {
+		lit.wood('#916347', [-3.48, 0.13, z], [0.05, 0.22, length]);
+		lit.wood('#c99b72', [-3.47, 0.24, z], [0.065, 0.035, length]);
+	}
+	lit.wood('#936344', [-0.075, 3.1, -3.075], [7.25, 0.1, 0.21]);
+	lit.wood('#936344', [-3.575, 3.1, 0.1], [0.21, 0.1, 6.3]);
 
-	// Warm woven rug; no transparency or real-time shadows.
-	lit.box('#bb7156', [0.5, 0.026, 0.7], [3.3, 0.025, 2.5]);
-	lit.box('#d59870', [0.5, 0.042, 0.7], [3.05, 0.009, 2.25]);
-	for (const z of [-0.3, 1.7]) lit.box('#ebc498', [0.5, 0.05, z], [3, 0.005, 0.055]);
+	lit.add(
+		'box',
+		'#ffffff',
+		[RUG.x, RUG.top - 0.02, RUG.z],
+		[RUG.width, 0.04, RUG.depth],
+		undefined,
+		'rug'
+	);
+	for (const x of [RUG.x - RUG.width / 2 - 0.04, RUG.x + RUG.width / 2 + 0.04]) {
+		for (let i = 0; i < 52; i++)
+			lit.add(
+				'plane',
+				'#e2c699',
+				[x, 0.017, RUG.z - RUG.depth / 2 + 0.04 + i * 0.047],
+				[0.095, 0.026, 1],
+				[-Math.PI / 2, 0, 0]
+			);
+	}
 }
 
 // Asus ROG Zephyrus G15, open, local +z towards whoever sits at it: an Eclipse
@@ -556,12 +593,15 @@ export function buildDesk(lit: Batch) {
 		lit.box('#6f838d', [0, 0.012, 0.34], [1.7, 0.014, 1.32]);
 		lit.box('#a3b4b8', [0, 0.021, 0.34], [1.56, 0.004, 1.18]);
 
-		lit.box('#ad744c', [0, height - 0.06, 0], [length, 0.12, depth]);
+		lit.wood('#ad744c', [0, height - 0.06, 0], [length, 0.12, depth]);
 		for (const x of [-length / 2 + 0.05, length / 2 - 0.05])
 			for (const z of [-depth / 2 + 0.07, depth / 2 - 0.07])
 				lit.box('#7c6148', [x, 0.47, z], [0.08, 0.94, 0.08]);
-		lit.box('#b89063', [0.5, 0.62, -0.02], [0.5, 0.6, 0.7]);
-		lit.box('#785a41', [0.5, 0.66, 0.335], [0.16, 0.035, 0.03]);
+		lit.wood('#b89063', [0.5, 0.62, -0.02], [0.5, 0.6, 0.7]);
+		for (const y of [0.43, 0.62, 0.81]) {
+			lit.wood('#936548', [0.5, y, 0.34], [0.47, 0.17, 0.035]);
+			lit.box('#d4a666', [0.5, y, 0.37], [0.16, 0.025, 0.03]);
+		}
 
 		lit.group([LAPTOP.x, height, LAPTOP.z], 0, () => zephyrusG15(lit));
 
@@ -601,8 +641,8 @@ export function buildDesk(lit: Batch) {
 	// The chair, pulled back from the desk.
 	const chair = FOOTPRINTS.deskChair;
 	lit.group([chair.x, 0, chair.z], chair.angle, () => {
-		lit.box('#5c7667', [0, 0.5, 0], [0.52, 0.1, 0.48]);
-		lit.box('#5c7667', [0, 0.82, 0.21], [0.52, 0.55, 0.08]);
+		lit.cushion('#5c7667', [0, 0.5, 0], [0.52, 0.1, 0.48]);
+		lit.cushion('#5c7667', [0, 0.82, 0.21], [0.52, 0.55, 0.08]);
 		for (const x of [-0.2, 0.2])
 			for (const z of [-0.18, 0.18]) lit.box('#6c5743', [x, 0.24, z], [0.05, 0.48, 0.05]);
 	});
@@ -617,9 +657,13 @@ export function buildPhotography(lit: Batch) {
 }
 
 function photographyCorner(lit: Batch) {
-	lit.box('#9c704c', [3.05, 0.45, -2.7], [0.85, 0.9, 0.6]);
-	lit.box('#86603f', [3.05, 0.45, -2.395], [0.012, 0.8, 0.01]);
-	for (const x of [2.97, 3.13]) lit.box('#6b4f36', [x, 0.55, -2.39], [0.04, 0.04, 0.02]);
+	lit.wood('#9c704c', [3.05, 0.45, -2.7], [0.85, 0.9, 0.6]);
+	lit.wood('#704936', [3.05, 0.87, -2.7], [0.9, 0.06, 0.65]);
+	for (const x of [2.85, 3.25]) {
+		lit.wood('#754a34', [x, 0.46, -2.392], [0.39, 0.72, 0.026]);
+		lit.wood('#ac7a51', [x, 0.46, -2.374], [0.34, 0.66, 0.022]);
+	}
+	for (const x of [2.97, 3.13]) lit.box('#d3a05e', [x, 0.55, -2.35], [0.04, 0.04, 0.02]);
 
 	// Fujifilm X-T30 II: silver top plate, retro dials, black body.
 	lit.group([3.02, 0.9, -2.66], 0.35, () => {
@@ -661,8 +705,8 @@ export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 	lit.group(...place, () =>
 		faces.group(...place, () => {
 			lit.box('#e9e0c8', [-0.265, 1.15, 0], [0.02, 2.3, 1.2]);
-			for (const z of [-0.58, 0.58]) lit.box('#8f6a4c', [0, 1.15, z], [0.55, 2.3, 0.04]);
-			for (const y of boards) lit.box('#9f7753', [0, y, 0], [0.55, 0.05, 1.2]);
+			for (const z of [-0.58, 0.58]) lit.wood('#8f6a4c', [0, 1.15, z], [0.55, 2.3, 0.04]);
+			for (const y of boards) lit.wood('#9f7753', [0, y, 0], [0.55, 0.05, 1.2]);
 
 			// Graded slabs: clear case, card, red label. The card's picture sits just in
 			// front of its yellow face, which shows until the atlas has loaded.
@@ -737,22 +781,22 @@ export function buildBedroom(lit: Batch) {
 	// the headboard end. The headboard is kept low, so the pillow and the plush show
 	// over it from the camera.
 	lit.group([BED.x, 0, BED.z], BED.angle, () => {
-		lit.box('#8f6a4c', [0, 0.43, -1.055], [1.42, 0.66, 0.06]);
-		lit.box('#a9805c', [0, 0.25, 0], [1.4, 0.4, BED.length]);
-		lit.box('#faf2da', [0, 0.53, 0.015], [1.34, 0.18, 2.08]);
-		lit.box('#749287', [0, 0.66, 0.325], [1.36, 0.1, 1.45]);
-		lit.box('#a7b6a1', [0, 0.72, -0.375], [1.38, 0.03, 0.3]);
-		lit.box('#f0e3c7', [0.1, 0.7, -0.755], [0.95, 0.16, 0.4]);
+		lit.wood('#8f6a4c', [0, 0.43, -1.055], [1.42, 0.66, 0.06]);
+		lit.wood('#a9805c', [0, 0.25, 0], [1.4, 0.4, BED.length]);
+		lit.cushion('#faf2da', [0, 0.53, 0.015], [1.34, 0.18, 2.08]);
+		lit.cushion('#497873', [0, 0.66, 0.325], [1.4, 0.14, 1.45]);
+		for (const z of [0.72, 0.77, 0.88]) lit.box('#aac5b6', [0, 0.732, z], [1.32, 0.006, 0.025]);
+		lit.cushion('#a7b6a1', [0, 0.74, -0.375], [1.405, 0.065, 0.3]);
+		lit.cushion('#f0e3c7', [0.1, 0.7, -0.755], [0.95, 0.16, 0.4]);
 		// Squirtle plush sitting on the pillow, facing the room and the camera.
 		lit.group([-0.18, 0.78, -0.72], Math.PI / 3 - BED.angle, () => squirtle(lit), 0.72);
 	});
 }
 
-// Character parts: body is static relative to the character; legs swing.
+// The head and torso move together. Arms and legs pivot separately.
 export function buildCharacterBody(b: Batch) {
 	b.box('#dfd1ab', [0, 0.54, 0], [0.48, 0.4, 0.27]);
-	b.box('#af7a58', [-0.29, 0.52, 0], [0.12, 0.35, 0.15]);
-	b.box('#af7a58', [0.29, 0.52, 0], [0.12, 0.35, 0.15]);
+	b.box('#a18865', [0, 0.68, 0.138], [0.08, 0.08, 0.01], [0, 0, Math.PI / 4]);
 	b.box('#b6815f', [0, 0.93, 0], [0.41, 0.4, 0.35]);
 	b.box('#393a31', [0, 1.15, -0.025], [0.46, 0.13, 0.4]);
 	b.box('#393a31', [0, 1.04, -0.18], [0.43, 0.21, 0.09]);
@@ -764,9 +808,16 @@ export function buildCharacterBody(b: Batch) {
 	b.box('#303b32', [0, 0.98, 0.19], [0.06, 0.026, 0.02]);
 }
 
+export function buildArm(b: Batch) {
+	// Sleeve and forearm pivot at the shoulder.
+	b.box('#af7a58', [0, -0.215, 0], [0.12, 0.23, 0.15]);
+	b.box('#d1bf96', [0, -0.04, 0], [0.14, 0.16, 0.19]);
+}
+
 export function buildLeg(b: Batch) {
 	// Pivot at the hip: the leg hangs below its origin.
-	b.box('#394a45', [0, -0.185, 0], [0.18, 0.37, 0.2]);
+	b.box('#34434b', [0, -0.16, 0], [0.18, 0.32, 0.2]);
+	b.box('#533b32', [0, -0.32, 0.025], [0.19, 0.085, 0.26]);
 }
 
 // Window onto Bengaluru on the back wall, between the desk and the shelf: frame,
@@ -791,7 +842,22 @@ export function buildWindow(lit: Batch) {
 }
 
 function windowArt(lit: Batch) {
-	lit.box('#a17b58', [DRAWN_AT, WINDOW.y, -2.98], [1.42, 1.32, 0.06]);
+	// A pair of gathered curtains, pulled back from the skyline.
+	lit.cylinder('#624733', [DRAWN_AT, 2.73, -2.83], 0.018, 1.93, [0, 0, Math.PI / 2]);
+	for (const side of [-1, 1]) {
+		for (let fold = 0; fold < 4; fold++) {
+			const x = DRAWN_AT + side * (0.645 + fold * 0.06);
+			lit.add(
+				'box',
+				fold % 2 ? '#d1bc91' : '#f3e1b9',
+				[x, 2.01, -2.83],
+				[0.083, 1.4, 0.038],
+				[0, fold % 2 ? 0.55 : -0.55, 0],
+				'linen'
+			);
+		}
+	}
+	lit.wood('#a17b58', [DRAWN_AT, WINDOW.y, -2.98], [1.42, 1.32, 0.06]);
 	towers.forEach(([x, w, h], i) =>
 		lit.box(i % 2 ? '#7f958b' : '#6f857c', [x, skylineBase + h / 2, -2.938], [w, h, 0.006])
 	);
@@ -810,9 +876,18 @@ function windowArt(lit: Batch) {
 	}
 	lit.box('#e9dbbb', [DRAWN_AT, WINDOW.y, -2.925], [0.05, 1.18, 0.03]);
 	lit.box('#e9dbbb', [DRAWN_AT, WINDOW.y, -2.925], [1.28, 0.05, 0.03]);
-	lit.box('#b48a61', [DRAWN_AT, 1.3, -2.86], [1.6, 0.08, 0.32]);
+	lit.wood('#b48a61', [DRAWN_AT, 1.3, -2.86], [1.6, 0.08, 0.32]);
 	lit.cylinder('#b87554', [-1.72, 1.41, -2.86], 0.08, 0.14);
-	lit.add('sphere', '#7e965f', [-1.72, 1.55, -2.86], [0.12, 0.15, 0.12]);
+	lit.cylinder('#97563e', [-1.72, 1.475, -2.86], 0.09, 0.035);
+	for (let i = 0; i < 9; i++) {
+		const angle = i * 2.4;
+		lit.group([-1.72, 1.49, -2.86], angle, () => {
+			const tilt = 0.24 + (i % 4) * 0.35;
+			lit.group([0, 0, 0], [0, 0, tilt], () => {
+				lit.add('cone', i % 2 ? '#477e50' : '#789755', [0, 0.1, 0], [0.047, 0.24, 0.025]);
+			});
+		});
+	}
 }
 
 // Lit windows in the towers; the mesh colour switches them on after dark.
@@ -821,7 +896,7 @@ export function buildCityLights(b: Batch) {
 		towers.forEach(([x, w, h]) => {
 			for (let y = skylineBase + 0.08; y < skylineBase + h - 0.05; y += 0.1)
 				for (const dx of w > 0.15 ? [-w / 4, w / 4] : [0])
-					b.box('#ffffff', [x + dx, y, -2.931], [0.028, 0.034, 0.004]);
+					b.add('plane', '#ffffff', [x + dx, y, -2.929], [0.028, 0.034, 1]);
 		})
 	);
 }
@@ -866,13 +941,13 @@ export function buildMirror(lit: Batch) {
 	// The character's reflection is laid over the glass in scene.ts.
 	const { glass } = MIRROR;
 	lit.group([MIRROR.x, 0, MIRROR.z], [0, MIRROR.angle, MIRROR.lean], () => {
-		lit.box('#8f6a4c', [0, 0.97, 0], [0.08, 1.92, 0.82]);
-		lit.box('#d6e3df', [glass.front - 0.01, glass.y, 0], [0.02, glass.height, glass.width]);
+		lit.wood('#8f6a4c', [0, 0.97, 0], [0.08, 1.92, 0.82]);
+		lit.box('#abc9d7', [glass.front - 0.01, glass.y, 0], [0.02, glass.height, glass.width]);
 		for (const [y, z] of [
 			[1.35, -0.12],
 			[1.05, 0.12]
 		])
-			lit.box('#f1f7f4', [0.057, y, z], [0.005, 0.55, 0.05], [0.5, 0, 0]);
+			lit.box('#d3e3ec', [0.057, y, z], [0.005, 0.55, 0.05], [0.5, 0, 0]);
 		lit.box('#6f4f37', [0.12, 0.03, 0], [0.3, 0.06, 0.7]);
 	});
 }
@@ -881,7 +956,7 @@ export function buildMirror(lit: Batch) {
 // pinned to it are drawn where they hung on the old, smaller board, then moved.
 export function buildCorkboard(lit: Batch) {
 	const { y, z, width, height } = BOARD;
-	lit.box('#8f6a4c', [-3.47, y, z], [0.05, height, width]);
+	lit.wood('#8f6a4c', [-3.47, y, z], [0.05, height, width]);
 	lit.box('#c49a6c', [-3.45, y, z], [0.03, height - 0.1, width - 0.1]);
 	// The notes and certificates fill the half nearer the door; the lanyards hang on the
 	// half nearer the desk (buildLanyards).
@@ -929,7 +1004,7 @@ function pinned(lit: Batch) {
 export function buildDoorFrame(lit: Batch) {
 	for (const z of [2.06, 2.94]) lit.box('#6f4f37', [-3.46, 1.1, z], [0.07, 2.2, 0.07]);
 	lit.box('#6f4f37', [-3.46, 2.22, 2.5], [0.07, 0.07, 0.95]);
-	lit.box('#8f6a4c', [-3.575, -0.01, 2.5], [0.15, 0.03, 0.8]);
+	lit.wood('#8f6a4c', [-3.575, -0.01, 2.5], [0.15, 0.03, 0.8]);
 	// A coir doormat inside the door, with a darker border.
 	lit.box('#7d6145', [-3.2, 0.008, 2.5], [0.5, 0.012, 0.72]);
 	lit.box('#b0906a', [-3.2, 0.015, 2.5], [0.42, 0.004, 0.62]);
@@ -970,7 +1045,7 @@ export function buildDoorSlab(b: Batch) {
 	b.add('sphere', '#c9a24a', [0.05, 1.02, 0.7], [0.035, 0.035, 0.035]);
 }
 
-export function buildDecor(lit: Batch, unlit: Batch, flag: Batch) {
+export function buildDecor(lit: Batch, flag: Batch) {
 	manUtdFlag(lit, flag);
 
 	// Under the board: a small rug and the sofa on it.
@@ -984,7 +1059,8 @@ export function buildDecor(lit: Batch, unlit: Batch, flag: Batch) {
 	// and a navy swoosh.
 	const suitcase = FOOTPRINTS.suitcase;
 	lit.group([suitcase.x, 0, suitcase.z], suitcase.angle, () => {
-		lit.box('#4f6f7a', [0, 0.36, 0], [0.48, 0.62, 0.26]);
+		lit.cushion('#4f6f7a', [0, 0.36, 0], [0.48, 0.62, 0.26]);
+		for (const x of [-0.08, 0.08]) lit.box('#b6975d', [x, 0.69, 0], [0.028, 0.055, 0.025]);
 		lit.box('#3c5760', [0, 0.72, 0], [0.18, 0.05, 0.04]);
 		const stickers: [number, number, string][] = [
 			[-0.12, 0.48, '#e0b84a'],
@@ -998,5 +1074,4 @@ export function buildDecor(lit: Batch, unlit: Batch, flag: Batch) {
 	});
 	const ball = FOOTPRINTS.football;
 	premierLeagueBall(lit, [ball.x, 0.13, ball.z], 0.13);
-	unlit.decal('#caa77f', ball.x, ball.z, 0.14, 0.1, 0.014);
 }

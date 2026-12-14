@@ -13,7 +13,8 @@ How the 3D room (`/world`, and `/` for most visitors) is built, the rules that k
 - `src/lib/data/world.ts`: everything the room says: stations, panels, hints, curiosities, the poem, and the playlist. Facts stay in their own data files; `world.ts` only selects and frames them.
 - `src/lib/world/layout.ts`: positions, hitboxes, approach points, and furniture footprints. It has no Three.js import, so it's unit-tested.
 - `src/lib/world/build.ts`: builds the furniture from primitives, placed from their footprints so a model and its footprint can't drift apart.
-- `src/lib/world/scene.ts`: renderer, camera, input, movement, and the mirror.
+- `src/lib/world/surfaces.ts` paints a seeded 1024 × 1024 texture atlas for the room, plus two small textures for window light and contact shadows. The wood grain, carpet pattern and wall shading are generated once per room.
+- `src/lib/world/scene.ts` manages the renderer, lighting, camera, input, movement and mirror.
 - `src/lib/components/world/WorldView.svelte`: room state, navigation history, dialogs, and scene lifecycle. `RoomMenu.svelte` owns the guide and settings UI; `MusicDock.svelte` owns the music controls and their responsive layout. `RecordPlayer.svelte` loads SoundCloud's hosted playlist widget only on request. The API has a ten-second readiness limit; the playlist gets thirty seconds, with a loading message, retry, and fallback link. Errors on an individual track keep the loaded playlist available so the visitor can choose another. Audio is hosted by SoundCloud; the site does not store music files or implement its own audio player.
 - `src/lib/world/time.ts`: the window's Bengaluru time of day.
 - Cards: the favourite Pokémon cards are listed in `src/lib/data/collection.ts`, with originals in `assets/cards/<id>.png`. `npm run images` derives the 400px WebPs and the shelf's texture atlas. List order is shelf order, and a unit test fails if an image is missing or the atlas is stale.
@@ -21,22 +22,23 @@ How the 3D room (`/world`, and `/` for most visitors) is built, the rules that k
 
 ## Rendering budget
 
-| Measure                     | Budget    | Last measured                                         |
-| --------------------------- | --------- | ----------------------------------------------------- |
-| Draw calls                  | < 150     | 13–15, plus 4 while the character shows in the mirror |
-| Triangles                   | < 15k     | ~12.9k                                                |
-| Lazy scene JavaScript, gzip | < 200 KB  | ~137 KB                                               |
-| Textures                    | As needed | 2: card atlas (54 KB), flag (14.5 KB)                 |
+| Measure                     | Budget    | Last measured                                               |
+| --------------------------- | --------- | ----------------------------------------------------------- |
+| Draw calls                  | < 150     | 19 in the overview, plus a separate mirror pass when needed |
+| Triangles                   | < 15k     | 14,696 by day and 14,762 at night in the overview           |
+| Lazy scene JavaScript, gzip | < 200 KB  | 154 KB                                                      |
+| Textures                    | As needed | 2 downloaded and 3 generated locally                        |
 
 `npm run perf` measures a proxy: headless Chromium, software WebGL, and a phone-sized viewport with a 4× CPU throttle. It can't measure GPU cost or heat, so it doesn't replace the phone test below.
 
 To stay inside the budget:
 
-- Use one fixed orthographic camera. There's no orbiting, physics, shadows, postprocessing, or perpetual decorative animation. The only camera move is a 480 ms push-in toward an open station and back; reduced motion cuts straight to the framing.
-- Static furniture is merged into one lit and one unlit mesh, so draw calls stay flat however much furniture the room gains. Only the character, markers, and objects that change colour are separate meshes.
+- Use one fixed orthographic camera. There's no orbiting, physics, postprocessing, or perpetual decorative animation. The only camera move is a 480 ms push-in toward an open station and back; reduced motion cuts straight to the framing.
+- The room and static furniture share a single lit mesh. The first frame also renders that mesh into a 1024 × 1024 shadow map. The table above measures subsequent frames, which reuse that map. Low power skips this extra pass. A soft contact shadow follows the character and disappears when seated.
+- The window, shelf and desk lights follow Bengaluru time. They update on entry and when returning to the tab. The character's stride follows distance travelled, with a maximum of two 50 ms collision steps per frame. Reduced motion disables the walking animation.
 - Render frames only for movement, camera easing, resizing, input, or state changes, and clamp long frame deltas. Rendering stops when the tab is hidden, the window loses focus, or the room is torn down. The one exception is the gramophone: while the record plays, the room renders about 30 frames a second.
 - Render at the screen's real pixel density, with antialiasing, capped at 6 million drawing-buffer pixels. Low power renders at 1×.
-- Textures load after the room is up, with a plain stand-in until then.
+- The card and flag images load after the room is up, with a plain stand-in until then.
 - Add instanced meshes, optimized GLB models, compressed textures, or lazy downloads only when real assets need them.
 
 ## Layout

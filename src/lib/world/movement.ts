@@ -169,6 +169,18 @@ export function route(from: Point, to: Point): Point[] {
 	return path;
 }
 
+// Keep walking at the same pace on slower frames without taking a collision
+// step longer than 50 ms. Discard excess time after a stall or an idle period.
+export function walkFrame(seconds: number, advance: (delta: number) => void) {
+	const elapsed = Math.min(Math.max(seconds, 0), 0.1);
+	if (elapsed > 0.05) {
+		advance(elapsed / 2);
+		advance(elapsed / 2);
+	} else if (elapsed > 0) {
+		advance(elapsed);
+	}
+}
+
 export function stepToward(from: Point, to: Point, delta: number): Point {
 	const remaining = Math.hypot(to.x - from.x, to.z - from.z);
 	const step = SPEED * Math.max(0, Math.min(delta, 0.05));

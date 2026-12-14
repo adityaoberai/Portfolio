@@ -89,6 +89,11 @@ test('keyboard and floor movement stop at rest; the desk opens and focus returns
 	const frames = await canvas.getAttribute('data-frames');
 	await page.waitForTimeout(300);
 	await expect(canvas).toHaveAttribute('data-frames', frames!);
+	// Only the first frame should need the extra static shadow pass.
+	const stats = await page.locator('output').first().innerText();
+	const triangles = Number(stats.match(/(\d+) triangles/)?.[1]);
+	expect(triangles).toBeGreaterThan(0);
+	expect(triangles).toBeLessThan(15000);
 
 	await openMenu(page);
 	await page.getByRole('link', { name: 'Work & build', exact: true }).click();

@@ -1,12 +1,17 @@
 import { focusViewport, type PanelBounds } from './viewport';
 import type { RoomPosition } from './journey';
 import {
+	AdditiveBlending,
 	AlwaysStencilFunc,
 	EqualStencilFunc,
 	KeepStencilOp,
 	ReplaceStencilOp,
 	BoxGeometry,
 	CircleGeometry,
+	Float32BufferAttribute,
+	Color,
+	PointLight,
+	PCFShadowMap,
 	CustomBlending,
 	DirectionalLight,
 	Group,
@@ -36,6 +41,7 @@ import {
 import { SHELF_ATLAS, shelfCards } from '../data/collection';
 import {
 	Batch,
+	buildArm,
 	buildBedroom,
 	buildCharacterBody,
 	buildCityLights,
@@ -57,12 +63,14 @@ import {
 	buildWindow,
 	WINDOW
 } from './build';
+import { roomSurfaces, softShadow, windowPattern } from './surfaces';
 import { bengaluruHour, skyAt } from './time';
 import {
 	CAMERA_OFFSET,
 	CAMERA_TARGET,
 	CURIOSITIES,
 	DESK,
+	FOOTPRINTS,
 	DOOR_HINGE,
 	DOOR_OPEN,
 	FLAG,
@@ -71,7 +79,9 @@ import {
 	MIRROR,
 	PORTRAIT_CAMERA_OFFSET,
 	ROOM,
+	RUG,
 	SIDE_TABLE,
+	SHELF,
 	START,
 	STATIONS,
 	type CuriosityId,
@@ -89,6 +99,7 @@ import {
 	route,
 	SPEED,
 	stepToward,
+	walkFrame,
 	type Point
 } from './movement';
 
@@ -145,10 +156,21 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const roomRoot = new Group();
 	scene.add(roomRoot);
 	const camera = new OrthographicCamera(-6, 6, 5, -5, 0.1, 80);
-	const hemisphere = new HemisphereLight('#fff5d8', '#8e9a7e', 2.5);
+	const hemisphere = new HemisphereLight('#e6efff', '#d8b69c', 2.5);
 	scene.add(hemisphere);
 	const sun = new DirectionalLight('#ffe7bd', 2.2);
-	sun.position.set(2, 7, 5);
+	sun.position.set(4, 9, 4);
+	renderer.shadowMap.type = PCFShadowMap;
+	renderer.shadowMap.enabled = !options.lowQuality;
+	renderer.shadowMap.autoUpdate = false;
+	sun.castShadow = !options.lowQuality;
+	Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 18 });
+	sun.shadow.camera.updateProjectionMatrix();
+	sun.shadow.mapSize.set(1024, 1024);
+	sun.shadow.normalBias = 0.015;
+	sun.shadow.bias = -0.0004;
+	sun.shadow.radius = 3;
+	sun.shadow.intensity = 0.84;
 	scene.add(sun);
 
 	const geometries: BufferGeometry[] = [];
@@ -156,15 +178,18 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const own = <T extends Material>(material: T) => (materials.push(material), material);
 	const keep = <T extends BufferGeometry>(geometry: T) => (geometries.push(geometry), geometry);
 	const litMaterial = own(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-	const unlitMaterial = own(new MeshBasicMaterial({ vertexColors: true }));
+	const surfaces = roomSurfaces();
+	const shadow = softShadow();
+	const pattern = windowPattern();
+	const textures: Texture[] = [surfaces, shadow, pattern];
+	const roomMaterial = own(new MeshLambertMaterial({ vertexColors: true, map: surfaces }));
 
 	// Build one room for every viewport; resizing only changes its framing.
 	function roomGeometry() {
-		const lit = new Batch();
-		const unlit = new Batch();
+		const lit = new Batch('surfaces');
 		const faces = new Batch();
 		const flag = new Batch();
-		buildShell(lit, unlit);
+		buildShell(lit);
 		buildDesk(lit);
 		buildPhotography(lit);
 		buildCollection(lit, faces, shelfCards.length);
@@ -175,21 +200,56 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		buildMirror(lit);
 		buildDoorFrame(lit);
 		buildGramophone(lit);
-		buildDecor(lit, unlit, flag);
+		buildDecor(lit, flag);
 		return {
 			lit: keep(lit.build()),
-			unlit: keep(unlit.build()),
 			faces: keep(faces.build()),
 			flag: keep(flag.build())
 		};
 	}
 	const geometry = roomGeometry();
-	const litMesh = new Mesh(geometry.lit, litMaterial);
-	const unlitMesh = new Mesh(geometry.unlit, unlitMaterial);
-	roomRoot.add(litMesh, unlitMesh);
+	const litMesh = new Mesh(geometry.lit, roomMaterial);
+	litMesh.castShadow = litMesh.receiveShadow = true;
+	roomRoot.add(litMesh);
+
+	const plane = keep(new PlaneGeometry());
+	function contact(width: number, depth: number, opacity: number) {
+		const mesh = new Mesh(
+			plane,
+			own(new MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false, opacity }))
+		);
+		mesh.rotation.x = -Math.PI / 2;
+		mesh.scale.set(width, depth, 1);
+		return mesh;
+	}
+	const baseShadow = contact(13.2, 11.4, 0.7);
+	baseShadow.position.set(0, -0.38, 0.15);
+	roomRoot.add(baseShadow);
+	for (const item of [FOOTPRINTS.sofa, FOOTPRINTS.deskChair, FOOTPRINTS.desk]) {
+		const shade = contact(item.halfX * 3.5, item.halfZ * 3.5, 0.72);
+		shade.position.set(item.x, 0.041, item.z);
+		shade.rotation.order = 'YXZ';
+		shade.rotation.y = item.angle;
+		roomRoot.add(shade);
+	}
+	const sunlight = new Mesh(
+		plane,
+		own(
+			new MeshBasicMaterial({
+				map: pattern,
+				transparent: true,
+				depthWrite: false,
+				blending: AdditiveBlending
+			})
+		)
+	);
+	sunlight.scale.set(WINDOW.width * 1.72, WINDOW.height * 1.95, 1);
+	sunlight.rotation.x = -Math.PI / 2;
+	sunlight.position.set(WINDOW.x + 0.95, 0.049, -1.17);
+	roomRoot.add(sunlight);
 
 	const unit = keep(new BoxGeometry(1, 1, 1));
-	const displayMaterial = own(new MeshLambertMaterial({ color: '#acc4a2', flatShading: true }));
+	const displayMaterial = own(new MeshBasicMaterial({ color: '#acc4a2' }));
 	// The laptop's screen, in the same frames as build.ts: desk, laptop, then lid.
 	const display = new Mesh(unit, displayMaterial);
 	const desk = new Group();
@@ -205,14 +265,26 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	lid.add(display);
 	desk.add(lid);
 	roomRoot.add(deskPlacement);
+	const lamp = new PointLight('#ffb864', 0, 2.6);
+	lamp.position.set(0.4, DESK.height + 0.325, -0.12);
+	desk.add(lamp);
+	const windowLight = new PointLight('#fff1d6', 0, 5);
+	windowLight.position.set(WINDOW.x, WINDOW.y, -2.16);
+	roomRoot.add(windowLight);
+	const shelfLight = new PointLight('#ffce8d', 0, 2.4);
+	shelfLight.position.set(SHELF.x, SHELF.boards[3] + 0.4, SHELF.z + 0.64);
+	roomRoot.add(shelfLight);
 
 	// Bengaluru through the window: sky colour and city lights follow local time there.
 	// Match the static window art so the sky cannot cover the skyline.
 	const windowPlacement = new Group();
 	windowPlacement.position.z = -3;
 	roomRoot.add(windowPlacement);
-	const skyMaterial = own(new MeshBasicMaterial({ color: '#b9d4c3' }));
-	const skyPane = new Mesh(unit, skyMaterial);
+	const skyMaterial = own(new MeshBasicMaterial({ vertexColors: true }));
+	const skyGeometry = keep(new PlaneGeometry());
+	const skyColours = new Float32BufferAttribute(new Float32Array(12), 3);
+	skyGeometry.setAttribute('color', skyColours);
+	const skyPane = new Mesh(skyGeometry, skyMaterial);
 	skyPane.position.set(WINDOW.x, WINDOW.y, 0.055);
 	skyPane.scale.set(WINDOW.width, WINDOW.height, 0.01);
 	windowPlacement.add(skyPane);
@@ -224,18 +296,35 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	windowPlacement.add(cityLights);
 	function applySky() {
 		const sky = skyAt(bengaluruHour());
-		skyMaterial.color.set(sky.sky);
+		const zenith = new Color(sky.sky);
+		const horizon = new Color(sky.lights ? '#cd8474' : '#fff4d5');
+		if (sky.phase === 'night') horizon.set('#63769a');
+		for (let i = 0; i < 4; i++) {
+			const color = i < 2 ? zenith : horizon;
+			skyColours.setXYZ(i, color.r, color.g, color.b);
+		}
+		skyColours.needsUpdate = true;
 		cityLights.visible = Boolean(sky.lights);
 		if (sky.lights) cityLightsMaterial.color.set(sky.lights);
 		hemisphere.intensity = sky.hemisphere;
 		sun.intensity = sky.sun;
+		const evening = sky.phase === 'night' || sky.phase === 'dusk';
+		const golden = sky.phase === 'golden' || sky.phase === 'dawn';
+		hemisphere.color.set(evening ? '#a1b8ed' : '#e6efff');
+		sun.color.set(golden ? '#ffce8f' : evening ? '#ffd7a7' : '#ffebcb');
+		windowLight.color.set(golden ? '#ffb561' : evening ? '#739bff' : '#fff2d6');
+		windowLight.intensity = evening ? 1.45 : golden ? 4.6 : 3.3;
+		sunlight.visible = !evening;
+		shelfLight.intensity = evening ? 0.48 : 0.08;
+		sunlight.material.color.set(golden ? '#ffbe64' : '#fff6cd');
+		sunlight.material.opacity = golden ? 0.27 : 0.175;
+		lamp.intensity = evening ? 0.68 : golden ? 0.35 : 0.08;
 	}
 	applySky();
 
 	// Pictures: a batch of textured planes with one small texture, loaded after the
 	// room is up. Until it arrives, what sits behind shows instead: plain card faces
 	// on the shelf, a plain red flag.
-	const textures: Texture[] = [];
 	function pictures(geometry: BufferGeometry, url: string) {
 		const material = own(new MeshLambertMaterial({ vertexColors: true }));
 		const mesh = new Mesh(geometry, material);
@@ -260,7 +349,9 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	door.position.set(...DOOR_HINGE);
 	const doorBatch = new Batch();
 	buildDoorSlab(doorBatch);
-	door.add(new Mesh(keep(doorBatch.build()), litMaterial));
+	const slab = new Mesh(keep(doorBatch.build()), litMaterial);
+	slab.receiveShadow = true;
+	door.add(slab);
 	roomRoot.add(door);
 	// Only pixels visible through the actual doorway may show the hallway.
 	// Closed-door frames skip both extra passes.
@@ -312,7 +403,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	roomRoot.add(recordPlacement);
 	let playing = false;
 
-	// Character: one merged body, two swinging legs.
+	// The limbs share one geometry per pair and swing in opposite directions.
 	const character = new Group();
 	const characterPlacement = new Group();
 	characterPlacement.add(character);
@@ -321,6 +412,18 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	buildCharacterBody(bodyBatch);
 	const body = new Mesh(keep(bodyBatch.build()), litMaterial);
 	character.add(body);
+	const footShadow = contact(1.18, 0.84, 0.78);
+	footShadow.position.set(0, RUG.top + 0.006, 0);
+	characterPlacement.add(footShadow);
+	const sleeveBatch = new Batch();
+	buildArm(sleeveBatch);
+	const sleeveGeometry = keep(sleeveBatch.build());
+	const arms = [-0.29, 0.29].map((x) => {
+		const limb = new Mesh(sleeveGeometry, litMaterial);
+		limb.position.set(x, 0.675, 0);
+		body.add(limb);
+		return limb;
+	});
 	const legGeometry = (() => {
 		const legBatch = new Batch();
 		buildLeg(legBatch);
@@ -332,6 +435,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		body.add(leg);
 		return leg;
 	});
+	for (const part of [body, ...legs, ...arms]) part.receiveShadow = true;
 	const disc = keep(new CircleGeometry(1, 24));
 	const targetMarker = new Mesh(disc, own(new MeshBasicMaterial({ color: '#f1d8a7' })));
 	targetMarker.rotation.x = -Math.PI / 2;
@@ -350,7 +454,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	// reflected view direction and renders only the character (layer 1) into a
 	// small texture, laid over the glass. The rest of the room isn't reflected.
 	const REFLECTED = 1;
-	for (const object of [hemisphere, sun, body, ...legs]) object.layers.enable(REFLECTED);
+	for (const object of [hemisphere, sun, body, ...legs, ...arms]) object.layers.enable(REFLECTED);
 	const { glass } = MIRROR;
 	const mirror = new Group();
 	const mirrorPlacement = new Group();
@@ -502,6 +606,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	let lastTime = 0;
 	let frames = 0;
 	let stalled = 0;
+	let stride = 0;
 	let near: StationLayout | undefined;
 	let nearCuriosity: CuriosityLayout | undefined;
 	const walkUps = CURIOSITIES.filter(
@@ -553,12 +658,19 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		onArrival = null;
 		stalled = 0;
 		targetMarker.visible = false;
-		body.position.y = 0;
 		pose();
 	}
 	// Sitting: legs straight out in front, like a minifigure. Standing: legs down.
-	function pose() {
-		legs.forEach((leg) => (leg.rotation.x = seated ? -Math.PI / 2 : 0));
+	function pose(swing = 0) {
+		const { x, z } = position();
+		const onRug =
+			!seated && Math.abs(x - RUG.x) < RUG.width / 2 && Math.abs(z - RUG.z) < RUG.depth / 2;
+		body.position.y = (onRug ? RUG.top - 0.005 : 0) + Math.abs(swing) * 0.025;
+		legs.forEach((leg, i) => {
+			const step = i === 0 ? swing : -swing;
+			leg.rotation.x = seated ? -Math.PI / 2 : 0.4 * step;
+			arms[i].rotation.x = seated ? -0.55 : -0.32 * step;
+		});
 	}
 	function sit(station: StationLayout) {
 		const seat = station.seat;
@@ -649,30 +761,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		frameTo({ focus: station.focus, door: station.id === 'door' ? DOOR_OPEN : 0 });
 		options.onInspect(station.id);
 	}
-	function draw(time: number) {
-		frame = 0;
-		if (disposed || document.hidden) return;
-		const armTo = playing ? GRAMOPHONE.arm.play : GRAMOPHONE.arm.rest;
-		const spinning = playing && !reducedMotion;
-		// While nothing moves but the record, half the frame rate is plenty.
-		const onlySpinning =
-			spinning &&
-			!keys.size &&
-			!stick.x &&
-			!stick.y &&
-			!path.length &&
-			!tween &&
-			arm.rotation.y === armTo;
-		if (onlySpinning && lastTime && time - lastTime < 30) {
-			requestFrame();
-			return;
-		}
-		const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 1 / 60;
-		lastTime = time;
-		const direction = keys.size
-			? keyboardDirection(keys, cameraOffset)
-			: screenDirection(stick.x, stick.y, cameraOffset);
-		const directMoving = !paused && (direction.x !== 0 || direction.z !== 0);
+	function advance(direction: Point, directMoving: boolean, delta: number) {
 		if (directMoving) {
 			setPosition(
 				clampPoint({
@@ -680,7 +769,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 					z: characterPlacement.position.z + direction.z * SPEED * delta
 				})
 			);
-		} else if (path.length && !paused) {
+		} else if (path.length) {
 			const next = path[0];
 			const before = Math.hypot(
 				characterPlacement.position.x - next.x,
@@ -702,15 +791,45 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 				arrive?.();
 			}
 		}
+	}
+	function draw(time: number) {
+		frame = 0;
+		if (disposed || document.hidden) return;
+		const armTo = playing ? GRAMOPHONE.arm.play : GRAMOPHONE.arm.rest;
+		const spinning = playing && !reducedMotion;
+		// While nothing moves but the record, half the frame rate is plenty.
+		const onlySpinning =
+			spinning &&
+			!keys.size &&
+			!stick.x &&
+			!stick.y &&
+			!path.length &&
+			!tween &&
+			arm.rotation.y === armTo;
+		if (onlySpinning && lastTime && time - lastTime < 30) {
+			requestFrame();
+			return;
+		}
+		const elapsed = lastTime ? (time - lastTime) / 1000 : 1 / 60;
+		const delta = Math.min(elapsed, 0.05);
+		lastTime = time;
+		const direction = keys.size
+			? keyboardDirection(keys, cameraOffset)
+			: screenDirection(stick.x, stick.y, cameraOffset);
+		const directMoving = !paused && (direction.x !== 0 || direction.z !== 0);
+		const from = position();
+		if (!paused && (path.length || directMoving)) {
+			walkFrame(elapsed, (dt) => advance(direction, directMoving, dt));
+		}
 		const moving = directMoving || path.length > 0;
-		body.position.y = moving && !reducedMotion ? Math.abs(Math.sin(time * 0.014)) * 0.035 : 0;
-		if (seated) pose();
-		else
-			legs.forEach(
-				(leg, i) =>
-					(leg.rotation.x =
-						moving && !reducedMotion ? Math.sin(time * 0.014 + i * Math.PI) * 0.4 : 0)
-			);
+		// Drive the gait by distance so the character stops stepping against
+		// furniture and takes smaller steps with a gentle joystick movement.
+		const distance = Math.hypot(
+			from.x - characterPlacement.position.x,
+			from.z - characterPlacement.position.z
+		);
+		stride = moving && !reducedMotion ? stride + distance * 3.4 : 0;
+		pose(distance > 0.0001 ? Math.sin(stride) : 0);
 
 		const inReach = focused ? { station: focused } : reach(position(), active, walkUps);
 		const nowNear = inReach.station;
@@ -751,6 +870,10 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 				renderer.render(scene, mirrorCamera);
 				renderer.setRenderTarget(null);
 			}
+			// Cache the static furniture pass. Only the main camera sees the room,
+			// so never let the mirror camera initialise the shadow map.
+			footShadow.visible = !seated;
+			renderer.shadowMap.needsUpdate = !lowQuality && !sun.shadow.map;
 			renderer.render(scene, camera);
 		} catch {
 			stopMovement();
@@ -1117,6 +1240,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		},
 		setLowQuality(value: boolean) {
 			lowQuality = value;
+			renderer.shadowMap.enabled = !value;
+			sun.castShadow = !value;
 			resize();
 		},
 		setInsets(value: { top: number; bottom: number; units: number }) {
@@ -1148,6 +1273,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			geometries.forEach((value) => value.dispose());
 			materials.forEach((value) => value.dispose());
 			textures.forEach((value) => value.dispose());
+			sun.shadow.dispose();
 			reflectionTarget.dispose();
 			renderer.dispose();
 		}

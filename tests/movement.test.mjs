@@ -10,6 +10,7 @@ import {
 	reach,
 	route,
 	SPEED,
+	walkFrame,
 	stepToward
 } from '../src/lib/world/movement.ts';
 import {
@@ -142,6 +143,21 @@ test('keyboard and click-to-walk use the same physical speed', () => {
 test('a long frame does not teleport across the room', () => {
 	const result = stepToward({ x: 0, z: 0 }, { x: 2, z: 2 }, 20);
 	assert.ok(Math.hypot(result.x, result.z) <= SPEED * 0.05 + 1e-6);
+});
+
+test('slow frames preserve walking speed with bounded collision steps', () => {
+	for (const fps of [10, 15, 30, 60]) {
+		let point = { x: 0, z: 0 };
+		for (let i = 0; i < fps; i++)
+			walkFrame(1 / fps, (delta) => {
+				assert.ok(delta > 0 && delta <= 0.05);
+				point = stepToward(point, { x: 5, z: 0 }, delta);
+			});
+		assert.ok(Math.abs(point.x - SPEED) < 1e-6);
+	}
+	let elapsed = 0;
+	walkFrame(20, (delta) => (elapsed += delta));
+	assert.ok(elapsed <= 0.1);
 });
 
 test('far corners are reachable in about two seconds without overshooting', () => {
