@@ -10,6 +10,10 @@ import {
 } from '../../src/lib/world/layout';
 import { stubSoundCloud, soundcloudCalls, soundcloudPlayback } from './helpers/soundcloud';
 
+// Keep the failure screenshot and DOM trace. Recording every WebGL frame
+// during walks and record playback can stall input on software renderers.
+test.use({ trace: { mode: 'retain-on-failure', screenshots: false } });
+
 type Anchor = { x: number; y: number };
 const anchor = (page: Page, id: string) =>
 	page.evaluate(
@@ -274,6 +278,8 @@ test('the cabinet opens the camera kit and the mirror beside it opens About', as
 test('trying to sleep on the bed turns the character away, and Frost’s poem pops up', async ({
 	page
 }) => {
+	const start = new Date('2026-12-14T06:00:00Z');
+	await page.clock.install({ time: start });
 	await openRoom(page);
 	await settle(page);
 	const canvas = page.locator('canvas');
@@ -285,9 +291,13 @@ test('trying to sleep on the bed turns the character away, and Frost’s poem po
 	await page.mouse.click(near.x, near.y);
 	await expect(canvas).toHaveAttribute('data-x', '1.250');
 	await expect(page.locator('.room-hint')).not.toContainText('Press E to sleep');
+	// Bound the walk independently of how long CI takes to report the hint.
+	await page.clock.pauseAt(new Date(start.getTime() + 60000));
 	await page.keyboard.down('d');
-	await expect(page.locator('.room-hint')).toContainText('Press E to sleep');
+	await page.clock.runFor(112);
 	await page.keyboard.up('d');
+	await page.clock.resume();
+	await expect(page.locator('.room-hint')).toContainText('Press E to sleep');
 	await page.keyboard.press('e');
 	// The whole poem, with its last two lines in bold.
 	await expect(poem).toBeVisible();

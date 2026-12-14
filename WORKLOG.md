@@ -21,6 +21,7 @@
 - Separated overlapping surfaces on the hairline, camera plates and cabinet top. The camera now interpolates the pan in screen space and uses the final reader position throughout the zoom.
 - Changed the joystick test to move back to clear floor before checking keyboard movement. A long drag on GitHub Actions had already reached the right wall. The mobile desk test now waits for the desk to return to its original screen position after closing Photography.
 - Separated the mobile music test for cancelling a pending camera visit from the playback and layout test. Their combined run on GitHub Actions timed out during the last layout measurement.
+- Timed the short walk to the bed with the browser clock so a slow runner cannot hold the key past the bed. Room tests retain DOM traces and a failure screenshot without capturing every frame during playback.
 - Added soft shadows, projected daylight, and local lighting for the desk, display shelf and window. The room reuses its static shadow map after the first frame and skips it in Low power.
 - Gave the character a clean-shaven face and a small smile. Updated the loading and social images.
 - Mobile visitors now tap a station or press Enter nearby to open its reader directly. The bed opens the poem the same way. Removed the intermediate cards and their saved state, framed each object above its reader and kept the live clock in Now.
