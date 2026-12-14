@@ -31,7 +31,7 @@ test('a cold shared link closes within the room', async ({ page }) => {
 });
 
 for (const width of [320, 390, 430]) {
-	test(`mobile object cards and reading sheets at ${width}px`, async ({ browser }) => {
+	test(`mobile stations open directly in reading sheets at ${width}px`, async ({ browser }) => {
 		const context = await browser.newContext({
 			viewport: { width, height: 844 },
 			isMobile: true,
@@ -71,35 +71,8 @@ for (const width of [320, 390, 430]) {
 		const sheet = page.locator('dialog.sheet:not(.poem)');
 		await expect(sheet).toBeVisible();
 		await expect(page).toHaveURL(/#camera$/);
-		await expect(sheet.getByRole('heading', { name: 'Photography', exact: true })).toBeVisible();
-		await expect(sheet.locator('.object-summary')).toContainText('Street, travel');
-		expect(await sheet.evaluate((e) => e.matches(':modal'))).toBe(false);
-		expect((await sheet.boundingBox())!.height).toBeLessThan(844 * 0.3);
 		await expect(menuButton).toBeHidden();
 		await expect(page.getByRole('button', { name: 'Movement joystick' })).toHaveCount(0);
-		// Measure where the card settles, not partway through its slide-in.
-		await sheet.evaluate((dialog) => Promise.all(dialog.getAnimations().map((a) => a.finished)));
-		const objectBox = (await sheet.boundingBox())!;
-		expect(objectBox.x).toBeCloseTo(16, 0);
-		expect(objectBox.width).toBeCloseTo(width - 32, 0);
-		expect(objectBox.y + objectBox.height).toBeCloseTo(824, 0);
-		await expect
-			.poll(async () => {
-				const anchors = await page.evaluate(() => {
-					const room = (
-						window as unknown as {
-							__room: { anchor(id: string): { x: number; y: number } };
-						}
-					).__room;
-					return ['desk', 'camera', 'shelf', 'mirror', 'door'].map((id) => room.anchor(id));
-				});
-				const box = (await sheet.boundingBox())!;
-				return anchors.every(
-					(anchor) => anchor.y > 110 && anchor.y < box.y && anchor.x > 0 && anchor.x < width
-				);
-			})
-			.toBe(true);
-		await sheet.getByRole('button', { name: 'Open Photography', exact: true }).tap();
 		expect(await sheet.evaluate((e) => e.matches(':modal'))).toBe(true);
 		await expect.poll(async () => (await sheet.boundingBox())!.height).toBeCloseTo(844 * 0.75, 0);
 		await expect(
@@ -115,11 +88,12 @@ for (const width of [320, 390, 430]) {
 			sheet.getByRole('button', { name: 'Close and return to the room' })
 		).toBeInViewport();
 		await page.setViewportSize({ width, height: 844 });
-		await sheet.getByRole('button', { name: 'See room' }).tap();
-		await expect(
-			sheet.getByRole('button', { name: 'Open Photography', exact: true })
-		).toBeVisible();
-		// A card leaves the room interactive; another object replaces it without stacking sheets.
+		await expect(sheet.getByRole('heading', { name: 'Fujifilm X-T30 II' })).toBeVisible();
+		await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
+		await expect(sheet).not.toBeVisible();
+		await expect(page.locator('canvas')).toBeFocused();
+		await expect(page).toHaveURL(/\/world\?diagnostics=1$/);
+		// Wait until the camera finishes returning to the room before tapping the desk.
 		let previousFrames = '';
 		await expect
 			.poll(
@@ -141,10 +115,9 @@ for (const width of [320, 390, 430]) {
 		);
 		await page.touchscreen.tap(desk.x, desk.y);
 		await expect(
-			sheet.getByRole('button', { name: 'Open Work & build', exact: true })
-		).toBeEnabled();
+			sheet.getByRole('heading', { name: 'Developer Relations Lead at Appwrite' })
+		).toBeVisible();
 		await expect(page).toHaveURL(/#desk$/);
-		await sheet.getByRole('button', { name: 'Open Work & build', exact: true }).tap();
 		await expect.poll(async () => (await sheet.boundingBox())!.height).toBeCloseTo(844 * 0.75, 0);
 		const launchDescription = sheet.locator('.entries li').first().locator('p');
 		await expect(launchDescription).toContainText(
@@ -158,20 +131,14 @@ for (const width of [320, 390, 430]) {
 		await project.scrollIntoViewIfNeeded();
 		const scroll = await sheet.evaluate((e) => e.scrollTop);
 		expect(scroll).toBeGreaterThan(100);
-		await sheet.getByRole('button', { name: 'See room' }).tap();
-		await expect(
-			sheet.getByRole('button', { name: 'Open Work & build', exact: true })
-		).toBeVisible();
-		expect(await sheet.evaluate((e) => e.matches(':modal'))).toBe(false);
-		await sheet.getByRole('button', { name: 'Open Work & build', exact: true }).tap();
-		await expect.poll(() => sheet.evaluate((e) => e.scrollTop)).toBeCloseTo(scroll, 0);
-		await expect(project).toBeInViewport();
 		await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
 		await expect(sheet).not.toBeVisible();
 		await page.goForward();
 		await expect(
-			sheet.getByRole('button', { name: 'Open Work & build', exact: true })
+			sheet.getByRole('heading', { name: 'Developer Relations Lead at Appwrite' })
 		).toBeVisible();
+		await expect.poll(() => sheet.evaluate((e) => e.scrollTop)).toBeCloseTo(scroll, 0);
+		await expect(project).toBeInViewport();
 		await page.keyboard.press('Escape');
 		await expect(sheet).not.toBeVisible();
 		await menuButton.tap();
@@ -186,7 +153,7 @@ for (const width of [320, 390, 430]) {
 	});
 }
 
-test('mobile shelf and mirror previews replace the control row and retain the reading view', async ({
+test('mobile shelf and mirror open directly and restore the controls on close', async ({
 	browser
 }) => {
 	const context = await browser.newContext({
@@ -210,18 +177,9 @@ test('mobile shelf and mirror previews replace the control row and retain the re
 			.getByRole('navigation', { name: 'In the room', exact: true })
 			.getByRole('link', { name, exact: true })
 			.tap();
-		await expect(sheet.getByRole('heading', { name, exact: true })).toBeVisible();
-		await expect(joystick).toHaveCount(0);
-		await expect(menu).toBeHidden();
-		await sheet.evaluate((dialog) => Promise.all(dialog.getAnimations().map((a) => a.finished)));
-		const box = (await sheet.boundingBox())!;
-		expect(box.x).toBeCloseTo(16, 0);
-		expect(box.width).toBeCloseTo(358, 0);
-		expect(box.y + box.height).toBeCloseTo(824, 0);
-		await sheet.getByRole('button', { name: `Open ${name}`, exact: true }).tap();
 		await expect(sheet.getByRole('heading', { name: title, exact: true })).toBeVisible();
 		expect(await sheet.evaluate((element) => element.matches(':modal'))).toBe(true);
-		await sheet.getByRole('button', { name: 'See room', exact: true }).tap();
+		await expect(joystick).toHaveCount(0);
 		await expect(menu).toBeHidden();
 		await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
 		await expect(joystick).toBeVisible();
@@ -230,7 +188,7 @@ test('mobile shelf and mirror previews replace the control row and retain the re
 	await context.close();
 });
 
-test('mobile Now shows Bengaluru time and refreshes it without reopening the card', async ({
+test('mobile Now shows Bengaluru time and refreshes it without reopening the reader', async ({
 	browser
 }) => {
 	const context = await browser.newContext({
@@ -242,14 +200,13 @@ test('mobile Now shows Bengaluru time and refreshes it without reopening the car
 	const page = await context.newPage();
 	await page.clock.install({ time: new Date('2026-10-23T09:00:00Z') });
 	await page.goto('/world#window');
-	const sheet = page.locator('dialog.object-card');
-	await expect(sheet.getByRole('heading', { name: 'Now', exact: true })).toBeVisible();
+	const sheet = page.locator('dialog.sheet:not(.poem)');
+	await expect(sheet.getByRole('heading', { name: 'Right now', exact: true })).toBeVisible();
 	const time = sheet.locator('time');
 	await expect(time).toHaveText('2:30 pm');
 	await page.clock.fastForward('01:00');
 	await expect(time).toHaveText('2:31 pm');
-	const heading = (await sheet.getByRole('heading').boundingBox())!;
-	expect(Math.abs((await time.boundingBox())!.y - heading.y)).toBeLessThan(16);
+	await expect(sheet.locator('.lead')).toContainText('2:31 pm in Bengaluru.');
 	await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
 	await page.getByRole('button', { name: 'Room menu', exact: true }).tap();
 	await expect(

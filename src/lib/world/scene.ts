@@ -210,6 +210,11 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const geometry = roomGeometry();
 	const litMesh = new Mesh(geometry.lit, roomMaterial);
 	litMesh.castShadow = litMesh.receiveShadow = true;
+	// Count actual shadow draws of the single static room mesh for diagnostics.
+	let shadowPasses = 0;
+	litMesh.onBeforeShadow = () => {
+		shadowPasses++;
+	};
 	roomRoot.add(litMesh);
 
 	const plane = keep(new PlaneGeometry());
@@ -600,7 +605,6 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	let panelBounds: PanelBounds | null = null;
 	let cameraOffset = CAMERA_OFFSET;
 	let paused = false;
-	let preview = false;
 	let disposed = false;
 	let frame = 0;
 	let lastTime = 0;
@@ -713,11 +717,11 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		aperture.visible = hallway.visible = view.door > 0.001;
 	}
 	function framing(at: typeof framed) {
-		if (!at || preview)
+		if (!at)
 			return {
 				target: new Vector3(...CAMERA_TARGET),
 				zoom: 1,
-				door: at?.door ?? 0
+				door: 0
 			};
 		const area = focusViewport(canvas.clientWidth, canvas.clientHeight, insets.top, panelBounds);
 		if (!area.usable) return { target: view.target.clone(), zoom: view.zoom, door: at.door };
@@ -1139,6 +1143,9 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 
 	return {
 		visit,
+		get shadowPasses() {
+			return shadowPasses;
+		},
 		interact() {
 			if (paused || disposed) return;
 			if (near) visit(near.id);
@@ -1223,12 +1230,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			paused = value;
 			requestFrame();
 		},
-		setPreview(value: boolean) {
-			if (preview === value) return;
-			preview = value;
-			if (framed) frameTo(framed);
-		},
-		// The gramophone follows the music: arm down and the record turning while it plays.
+		// The arm drops and the record turns during playback.
 		setRecord(value: boolean) {
 			playing = value;
 			requestFrame();

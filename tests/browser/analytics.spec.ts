@@ -273,7 +273,7 @@ test('contact views and channel clicks identify the contact page and footer', as
 	]);
 });
 
-test('mobile contact preview counts a view only when its reader opens', async ({ page }) => {
+test('mobile Contact opens directly and counts one view across rotation', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const events = await captureEvents(page);
 	await page.goto('/world');
@@ -283,9 +283,7 @@ test('mobile contact preview counts a view only when its reader opens', async ({
 		.getByRole('navigation', { name: 'In the room', exact: true })
 		.getByRole('link', { name: 'Contact', exact: true })
 		.click();
-	await expect(page.getByRole('button', { name: 'Open Contact', exact: true })).toBeVisible();
-	expect(events.filter((event) => event.name === 'contact_section_viewed')).toHaveLength(0);
-	expect(events.filter((event) => event.name === 'room_station_viewed')).toHaveLength(0);
+	await expect(page.getByRole('dialog').locator('a[href^="mailto:"]')).toBeVisible();
 	expect(events.find((event) => event.name === 'contact_clicked')?.props).toEqual([
 		'method',
 		'contact_panel',
@@ -294,7 +292,6 @@ test('mobile contact preview counts a view only when its reader opens', async ({
 		'section',
 		'room_menu'
 	]);
-	await page.getByRole('button', { name: 'Open Contact', exact: true }).click();
 	await expect
 		.poll(() => events.filter((event) => event.name === 'contact_section_viewed').length)
 		.toBe(1);
@@ -318,8 +315,9 @@ test('mobile contact preview counts a view only when its reader opens', async ({
 		'section',
 		'room'
 	]);
-	await page.getByRole('button', { name: 'See room', exact: false }).click();
-	await page.getByRole('button', { name: 'Open Contact', exact: true }).click();
+	await page.setViewportSize({ width: 844, height: 390 });
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(page.getByRole('dialog')).toHaveAttribute('aria-modal', 'true');
 	expect(events.filter((event) => event.name === 'contact_section_viewed')).toHaveLength(1);
 	expect(events.filter((event) => event.name === 'room_station_viewed')).toHaveLength(1);

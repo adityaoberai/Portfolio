@@ -5,7 +5,7 @@
 	import type { StationId } from '#lib/world/layout.ts';
 	import { panels, stationById } from '#lib/data/room.ts';
 	import PhotoGallery from '#lib/components/PhotoGallery.svelte';
-	import { bengaluruTime } from '#lib/data/now.ts';
+	import BengaluruTime from '#lib/components/BengaluruTime.svelte';
 	import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from '#lib/data/collection.ts';
 	import type { Artifact } from '#lib/data/artifacts.ts';
 	import Slab from './Slab.svelte';
@@ -15,9 +15,12 @@
 	const station = $derived(stationById[id]);
 	const panel = $derived(panels[id]);
 	const blocks = $derived(panel?.blocks ?? []);
-	const fill = (text: string) => text.replace('{time}', bengaluruTime());
 	const external = (href: string) => /^(https?:|mailto:)/.test(href);
 </script>
+
+{#snippet fill(text: string)}
+	{#each text.split('{time}') as part, i (i)}{#if i}<BengaluruTime />{/if}{part}{/each}
+{/snippet}
 
 {#snippet itemLink(href: string | undefined, label: string)}
 	{#if href}<a class="item-link" {href} {...externalLinkAttrs(href)}
@@ -39,7 +42,7 @@
 {#if station && panel}
 	<h2 id="station-title">{panel.title}</h2>
 	{#if panel.lead}<p class="lead">
-			{fill(panel.lead)}
+			{@render fill(panel.lead)}
 		</p>{/if}
 
 	{#each blocks as block, b (b)}
@@ -169,10 +172,10 @@
 		{:else if block.type === 'profile'}
 			<div class="reflection">
 				{#if block.portrait !== false}<Portrait width={120} />{/if}
-				<p>{fill(block.text)}</p>
+				<p>{@render fill(block.text)}</p>
 			</div>
 		{:else if block.type === 'text'}
-			<p class="text">{fill(block.text)}</p>
+			<p class="text">{@render fill(block.text)}</p>
 		{:else if block.type === 'tags'}
 			<p class="exif">
 				{#each block.tags as tag (tag)}<span>{tag}</span>{/each}

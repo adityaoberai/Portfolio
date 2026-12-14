@@ -4,7 +4,7 @@ export interface PanelBounds {
 	width: number;
 	height: number;
 }
-// Place a subject in the real uncovered area, including a mobile preview sheet.
+// Place a subject in the real uncovered area, including a mobile reading sheet.
 export function focusViewport(
 	width: number,
 	height: number,

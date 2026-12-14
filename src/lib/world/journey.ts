@@ -11,7 +11,6 @@ export interface RoomJourney {
 	position?: RoomPosition;
 	station: StationId | null;
 	panel: StationId | null;
-	expanded: boolean;
 	scroll: number;
 }
 const KEY = 'aditya-room-journey-v1';
@@ -36,7 +35,6 @@ export function parseJourney(value: string | null): RoomJourney | null {
 			position,
 			station: stationId(data.station),
 			panel: stationId(data.panel),
-			expanded: data.expanded === true,
 			scroll:
 				typeof data.scroll === 'number' && Number.isFinite(data.scroll)
 					? Math.max(0, data.scroll)

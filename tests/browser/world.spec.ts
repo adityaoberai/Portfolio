@@ -89,7 +89,12 @@ test('keyboard and floor movement stop at rest; the desk opens and focus returns
 	const frames = await canvas.getAttribute('data-frames');
 	await page.waitForTimeout(300);
 	await expect(canvas).toHaveAttribute('data-frames', frames!);
-	// Only the first frame should need the extra static shadow pass.
+	// Walking draws more frames, but only the first needs the static shadow map.
+	expect(Number(frames)).toBeGreaterThan(1);
+	const passes = await page.evaluate(
+		() => (window as unknown as { __room: { shadowPasses: number } }).__room.shadowPasses
+	);
+	expect(passes).toBe(1);
 	const stats = await page.locator('output').first().innerText();
 	const triangles = Number(stats.match(/(\d+) triangles/)?.[1]);
 	expect(triangles).toBeGreaterThan(0);
@@ -211,9 +216,7 @@ test('trying to sleep on the bed turns the character away, and Frost’s poem po
 });
 
 for (const width of [320, 390, 430]) {
-	test(`the mobile bed offers a preview before reading the poem at ${width}px`, async ({
-		browser
-	}) => {
+	test(`the mobile bed opens the poem directly at ${width}px`, async ({ browser }) => {
 		const context = await browser.newContext({
 			viewport: { width, height: 844 },
 			isMobile: true,
@@ -229,68 +232,32 @@ for (const width of [320, 390, 430]) {
 		);
 		await page.touchscreen.tap(bed.x, bed.y);
 		const sheet = page.locator('dialog.poem');
-		const read = sheet.getByRole('button', { name: 'Read poem', exact: true });
 		const menu = page.getByRole('button', { name: 'Room menu', exact: true });
-		await expect(sheet.getByRole('heading', { name: 'Bed', exact: true })).toBeVisible();
-		expect(await sheet.evaluate((element) => element.matches(':modal'))).toBe(false);
-		await expect(sheet.locator('.verse')).toHaveCount(0);
-		await expect(read).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Movement joystick' })).toHaveCount(0);
-		await expect(menu).toBeHidden();
-		// Measure where the card settles, not partway through its slide-in.
-		await sheet.evaluate((dialog) => Promise.all(dialog.getAnimations().map((a) => a.finished)));
-		const box = (await sheet.boundingBox())!;
-		expect(box.x).toBeCloseTo(16, 0);
-		expect(box.width).toBeCloseTo(width - 32, 0);
-		expect(box.y + box.height).toBeCloseTo(824, 0);
-		await read.tap();
 		await expect(
 			sheet.getByRole('heading', { name: 'Stopping by Woods on a Snowy Evening' })
 		).toBeVisible();
 		expect(await sheet.evaluate((element) => element.matches(':modal'))).toBe(true);
 		expect((await sheet.boundingBox())!.height).toBeCloseTo(844 * 0.75, 0);
 		await expect(sheet).toContainText('Whose woods these are I think I know.');
-		const scroll = await sheet.evaluate((element) => {
-			element.scrollTop = 130;
-			return element.scrollTop;
-		});
-		await sheet.getByRole('button', { name: 'See room', exact: true }).tap();
-		await expect(read).toBeFocused();
-		await expect(sheet.locator('.verse')).toHaveCount(0);
-		await read.tap();
-		await expect.poll(() => sheet.evaluate((element) => element.scrollTop)).toBe(scroll);
-		await sheet.getByRole('button', { name: 'See room', exact: true }).tap();
+		await expect(page.getByRole('button', { name: 'Movement joystick' })).toHaveCount(0);
+		await expect(menu).toBeHidden();
+		await sheet.evaluate((element) => (element.scrollTop = element.scrollHeight));
+		await expect(
+			sheet.getByRole('button', { name: 'Close and return to the room' })
+		).toBeInViewport();
 		await page.setViewportSize({ width: 844, height: 390 });
 		await expect(sheet.locator('.verse')).toBeVisible();
 		await page.setViewportSize({ width, height: 844 });
-		await expect(read).toBeVisible();
-		expect(await sheet.evaluate((element) => element.matches(':modal'))).toBe(false);
+		await expect(sheet.locator('.verse')).toBeVisible();
+		expect(await sheet.evaluate((element) => element.matches(':modal'))).toBe(true);
 		await page.keyboard.press('Escape');
 		await expect(sheet).not.toBeVisible();
 		await expect(page.getByRole('button', { name: 'Movement joystick' })).toBeVisible();
 		await expect(menu).toBeVisible();
 		await page.locator('.enter-button').tap();
-		await expect(read).toBeVisible();
-		await expect(sheet.locator('.verse')).toHaveCount(0);
-		if (width === 390) {
-			// Switching objects keeps exactly one preview; returning to the bed still waits for Read.
-			await page.evaluate(() =>
-				(window as unknown as { __room: { visit(id: string): void } }).__room.visit('camera')
-			);
-			await expect(
-				page.getByRole('button', { name: 'Open Photography', exact: true })
-			).toBeVisible();
-			await expect(sheet).not.toBeVisible();
-			const bedAgain = await page.evaluate(() =>
-				(window as unknown as { __room: { project: (p: number[]) => Anchor } }).__room.project([
-					2.8, 0.7, 1.4
-				])
-			);
-			await page.touchscreen.tap(bedAgain.x, bedAgain.y);
-			await expect(read).toBeVisible();
-			await expect(page.locator('dialog[open]')).toHaveCount(1);
-			await expect(page).toHaveURL(/\/world\?diagnostics=1$/);
-		}
+		await expect(sheet.locator('.verse')).toBeVisible();
+		await expect(page.locator('dialog[open]')).toHaveCount(1);
+		await expect(page).toHaveURL(/\/world\?diagnostics=1$/);
 		await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
 		await expect(page.locator('canvas')).toBeFocused();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
@@ -855,7 +822,10 @@ test('mobile joystick stops on release, cancellation, blur and menus; Enter open
 		page.getByRole('button', { name: 'Explore Work & build', exact: true })
 	).toBeEnabled();
 	await page.getByRole('button', { name: 'Explore Work & build', exact: true }).tap();
-	await page.getByRole('button', { name: 'Open Work & build', exact: true }).tap();
+	await expect(
+		page.getByRole('heading', { name: 'Developer Relations Lead at Appwrite' })
+	).toBeVisible();
+	await expect(page.locator('dialog[open]')).toHaveCount(1);
 	await expect(stick).toHaveCount(0);
 	await expect(page.locator('.menu-button')).toBeHidden();
 	await page.getByRole('button', { name: 'Close and return to the room' }).tap();

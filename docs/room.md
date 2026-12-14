@@ -25,7 +25,7 @@ How the 3D room (`/world`, and `/` for most visitors) is built, the rules that k
 | Measure                     | Budget    | Last measured                                               |
 | --------------------------- | --------- | ----------------------------------------------------------- |
 | Draw calls                  | < 150     | 19 in the overview, plus a separate mirror pass when needed |
-| Triangles                   | < 15k     | 14,696 by day and 14,762 at night in the overview           |
+| Triangles                   | < 15k     | 14,720 by day and 14,786 at night in the overview           |
 | Lazy scene JavaScript, gzip | < 200 KB  | 154 KB                                                      |
 | Textures                    | As needed | 2 downloaded and 3 generated locally                        |
 
@@ -53,6 +53,7 @@ To stay inside the budget:
 - Keyboard movement belongs to a focused room. The room takes focus on arrival unless the visitor has already focused something or a `/world#station` link opened a station. Behind the welcome dialog, it ignores movement keys and takes focus once the visitor enters. Tab always leaves the room, so it never traps the keyboard.
 - WASD and the arrow keys move relative to the screen, with diagonals normalized. E or Enter opens the nearest station within a generous radius, and E closes it again (key repeat is ignored). Escape also closes. An open sheet takes focus, so Space, the arrows, Page Up/Down, and the mouse wheel scroll it. Closing the menu, a station, or the poem gives the keyboard back to the room.
 - Tapping or clicking the floor walks there; tapping an object walks to its approach point and opens it. Furniture is solid: keyboard movement slides along the nearest edge, and a click walks around it by the shortest route.
+- Stations and the bed open directly into their readers on every screen. On a phone the reader occupies the bottom 75% of the viewport, with the selected object above it. Close returns to the room. Forward restores the station and its scroll position.
 - On touch and narrow screens, a joystick sits at the bottom left, with Enter above Menu at the bottom right; tap-to-walk still works. Movement stops on release, cancellation, blur, resize, a hidden tab, menus, and reading sheets.
 - Switching music on opens its player on every screen size. Playback starts, pauses, and track changes leave that choice unchanged. The visible Hide button uses a minus icon; Show player reopens it without reloading the iframe or interrupting the music. On phones and touch screens the widget is 166px tall, leaving more of the room visible; the hidden player becomes the gramophone button between the movement controls. Other room readers temporarily cover the music card, which returns in its previous state when they close.
 - The room menu is a native `popover` in the server-rendered HTML. Every station is a link in it, so it works without JavaScript. It also lists the curiosities with their notes, and the room settings.
