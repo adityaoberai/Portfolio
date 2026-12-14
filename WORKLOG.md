@@ -16,14 +16,16 @@
 ## 14 December 2026 – Room lighting, surfaces, character and mobile navigation
 
 - Added wood grain, woven textiles, rounded upholstery, curtains and new furniture details. Shifted the main rug left and towards the window so the floor shows between it and the bed on both desktop and mobile.
-- Swapped the mirror and cabinet. The far right corner now holds the X-T30 II with its XF zoom mounted, the upright Viltrox prime and three framed photographs from Toronto, Jaipur and Bengaluru. Both lenses are listed in the camera reader and on the photography page.
+- Swapped the mirror and cabinet. The far right corner now holds the X-T30 II with its XF zoom mounted and the upright Viltrox prime. Both lenses are listed in the camera reader and on the photography page.
+- Hung six photographs on both walls. The two Toronto prints sit above the camera, Hawa Mahal above the door and the three Bengaluru photographs above the desk and mirror. Selecting a print opens its photo directly. Back returns to the same spot in the room.
+- Separated overlapping surfaces on the hairline, camera plates and cabinet top. The camera now interpolates the pan in screen space and uses the final reader position throughout the zoom.
 - Changed the joystick test to move back to clear floor before checking keyboard movement. A long drag on GitHub Actions had already reached the right wall. The mobile desk test now waits for the desk to return to its original screen position after closing Photography.
 - Added soft shadows, projected daylight, and local lighting for the desk, display shelf and window. The room reuses its static shadow map after the first frame and skips it in Low power.
 - Gave the character a clean-shaven face and a small smile. Updated the loading and social images.
 - Mobile visitors now tap a station or press Enter nearby to open its reader directly. The bed opens the poem the same way. Removed the intermediate cards and their saved state, framed each object above its reader and kept the live clock in Now.
 - Framed the seated character above the Community & speaking reader on mobile. The touch test checks the view after Enter and after resizing between portrait and landscape.
 - Matched the character's stride and arm swing to distance travelled. Slower frames can take two collision steps, each capped at 50 ms. Tests cover walking at 10, 15, 30 and 60 fps and the steady-state triangle budget.
-- Verification passed for the production build, type checks, lint, sitemap and 37 unit tests. Chromium coverage includes direct touch and Enter interactions, scroll restoration at 320, 390 and 430px, screen rotation, keyboard focus, accessibility and analytics.
+- Verification passed for the production build, type checks, lint, sitemap and 38 unit tests. Chromium coverage includes direct touch and Enter interactions, scroll restoration at 320, 390 and 430px, screen rotation, keyboard focus, accessibility and analytics.
 - Counted actual static mesh shadow draws during movement. The browser test passed with one draw and caught 29 draws when caching was disabled in a separate build.
 - Physical phone performance and heat remain unverified. See [the phone checklist](docs/room.md#real-phone-test-not-yet-passed).
 

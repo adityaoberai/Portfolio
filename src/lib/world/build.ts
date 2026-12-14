@@ -659,12 +659,13 @@ function cameraKit(lit: Batch) {
 	lit.add('box', '#566359', [0, 0.008, 0], [0.96, 0.016, 0.55], undefined, 'linen');
 	lit.group([-0.13, 0.016, -0.07], 0.39, () => {
 		// Silver X-T30 II top plate, viewfinder, shutter button and control dials.
-		lit.box(black, [0, 0.135, 0], [0.48, 0.26, 0.16]);
+		// Fit the leather body between the plates, without overlapping their faces.
+		lit.box(black, [0, 0.14, 0], [0.48, 0.216, 0.16]);
 		lit.box(silver, [0, 0.016, 0], [0.48, 0.032, 0.16]);
 		lit.box(silver, [0, 0.273, 0], [0.48, 0.05, 0.16]);
 		lit.box('#b9b9af', [0.018, 0.31, -0.012], [0.16, 0.096, 0.15]);
 		lit.box(black, [0.018, 0.362, -0.025], [0.098, 0.014, 0.085]);
-		lit.box('#333331', [-0.201, 0.137, 0.073], [0.078, 0.223, 0.092]);
+		lit.box('#333331', [-0.197, 0.14, 0.073], [0.078, 0.216, 0.092]);
 		for (const x of [-0.157, 0.163]) lit.cylinder('#797972', [x, 0.315, -0.019], 0.052, 0.04);
 		lit.cylinder('#cc5231', [-0.175, 0.307, 0.058], 0.022, 0.02);
 		// Mount, zoom ring, focus ring and a blue coating inside the front rim.
@@ -697,8 +698,10 @@ function cameraKit(lit: Batch) {
 export function buildPhotography(lit: Batch) {
 	const { x, z, angle, width, height } = CABINET;
 	lit.group([x, 0, z], angle, () => {
-		lit.wood('#956845', [0, height / 2, 0], [width - 0.05, height, 0.6]);
-		lit.wood('#754832', [0, height - 0.03, 0], [width, 0.06, 0.65]);
+		const top = 0.06;
+		const base = height - top;
+		lit.wood('#956845', [0, base / 2, 0], [width - 0.05, base, 0.6]);
+		lit.wood('#754832', [0, base + top / 2, 0], [width, top, 0.65]);
 		for (const y of [0.26, 0.65]) {
 			lit.wood('#69432e', [0, y, 0.302], [width - 0.1, 0.39, 0.025]);
 			lit.wood('#b88356', [0, y, 0.32], [width - 0.14, 0.353, 0.018]);
@@ -706,13 +709,14 @@ export function buildPhotography(lit: Batch) {
 		}
 		lit.group([0, height, 0], 0, () => cameraKit(lit));
 	});
-	// A portrait and two landscapes, matted in walnut frames on the back wall.
-	return WALL_PRINTS.map(({ id, dx, y, w, h }) => {
-		const center = x + dx;
-		lit.wood('#51382b', [center, y, -2.966], [w + 0.082, h + 0.082, 0.05]);
-		lit.box('#fff7e5', [center, y, -2.938], [w + 0.05, h + 0.05, 0.008]);
+	// Build each walnut frame around a flush, cream-mounted print facing into the room.
+	return WALL_PRINTS.map(({ id, center, angle, w, h }) => {
+		lit.group(center, angle, () => {
+			lit.wood('#51382b', [0, 0, -0.034], [w + 0.1, h + 0.1, 0.05]);
+			lit.box('#fff7e5', [0, 0, -0.006], [w + 0.064, h + 0.064, 0.008]);
+		});
 		const print = new Batch();
-		print.picture([center, y, -2.932], w, h, [0, 0, 0], [0, 0, 1, 1]);
+		print.picture(center, w, h, [0, angle, 0], [0, 0, 1, 1]);
 		return { id, geometry: print.build() };
 	});
 }
@@ -821,9 +825,11 @@ export function buildBedroom(lit: Batch) {
 export function buildCharacterBody(b: Batch) {
 	b.box('#dfd1ab', [0, 0.54, 0], [0.48, 0.4, 0.27]);
 	b.box('#a18865', [0, 0.68, 0.138], [0.08, 0.08, 0.01], [0, 0, Math.PI / 4]);
-	b.box('#b6815f', [0, 0.93, 0], [0.41, 0.4, 0.35]);
-	b.box('#393a31', [0, 1.15, -0.025], [0.46, 0.13, 0.4]);
-	b.box('#393a31', [0, 1.04, -0.18], [0.43, 0.21, 0.09]);
+	// Tuck the forehead and back hair inside the crown. Coplanar faces here
+	// flicker as the camera moves, especially across the front hairline.
+	b.box('#b6815f', [0, 0.91, 0], [0.41, 0.36, 0.35]);
+	b.box('#393a31', [0, 1.15, -0.015], [0.46, 0.13, 0.42]);
+	b.box('#393a31', [0, 1.02, -0.175], [0.43, 0.17, 0.08]);
 	// A small smile, with the chin left clear.
 	b.box('#7e4737', [0, 0.835, 0.177], [0.09, 0.014, 0.008]);
 	for (const side of [-1, 1])

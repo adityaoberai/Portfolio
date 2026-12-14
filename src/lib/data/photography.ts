@@ -11,14 +11,8 @@ export interface Photograph {
 // The camera Aditya shoots with (from the V3 brief). Per-photo EXIF is not published here.
 export const cameraBody = 'Fujifilm X-T30 II';
 export const cameraLenses = 'Fujifilm XF 18–55 mm f/2.8–4 zoom and a Viltrox 35 mm f/1.7 prime';
-// The first three images match the frames above the cabinet. Keep 400px
-// copies of the six station picks available even when the CDN is unreachable.
-export const cameraPhotos = [
-	...WALL_PRINTS.map(({ id }) => id),
-	'37269415',
-	'37785519',
-	'38185278'
-];
+// Each framed photo also has a 400px local fallback for the gallery.
+export const cameraPhotos = WALL_PRINTS.map(({ id }) => id);
 export const printSrc = (id: string) => `/room/prints/${id}.jpg`;
 export const pexelsProfile = 'https://www.pexels.com/@oberai';
 

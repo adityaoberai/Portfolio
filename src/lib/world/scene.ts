@@ -85,6 +85,7 @@ import {
 	SHELF,
 	START,
 	STATIONS,
+	WALL_PRINTS,
 	type CuriosityId,
 	type CuriosityLayout,
 	type Footprint,
@@ -121,6 +122,7 @@ export interface RoomState {
 
 export type HoverTarget =
 	| { kind: 'station'; id: StationId }
+	| { kind: 'print'; id: string }
 	| { kind: 'curiosity'; id: CuriosityId };
 
 interface Options {
@@ -128,6 +130,7 @@ interface Options {
 	stations: StationId[];
 	onInspect: (id: StationId) => void;
 	onSelect?: (id: StationId) => void;
+	onPrint: (id: string) => void;
 	onCuriosity: (id: CuriosityId) => void;
 	onHover: (target: HoverTarget | null, clientX: number, clientY: number) => void;
 	onState: (state: RoomState) => void;
@@ -142,7 +145,7 @@ const MAX_RENDER_PIXELS = 6_000_000;
 // 33⅓ rpm, in radians a second; and how fast the tonearm swings.
 const SPIN = ((100 / 3) * Math.PI * 2) / 60;
 const SWING = 2.4;
-const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+const ease = (t: number) => t * t * (3 - 2 * t);
 
 export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const renderer = new WebGLRenderer({
@@ -576,6 +579,9 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const stationHits = [...active]
 		.sort((a, b) => b.priority - a.priority)
 		.map((station) => ({ station, mesh: hitbox(station.hit.center, station.hit.size) }));
+	const printHits = options.stations.includes('camera')
+		? WALL_PRINTS.map(({ id, center, size }) => ({ id, mesh: hitbox(center, size) }))
+		: [];
 	const curiosityHits = CURIOSITIES.map((item) => ({
 		item,
 		mesh: hitbox(item.hit.center, item.hit.size)
@@ -879,8 +885,10 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		if (tween) {
 			const t = Math.min(1, (performance.now() - tween.start) / TWEEN_MS);
 			const k = ease(t);
-			view.target.lerpVectors(tween.from.target, tween.to.target, k);
 			view.zoom = tween.from.zoom + (tween.to.zoom - tween.from.zoom) * k;
+			// Orthographic screen coordinates scale with zoom. Weight the pan by the
+			// same scale so the kit doesn't move outwards before sliding into place.
+			view.target.lerpVectors(tween.from.target, tween.to.target, (k * tween.to.zoom) / view.zoom);
 			view.door = tween.from.door + (tween.to.door - tween.from.door) * k;
 			applyView();
 			if (t >= 1) tween = null;
@@ -971,6 +979,10 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			),
 			camera
 		);
+		// The visible frame takes precedence over the broader station bounds behind it.
+		for (const { id, mesh } of printHits) {
+			if (raycaster.intersectObject(mesh).length) return { kind: 'print', id } as const;
+		}
 		// The nearest little thing wins (the cowl stands behind the DeLorean).
 		let curiosity: { id: CuriosityId; distance: number } | null = null;
 		for (const { item, mesh } of curiosityHits) {
@@ -1010,6 +1022,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			return;
 		canvas.focus({ preventScroll: true });
 		const picked = pick(event);
+		if (picked?.kind === 'print') return options.onPrint(picked.id);
 		if (picked?.kind === 'station') return visit(picked.id);
 		if (picked?.kind === 'curiosity') {
 			const item = CURIOSITIES.find((entry) => entry.id === picked.id);

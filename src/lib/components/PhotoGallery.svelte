@@ -16,8 +16,15 @@
 		photos,
 		scope = 'photography',
 		panel = false,
-		compact = false
-	}: { photos: Photo[]; scope?: string; panel?: boolean; compact?: boolean } = $props();
+		compact = false,
+		viewerOnly = false
+	}: {
+		photos: Photo[];
+		scope?: string;
+		panel?: boolean;
+		compact?: boolean;
+		viewerOnly?: boolean;
+	} = $props();
 	function localPrint(photo: Photo) {
 		const id = photo.id.replace(/^photo-/, '');
 		return cameraPhotos.includes(id) ? printSrc(id) : undefined;
@@ -81,38 +88,40 @@
 	}
 </script>
 
-<ul class="photo-grid" class:panel class:compact aria-label="Photographs">
-	{#each photos as photo, i (photo.id)}
-		{@const thumbnail = panel ? localPrint(photo) : undefined}
-		<li>
-			<a
-				href={photo.externalUrl ?? photo.link ?? '/photography'}
-				{...externalLinkAttrs(photo.externalUrl ?? photo.link)}
-				onclick={(event) => choose(i, event)}
-				aria-label="View photo: {photo.title}"
-			>
-				<img
-					src={thumbnail ?? withWidth(photo.image, panel ? 400 : 600)}
-					srcset={thumbnail
-						? undefined
-						: `${withWidth(photo.image, 400)} 400w, ${withWidth(
-								photo.image,
-								800
-							)} 800w, ${withWidth(photo.image, 1200)} 1200w`}
-					onerror={(event) => fallback(event.currentTarget, photo)}
-					sizes={panel
-						? '(max-width: 820px) 90vw, 240px'
-						: '(max-width: 650px) 50vw, (max-width: 1100px) 33vw, 400px'}
-					alt={photo.title}
-					width="600"
-					height="750"
-					loading={panel || i > 2 ? 'lazy' : 'eager'}
-					decoding="async"
-				/>
-			</a>
-			{#if !panel}<p class="caption">{photo.title}</p>{/if}
-		</li>{/each}
-</ul>
+{#if !viewerOnly}
+	<ul class="photo-grid" class:panel class:compact aria-label="Photographs">
+		{#each photos as photo, i (photo.id)}
+			{@const thumbnail = panel ? localPrint(photo) : undefined}
+			<li>
+				<a
+					href={photo.externalUrl ?? photo.link ?? '/photography'}
+					{...externalLinkAttrs(photo.externalUrl ?? photo.link)}
+					onclick={(event) => choose(i, event)}
+					aria-label="View photo: {photo.title}"
+				>
+					<img
+						src={thumbnail ?? withWidth(photo.image, panel ? 400 : 600)}
+						srcset={thumbnail
+							? undefined
+							: `${withWidth(photo.image, 400)} 400w, ${withWidth(
+									photo.image,
+									800
+								)} 800w, ${withWidth(photo.image, 1200)} 1200w`}
+						onerror={(event) => fallback(event.currentTarget, photo)}
+						sizes={panel
+							? '(max-width: 820px) 90vw, 240px'
+							: '(max-width: 650px) 50vw, (max-width: 1100px) 33vw, 400px'}
+						alt={photo.title}
+						width="600"
+						height="750"
+						loading={panel || i > 2 ? 'lazy' : 'eager'}
+						decoding="async"
+					/>
+				</a>
+				{#if !panel}<p class="caption">{photo.title}</p>{/if}
+			</li>{/each}
+	</ul>
+{/if}
 <dialog
 	class="photo-viewer"
 	bind:this={viewer}

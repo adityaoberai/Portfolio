@@ -14,6 +14,7 @@ import {
 	stepToward
 } from '../src/lib/world/movement.ts';
 import {
+	CABINET,
 	CAMERA_OFFSET,
 	PORTRAIT_CAMERA_OFFSET,
 	CHARACTER_RADIUS,
@@ -302,4 +303,29 @@ test('the window follows the time in Bengaluru', async () => {
 	assert.equal(skyAt(19).phase, 'dusk');
 	assert.equal(skyAt(2).phase, 'night');
 	assert.equal(skyAt(9).lights, null);
+});
+
+test('the hairline, camera plates and cabinet top each have a single visible surface', async () => {
+	const { Mesh, Raycaster, Vector3 } = await import('three');
+	const { Batch, buildCharacterBody, buildPhotography } = await import('../src/lib/world/build.ts');
+	// Two outward faces at the same depth cause flicker as the view moves.
+	const check = (mesh, name, origin, direction) => {
+		const ray = new Raycaster(new Vector3(...origin), new Vector3(...direction));
+		const [front, next] = ray.intersectObject(mesh);
+		assert.ok(front, name);
+		assert.ok(!next || next.distance - front.distance > 0.0001, name);
+	};
+	const body = new Batch();
+	buildCharacterBody(body);
+	const head = new Mesh(body.build());
+	check(head, 'forehead', [0.04, 1.11, 1], [0, 0, -1]);
+	check(head, 'back of head', [0.04, 1.11, -1], [0, 0, 1]);
+	const furniture = new Batch();
+	buildPhotography(furniture);
+	const cabinet = new Mesh(furniture.build());
+	const { x, z, height } = CABINET;
+	check(cabinet, 'cabinet edge outside the mat', [x + 0.49, 2, z + 0.22], [0, -1, 0]);
+	for (const y of [0.035, 0.273]) {
+		check(cabinet, 'camera plate', [x + 0.08, height + y, z + 1], [0, 0, -1]);
+	}
 });

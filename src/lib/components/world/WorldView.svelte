@@ -6,10 +6,11 @@
 	import V3Header from '#lib/components/V3Header.svelte';
 	import MusicDock from './MusicDock.svelte';
 	import RoomMenu from './RoomMenu.svelte';
+	import PhotoGallery from '#lib/components/PhotoGallery.svelte';
 	import StationPanel from './StationPanel.svelte';
 	import RoomJoystick from './RoomJoystick.svelte';
 	import WelcomeDialog from './WelcomeDialog.svelte';
-	import { curiosities, page as copy, stationById, stations } from '#lib/data/room.ts';
+	import { curiosities, panels, page as copy, stationById, stations } from '#lib/data/room.ts';
 	import type { Curiosity } from '#lib/data/world.ts';
 	import type { CuriosityId, StationId } from '#lib/world/layout.ts';
 	import { readJourney, rememberJourney, stationId, type RoomJourney } from '#lib/world/journey.ts';
@@ -19,6 +20,11 @@
 	let { welcome = false }: { welcome?: boolean } = $props();
 	let welcoming = $derived(welcome);
 
+	const prints =
+		panels.camera?.blocks.flatMap((block) =>
+			block.type === 'items' && block.style === 'photos' ? block.artifacts : []
+		) ?? [];
+	const viewingPrint = $derived(route.state.photo?.scope === 'room-prints');
 	let canvas: HTMLCanvasElement;
 	let frameEl = $state<HTMLElement>(null!);
 	let topEl: HTMLDivElement;
@@ -80,7 +86,7 @@
 		else musicButton?.focus(quietFocus);
 	}
 	$effect(() => {
-		if (status === 'ready' && touchControls && !open && !poemOf) room?.setPaused(playerRowOpen);
+		if (status === 'ready' && !open && !poemOf) room?.setPaused(playerRowOpen || viewingPrint);
 	});
 	function moveWithJoystick(direction: { x: number; y: number }) {
 		room?.setMovement(direction);
@@ -349,6 +355,19 @@
 		)
 			focusRoom();
 	}
+	function showPrint(id: string) {
+		room?.cancelVisit();
+		hover = null;
+		// A tap while walking to another station replaces that pending visit.
+		const replace = Boolean(pending);
+		pending = null;
+		setPanelEntry('', replace, {
+			...panelEntry().state,
+			roomPanel: null,
+			roomPanelEntry: false,
+			photo: { scope: 'room-prints', id: 'photo-' + id }
+		});
+	}
 	function showCuriosity(id: CuriosityId) {
 		const item = curiosities[id];
 		if (item.poem) return void showPoem(id);
@@ -441,7 +460,10 @@
 			label:
 				target.kind === 'station'
 					? `${stationById[target.id]?.area} · ${stationById[target.id]?.short}`
-					: curiosities[target.id].label,
+					: target.kind === 'print'
+						? (prints.find((photo) => photo.id === 'photo-' + target.id)?.title ??
+							'View photograph')
+						: curiosities[target.id].label,
 			x,
 			y
 		};
@@ -474,9 +496,17 @@
 		);
 		const sheet =
 			dialog.open && inspecting ? dialog : poemDialog.open && inspecting ? poemDialog : null;
-		const box = sheet?.getBoundingClientRect();
+		// The sheet slides in using a CSS transform. Aim at its final layout bounds
+		// from the start so the zoom doesn't restart when that animation ends.
 		room.setPanel(
-			box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null
+			sheet
+				? {
+						left: sheet.offsetLeft,
+						top: sheet.offsetTop,
+						width: sheet.offsetWidth,
+						height: sheet.offsetHeight
+					}
+				: null
 		);
 	}
 	$effect(() => {
@@ -532,6 +562,7 @@
 					lowQuality,
 					onSelect: selectStation,
 					onInspect: (id) => void showStation(id),
+					onPrint: showPrint,
 					onCuriosity: showCuriosity,
 					onHover,
 					onState: (state) => {
@@ -741,6 +772,10 @@
 	<p class="sr-only" aria-live="polite">{musicNews}</p>
 </section>
 
+{#if !open && prints.length}
+	<PhotoGallery photos={prints} scope="room-prints" viewerOnly />
+{/if}
+
 <dialog
 	bind:this={dialog}
 	class="sheet"
@@ -752,7 +787,6 @@
 		dismissStation();
 	}}
 	onkeydown={sheetKeys}
-	onanimationend={measureLayout}
 	aria-labelledby="station-title"
 	aria-modal="true"
 	tabindex="-1"
@@ -773,7 +807,6 @@
 	class="sheet poem"
 	onclose={poemClosed}
 	onkeydown={sheetKeys}
-	onanimationend={measureLayout}
 	aria-labelledby="poem-title"
 	aria-modal="true"
 	tabindex="-1"

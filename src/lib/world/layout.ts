@@ -97,11 +97,29 @@ export function onShelf(x: number, z: number): Point {
 
 // The mirror sits between the shelf and the photography cabinet in the far right corner.
 export const CABINET = { x: 2.9, z: -2.7, angle: 0, width: 1.08, height: 0.92 };
-// Pexels ids for the first three photographs in the station, in wall order.
+// The centre is on the face of the print. Use the same pose for drawing and picking.
+function wallPrint(
+	id: string,
+	wall: 'left' | 'back',
+	along: number,
+	y: number,
+	w: number,
+	h: number
+) {
+	const left = wall === 'left';
+	const center: Vec3 = left ? [ROOM.minX + 0.068, y, along] : [along, y, ROOM.minZ + 0.068];
+	const size: Vec3 = left ? [0.02, h + 0.1, w + 0.1] : [w + 0.1, h + 0.1, 0.02];
+	return { id, center, size, angle: left ? Math.PI / 2 : 0, w, h };
+}
+
+// Pexels IDs in gallery order. Keep the original aspect ratio of each photograph.
 export const WALL_PRINTS = [
-	{ id: '38499057', dx: -0.29, y: 2.06, w: 0.46, h: 0.69 },
-	{ id: '30171014', dx: 0.3, y: 2.265, w: 0.45, h: 0.3 },
-	{ id: '38443330', dx: 0.3, y: 1.845, w: 0.45, h: 0.3 }
+	wallPrint('38499057', 'back', CABINET.x - 0.3, 2.06, 0.416, 0.624), // Toronto skyline
+	wallPrint('30171014', 'left', 2.5, 2.65, 0.69, 0.46), // Hawa Mahal above the door
+	wallPrint('38443330', 'back', -2.84, 2.38, 0.75, 0.5), // Bengaluru market
+	wallPrint('37269415', 'back', -2.84, 1.68, 0.75, 0.5), // Maruti above the desk
+	wallPrint('37785519', 'back', 1.83, 2.39, 0.66, 0.495), // Festival above the mirror
+	wallPrint('38185278', 'back', CABINET.x + 0.29, 2.06, 0.468, 0.624) // Toronto architecture
 ];
 
 // One board on the left wall above the sofa: a wide corkboard with the lanyards

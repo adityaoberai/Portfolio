@@ -4,6 +4,7 @@ import {
 	CAMERA_OFFSET,
 	PORTRAIT_CAMERA_OFFSET,
 	STATIONS,
+	WALL_PRINTS,
 	CURIOSITIES,
 	type Vec3
 } from '../../src/lib/world/layout';
@@ -208,21 +209,48 @@ test('clicking objects in the room opens them; curiosities leave a note', async 
 	await expect(page.getByRole('dialog')).not.toBeVisible();
 });
 
-test('the corner prints open the camera kit and the mirror beside them opens About', async ({
-	page
+test('each wall frame opens its own photograph and returns to the room in one step', async ({
+	browser
 }) => {
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+		reducedMotion: 'reduce'
+	});
+	const page = await context.newPage();
+	await page.route('https://images.pexels.com/**', (route) => route.abort());
+	await openRoom(page);
+	const viewer = page.locator('dialog.photo-viewer');
+	for (const { id, center } of WALL_PRINTS) {
+		const point = await page.evaluate(
+			(p) => (window as unknown as { __room: { project(p: number[]): Anchor } }).__room.project(p),
+			center
+		);
+		await page.touchscreen.tap(point.x, point.y);
+		await expect(viewer.locator('img')).toHaveAttribute('src', `/room/prints/${id}.jpg`);
+		await expect(viewer.locator('img')).toHaveJSProperty('naturalWidth', 400);
+		await expect(page.locator('dialog.sheet[open]')).toHaveCount(0);
+		await viewer.getByRole('button', { name: 'Close photo' }).tap();
+		await expect(viewer).not.toBeVisible();
+		await expect(page.locator('canvas')).toBeFocused();
+	}
+	await page.goForward();
+	await expect(viewer).toBeVisible();
+	await viewer.getByRole('button', { name: /Next photo/ }).tap();
+	await expect(viewer.getByRole('heading')).toHaveText(/Toronto skyline/);
+	await page.goBack();
+	await expect(viewer).not.toBeVisible();
+	await context.close();
+});
+
+test('the cabinet opens the camera kit and the mirror beside it opens About', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.route('https://images.pexels.com/**', (route) => route.abort());
 	await openRoom(page);
-	const print = await page.evaluate(() =>
-		(
-			window as unknown as {
-				__room: { project(point: number[]): Anchor };
-			}
-		).__room.project([2.61, 2.06, -2.932])
-	);
-	await page.mouse.click(print.x, print.y);
+	const camera = await anchor(page, 'camera');
+	await page.mouse.click(camera.x, camera.y);
 	const kit = page.getByRole('dialog', { name: 'Fujifilm X-T30 II' });
 	await expect(kit).toContainText('XF 18–55 mm f/2.8–4');
 	await expect(kit).toContainText('Viltrox 35 mm f/1.7');
