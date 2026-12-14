@@ -17,7 +17,7 @@
 
 - Added wood grain, woven textiles, rounded upholstery, curtains and new furniture details. Shifted the main rug left and towards the window so the floor shows between it and the bed on both desktop and mobile.
 - Swapped the mirror and cabinet. The far right corner now holds the X-T30 II with its XF zoom mounted, the upright Viltrox prime and three framed photographs from Toronto, Jaipur and Bengaluru. Both lenses are listed in the camera reader and on the photography page.
-- Changed the joystick test to move back to clear floor before checking keyboard movement. A long drag on GitHub Actions had already reached the right wall.
+- Changed the joystick test to move back to clear floor before checking keyboard movement. A long drag on GitHub Actions had already reached the right wall. The mobile desk test now waits for the desk to return to its original screen position after closing Photography.
 - Added soft shadows, projected daylight, and local lighting for the desk, display shelf and window. The room reuses its static shadow map after the first frame and skips it in Low power.
 - Gave the character a clean-shaven face and a small smile. Updated the loading and social images.
 - Mobile visitors now tap a station or press Enter nearby to open its reader directly. The bed opens the poem the same way. Removed the intermediate cards and their saved state, framed each object above its reader and kept the live clock in Now.

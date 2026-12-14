@@ -56,6 +56,15 @@ for (const width of [320, 390, 430]) {
 		const enterBox = (await page.locator('.enter-button').boundingBox())!;
 		expect(enterBox.x).toBeCloseTo(buttonBox.x, 0);
 		expect(enterBox.y + enterBox.height).toBeLessThan(buttonBox.y);
+		const projectDesk = () =>
+			page.evaluate(() =>
+				(
+					window as unknown as {
+						__room: { project(point: number[]): { x: number; y: number } };
+					}
+				).__room.project([-3.0, 1.35, -2.2])
+			);
+		const desk = await projectDesk();
 		await menuButton.tap();
 		const menu = page.locator('#room-menu');
 		await expect(menu).toBeVisible();
@@ -93,26 +102,14 @@ for (const width of [320, 390, 430]) {
 		await expect(sheet).not.toBeVisible();
 		await expect(page.locator('canvas')).toBeFocused();
 		await expect(page).toHaveURL(/\/world\?diagnostics=1$/);
-		// Wait until the camera finishes returning to the room before tapping the desk.
-		let previousFrames = '';
+		// A slow frame can take longer than the polling interval. Wait for the
+		// desk to return to its original screen position before tapping it.
 		await expect
-			.poll(
-				async () => {
-					const frames = (await page.locator('canvas').getAttribute('data-frames')) ?? '';
-					const settled = frames === previousFrames;
-					previousFrames = frames;
-					return settled;
-				},
-				{ intervals: [150] }
-			)
-			.toBe(true);
-		const desk = await page.evaluate(() =>
-			(
-				window as unknown as {
-					__room: { project(point: number[]): { x: number; y: number } };
-				}
-			).__room.project([-3.0, 1.35, -2.2])
-		);
+			.poll(async () => {
+				const point = await projectDesk();
+				return Math.hypot(point.x - desk.x, point.y - desk.y);
+			})
+			.toBeLessThan(0.5);
 		await page.touchscreen.tap(desk.x, desk.y);
 		await expect(
 			sheet.getByRole('heading', { name: 'Developer Relations Lead at Appwrite' })
