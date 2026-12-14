@@ -17,7 +17,7 @@ export interface Box {
 export const ROOM = { minX: -3.5, maxX: 3.5, minZ: -3, maxZ: 3.2, wallHeight: 3.1 };
 
 // The raised surface underfoot is shared by the rug, its shadow and the walk.
-export const RUG = { x: 0.5, z: 0.7, width: 3.3, depth: 2.5, top: 0.046 };
+export const RUG = { x: -0.26, z: 0.5, width: 3.3, depth: 2.5, top: 0.046 };
 
 // The character may walk anywhere inside these bounds, minus furniture footprints.
 export const WALKABLE = { minX: -3.05, maxX: 3.15, minZ: -2.35, maxZ: 2.85 };

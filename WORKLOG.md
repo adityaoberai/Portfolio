@@ -15,7 +15,7 @@
 
 ## 14 December 2026 – Room lighting, surfaces and walking
 
-- Added wood grain, woven textiles, rounded upholstery, curtains and new furniture details. The layout, station targets and camera framing are unchanged.
+- Added wood grain, woven textiles, rounded upholstery, curtains and new furniture details. Shifted the main rug left and towards the window so the floor shows between it and the bed on both desktop and mobile. Furniture, station targets and camera framing are unchanged.
 - Added soft shadows, projected daylight, and local lighting for the desk, display shelf and window. The room reuses its static shadow map after the first frame and skips it in Low power.
 - Matched the character's stride and arm swing to distance travelled. Slower frames can take two collision steps, each capped at 50 ms. Tests cover walking at 10, 15, 30 and 60 fps and the steady-state triangle budget.
 - Verification passed for the production build, type checks, lint, sitemap, all 36 unit tests and all 25 room browser tests in Chromium.
