@@ -527,6 +527,20 @@ test('the gramophone plays the playlist, with SoundCloud’s player over the hin
 	await expect(page.getByRole('heading', { name: 'Pinned to the corkboard' })).toBeVisible();
 });
 
+async function fitsBetweenControls(page: Page) {
+	const dock = page.getByRole('region', { name: 'Gramophone' });
+	const playerBox = (await dock.boundingBox())!;
+	const stickBox = (await page.getByRole('button', { name: 'Movement joystick' }).boundingBox())!;
+	const enterBox = (await page.locator('.enter-button').boundingBox())!;
+	const menuBox = (await page
+		.getByRole('button', { name: 'Room menu', exact: true })
+		.boundingBox())!;
+	expect(playerBox.x).toBeGreaterThanOrEqual(stickBox.x + stickBox.width + 8);
+	expect(playerBox.x + playerBox.width).toBeLessThanOrEqual(enterBox.x - 8);
+	expect(playerBox.y).toBeCloseTo(enterBox.y, 0);
+	expect(playerBox.y + playerBox.height).toBeCloseTo(menuBox.y + menuBox.height, 0);
+}
+
 test('mobile music stays open until hidden, preserves playback, and reopens when switched on', async ({
 	browser
 }) => {
@@ -561,23 +575,11 @@ test('mobile music stays open until hidden, preserves playback, and reopens when
 	await expect(page.locator('.enter-button')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Room menu', exact: true })).toBeHidden();
 	await expect(hint).toBeHidden();
-	const fitsBetweenControls = async () => {
-		const playerBox = (await dock.boundingBox())!;
-		const stickBox = (await page.getByRole('button', { name: 'Movement joystick' }).boundingBox())!;
-		const enterBox = (await page.locator('.enter-button').boundingBox())!;
-		const menuBox = (await page
-			.getByRole('button', { name: 'Room menu', exact: true })
-			.boundingBox())!;
-		expect(playerBox.x).toBeGreaterThanOrEqual(stickBox.x + stickBox.width + 8);
-		expect(playerBox.x + playerBox.width).toBeLessThanOrEqual(enterBox.x - 8);
-		expect(playerBox.y).toBeCloseTo(enterBox.y, 0);
-		expect(playerBox.y + playerBox.height).toBeCloseTo(menuBox.y + menuBox.height, 0);
-	};
 	await playerFrame.evaluate((element) =>
 		element.setAttribute('data-playback-session', 'retained')
 	);
 	await dock.getByRole('button', { name: 'Hide player', exact: true }).tap();
-	await fitsBetweenControls();
+	await fitsBetweenControls(page);
 	await expect(musicButton).toHaveText('Show player');
 	await expect(musicButton).toBeFocused();
 	await expect(playerFrame).toBeHidden();
@@ -596,7 +598,7 @@ test('mobile music stays open until hidden, preserves playback, and reopens when
 	await page.keyboard.up('ArrowRight');
 	await expect(canvas).toHaveAttribute('data-x', position!);
 	await page.keyboard.press('Escape');
-	await fitsBetweenControls();
+	await fitsBetweenControls(page);
 	await expect(musicButton).toBeFocused();
 	await expect(playerFrame).toHaveAttribute('data-playback-session', 'retained');
 	await page.setViewportSize({ width: 844, height: 390 });
@@ -621,12 +623,29 @@ test('mobile music stays open until hidden, preserves playback, and reopens when
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await page.getByRole('button', { name: 'Close and return to the room' }).tap();
 	await expect(musicButton).toBeInViewport();
-	await fitsBetweenControls();
+	await fitsBetweenControls(page);
 	await expect(hint).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 	await musicButton.tap();
 	await dock.getByRole('button', { name: 'Stop', exact: true }).tap();
 	await expect(dock).not.toBeVisible();
+	await context.close();
+});
+
+test('starting mobile music cancels a pending camera visit and leaves the controls usable', async ({
+	browser
+}) => {
+	const context = await browser.newContext({
+		viewport: { width: 320, height: 844 },
+		isMobile: true,
+		hasTouch: true
+	});
+	const page = await context.newPage();
+	await stubSoundCloud(page);
+	await openRoom(page);
+	const dock = page.getByRole('region', { name: 'Gramophone' });
+	const playerFrame = dock.locator('iframe');
+	const hint = page.locator('.room-hint');
 	await openMenu(page);
 	await page.getByText('Little things in the room', { exact: true }).click();
 	// Starting music cancels a pending station visit, so the player remains usable.
@@ -641,7 +660,7 @@ test('mobile music stays open until hidden, preserves playback, and reopens when
 	await expect(page).toHaveURL(/\/world\?diagnostics=1$/);
 	await expect(hint).not.toContainText('Heading to');
 	await dock.getByRole('button', { name: 'Hide player', exact: true }).tap();
-	await fitsBetweenControls();
+	await fitsBetweenControls(page);
 	await context.close();
 });
 
