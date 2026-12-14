@@ -728,17 +728,23 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			};
 		const area = focusViewport(canvas.clientWidth, canvas.clientHeight, insets.top, panelBounds);
 		if (!area.usable) return { target: view.target.clone(), zoom: view.zoom, door: at.door };
-		// Fit both the glass on the cabinet and the prints above it into the uncovered area.
-		const zoom =
-			focused?.id === 'camera'
-				? Math.min(
-						3.3,
-						(area.height * (camera.top - camera.bottom)) / canvas.clientHeight / 1.95,
-						(area.width * (camera.right - camera.left)) / canvas.clientWidth / 2.25
-					)
-				: canvas.clientWidth <= 820
-					? 2.1
-					: FOCUS_ZOOM;
+		const mobile = canvas.clientWidth <= 820;
+		let focus = at.focus;
+		let zoom = mobile ? 2.1 : FOCUS_ZOOM;
+		// Fit a subject of the given width and height in the space outside the reader.
+		const fit = (width: number, height: number, limit: number) =>
+			Math.min(
+				limit,
+				(area.height * (camera.top - camera.bottom)) / canvas.clientHeight / height,
+				(area.width * (camera.right - camera.left)) / canvas.clientWidth / width
+			);
+		if (focused?.id === 'camera') zoom = fit(2.25, 1.95, 3.3);
+		if (mobile && seated?.id === 'corkboard' && seated.seat) {
+			// The board is above the sofa. Frame the sitter and cushion together on phones.
+			const { x, lift, z } = seated.seat;
+			focus = [x, lift + 0.79, z];
+			zoom = fit(2.65, 2.18, 3.6);
+		}
 		const width = (camera.right - camera.left) / zoom;
 		const height = (camera.top - camera.bottom) / zoom;
 		camera.updateMatrixWorld();
@@ -746,7 +752,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		const upAxis = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
 		const localX = (camera.left + camera.right) / 2 + (area.x / canvas.clientWidth - 0.5) * width;
 		const localY = (camera.top + camera.bottom) / 2 + (0.5 - area.y / canvas.clientHeight) * height;
-		const target = new Vector3(...at.focus)
+		const target = new Vector3(...focus)
 			.addScaledVector(rightAxis, -localX)
 			.addScaledVector(upAxis, -localY);
 		return { target, zoom, door: at.door };

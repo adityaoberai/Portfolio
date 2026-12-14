@@ -744,6 +744,7 @@
 <dialog
 	bind:this={dialog}
 	class="sheet"
+	class:sofa={open === 'corkboard'}
 	data-contact-section={open === 'door' ? 'room' : undefined}
 	data-analytics-section={open ? `room_${open}` : undefined}
 	oncancel={(event) => {
@@ -1224,6 +1225,10 @@
 			border-top: 1px solid #b7bda5;
 			border-radius: 18px 18px 0 0;
 			box-shadow: 0 -16px 48px #25352926;
+		}
+		.sheet.sofa {
+			/* Leave the seated character in view, including on short landscape screens. */
+			height: clamp(50dvh, 100dvh - 164px, 66dvh);
 		}
 		.sheet-top {
 			min-height: 64px;

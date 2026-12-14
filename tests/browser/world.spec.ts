@@ -138,6 +138,56 @@ test('walking up to a station and pressing E inspects it', async ({ page }) => {
 	await expect(canvas).toBeFocused();
 });
 
+test('mobile Enter keeps the seated character visible above the sofa reader', async ({
+	browser
+}) => {
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		isMobile: true,
+		hasTouch: true,
+		reducedMotion: 'reduce'
+	});
+	const page = await context.newPage();
+	await openRoom(page);
+	const board = STATIONS.find((s) => s.id === 'corkboard')!;
+	const target = await floor(page, board.approach.x, board.approach.z);
+	await page.touchscreen.tap(target.x, target.y);
+	const enter = page.getByRole('button', { name: 'Explore Community & speaking', exact: true });
+	await expect(enter).toBeEnabled();
+	await enter.tap();
+	const sheet = page.locator('dialog.sheet[open]');
+	await expect(sheet.getByRole('heading', { name: 'Pinned to the corkboard' })).toBeVisible();
+	const { x, lift, z } = board.seat!;
+	await expect(page.locator('canvas')).toHaveAttribute('data-x', x.toFixed(3));
+	for (const [width, height] of [
+		[390, 844],
+		[740, 360],
+		[320, 568],
+		[768, 1024]
+	]) {
+		await page.setViewportSize({ width, height });
+		await settle(page);
+		const top = (await sheet.boundingBox())!.y;
+		// Project the upper corner of the hair and the lower edge of the nearest shoe.
+		const [head, foot] = await page.evaluate(
+			(points) => {
+				const room = (window as unknown as { __room: { project: (p: number[]) => Anchor } }).__room;
+				return points.map((p) => room.project(p));
+			},
+			[
+				[x - 0.23, lift + 1.22, z - 0.23],
+				[x + 0.37, lift + 0.2, z + 0.21]
+			]
+		);
+		expect(head.y).toBeGreaterThan(8);
+		expect(foot.y).toBeLessThan(top - 8);
+		expect(foot.y - head.y).toBeGreaterThan(top / 3);
+	}
+	await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
+	await expect(enter).toBeEnabled();
+	await context.close();
+});
+
 test('clicking objects in the room opens them; curiosities leave a note', async ({ page }) => {
 	await openRoom(page);
 	await settle(page);

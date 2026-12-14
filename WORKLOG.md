@@ -21,6 +21,7 @@
 - Added soft shadows, projected daylight, and local lighting for the desk, display shelf and window. The room reuses its static shadow map after the first frame and skips it in Low power.
 - Gave the character a clean-shaven face and a small smile. Updated the loading and social images.
 - Mobile visitors now tap a station or press Enter nearby to open its reader directly. The bed opens the poem the same way. Removed the intermediate cards and their saved state, framed each object above its reader and kept the live clock in Now.
+- Framed the seated character above the Community & speaking reader on mobile. The touch test checks the view after Enter and after resizing between portrait and landscape.
 - Matched the character's stride and arm swing to distance travelled. Slower frames can take two collision steps, each capped at 50 ms. Tests cover walking at 10, 15, 30 and 60 fps and the steady-state triangle budget.
 - Verification passed for the production build, type checks, lint, sitemap and 37 unit tests. Chromium coverage includes direct touch and Enter interactions, scroll restoration at 320, 390 and 430px, screen rotation, keyboard focus, accessibility and analytics.
 - Counted actual static mesh shadow draws during movement. The browser test passed with one draw and caught 29 draws when caching was disabled in a separate build.
