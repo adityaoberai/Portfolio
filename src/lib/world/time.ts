@@ -13,10 +13,10 @@ export interface Sky {
 
 const SKIES: Record<SkyPhase, Omit<Sky, 'phase'>> = {
 	dawn: { sky: '#f2c9a8', lights: '#f6d98a', hemisphere: 2.3, sun: 1.9 },
-	day: { sky: '#b9d4c3', lights: null, hemisphere: 2.5, sun: 2.2 },
+	day: { sky: '#80bce5', lights: null, hemisphere: 2.15, sun: 2.25 },
 	golden: { sky: '#f0b77c', lights: null, hemisphere: 2.4, sun: 2.3 },
 	dusk: { sky: '#8a7fa6', lights: '#f6d98a', hemisphere: 2.1, sun: 1.7 },
-	night: { sky: '#2f3b57', lights: '#f6d98a', hemisphere: 1.9, sun: 1.3 }
+	night: { sky: '#172746', lights: '#f6d98a', hemisphere: 1.75, sun: 1.06 }
 };
 
 export function bengaluruHour(date = new Date()): number {

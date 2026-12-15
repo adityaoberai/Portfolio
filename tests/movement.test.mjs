@@ -10,9 +10,11 @@ import {
 	reach,
 	route,
 	SPEED,
+	walkFrame,
 	stepToward
 } from '../src/lib/world/movement.ts';
 import {
+	CABINET,
 	CAMERA_OFFSET,
 	PORTRAIT_CAMERA_OFFSET,
 	CHARACTER_RADIUS,
@@ -20,6 +22,7 @@ import {
 	FOOTPRINTS,
 	GRAMOPHONE,
 	MIRROR,
+	SHELF,
 	SIDE_TABLE,
 	START,
 	STATIONS,
@@ -144,6 +147,21 @@ test('a long frame does not teleport across the room', () => {
 	assert.ok(Math.hypot(result.x, result.z) <= SPEED * 0.05 + 1e-6);
 });
 
+test('slow frames preserve walking speed with bounded collision steps', () => {
+	for (const fps of [10, 15, 30, 60]) {
+		let point = { x: 0, z: 0 };
+		for (let i = 0; i < fps; i++)
+			walkFrame(1 / fps, (delta) => {
+				assert.ok(delta > 0 && delta <= 0.05);
+				point = stepToward(point, { x: 5, z: 0 }, delta);
+			});
+		assert.ok(Math.abs(point.x - SPEED) < 1e-6);
+	}
+	let elapsed = 0;
+	walkFrame(20, (delta) => (elapsed += delta));
+	assert.ok(elapsed <= 0.1);
+});
+
 test('far corners are reachable in about two seconds without overshooting', () => {
 	let point = { x: WALKABLE.minX, z: WALKABLE.minZ };
 	const destination = { x: WALKABLE.maxX, z: WALKABLE.maxZ };
@@ -170,6 +188,15 @@ test('seats are on furniture, and standing up lands somewhere free', () => {
 	}
 });
 
+test('the mirror and its floor marker share the gap between the shelf and cabinet', () => {
+	const { approach } = STATIONS.find((s) => s.id === 'mirror');
+	const left = SHELF.x + SHELF.width / 2;
+	const right = CABINET.x - CABINET.width / 2;
+	assert.equal(approach.x, MIRROR.x);
+	assert.ok(Math.abs(MIRROR.x - left - (right - MIRROR.x)) < 1e-6);
+	assert.ok(MIRROR.x - left - FOOTPRINTS.mirror.halfZ >= 0.2);
+});
+
 test('standing at the mirror, the character shows in the glass', async () => {
 	const { Euler, Matrix4, Quaternion, Vector3 } = await import('three');
 	const { glass } = MIRROR;
@@ -181,24 +208,26 @@ test('standing at the mirror, the character shows in the glass', async () => {
 	const toFrame = frame.clone().invert();
 	const normal = new Vector3(1, 0, 0).transformDirection(frame);
 	const centre = new Vector3(glass.front, glass.y, 0).applyMatrix4(frame);
-	const view = new Vector3(...CAMERA_OFFSET).negate().normalize();
-	const reflected = view.clone().addScaledVector(normal, -2 * view.dot(normal));
 	const { approach } = STATIONS.find((s) => s.id === 'mirror');
-	// Feet, the top of the hair, and both sides of the body: where the camera sees
-	// each of them in the glass (back along the reflected view to the glass plane).
-	for (const [dx, y] of [
-		[0, 0.05],
-		[0, 1.2],
-		[-0.2, 0.55],
-		[0.2, 0.55]
-	]) {
-		const point = new Vector3(approach.x + dx, y, approach.z);
-		const back = point.clone().sub(centre).dot(normal) / reflected.dot(normal);
-		const seen = point.addScaledVector(reflected, -back).applyMatrix4(toFrame);
-		assert.ok(
-			Math.abs(seen.z) < glass.width / 2 && Math.abs(seen.y - glass.y) < glass.height / 2,
-			`(${dx}, ${y}) is reflected outside the glass, at ${seen.z.toFixed(2)}, ${seen.y.toFixed(2)}`
-		);
+	for (const offset of [CAMERA_OFFSET, PORTRAIT_CAMERA_OFFSET]) {
+		const view = new Vector3(...offset).negate().normalize();
+		const reflected = view.clone().addScaledVector(normal, -2 * view.dot(normal));
+		// Feet, the top of the hair, and both sides of the body: where the camera sees
+		// each of them in the glass (back along the reflected view to the glass plane).
+		for (const [dx, y] of [
+			[0, 0.05],
+			[0, 1.2],
+			[-0.2, 0.55],
+			[0.2, 0.55]
+		]) {
+			const point = new Vector3(approach.x + dx, y, approach.z);
+			const back = point.clone().sub(centre).dot(normal) / reflected.dot(normal);
+			const seen = point.addScaledVector(reflected, -back).applyMatrix4(toFrame);
+			assert.ok(
+				Math.abs(seen.z) < glass.width / 2 && Math.abs(seen.y - glass.y) < glass.height / 2,
+				`(${dx}, ${y}) is reflected outside the glass from ${offset}, at ${seen.z.toFixed(2)}, ${seen.y.toFixed(2)}`
+			);
+		}
 	}
 });
 
@@ -286,4 +315,29 @@ test('the window follows the time in Bengaluru', async () => {
 	assert.equal(skyAt(19).phase, 'dusk');
 	assert.equal(skyAt(2).phase, 'night');
 	assert.equal(skyAt(9).lights, null);
+});
+
+test('the hairline, camera plates and cabinet top each have a single visible surface', async () => {
+	const { Mesh, Raycaster, Vector3 } = await import('three');
+	const { Batch, buildCharacterBody, buildPhotography } = await import('../src/lib/world/build.ts');
+	// Two outward faces at the same depth cause flicker as the view moves.
+	const check = (mesh, name, origin, direction) => {
+		const ray = new Raycaster(new Vector3(...origin), new Vector3(...direction));
+		const [front, next] = ray.intersectObject(mesh);
+		assert.ok(front, name);
+		assert.ok(!next || next.distance - front.distance > 0.0001, name);
+	};
+	const body = new Batch();
+	buildCharacterBody(body);
+	const head = new Mesh(body.build());
+	check(head, 'forehead', [0.04, 1.11, 1], [0, 0, -1]);
+	check(head, 'back of head', [0.04, 1.11, -1], [0, 0, 1]);
+	const furniture = new Batch();
+	buildPhotography(furniture);
+	const cabinet = new Mesh(furniture.build());
+	const { x, z, height } = CABINET;
+	check(cabinet, 'cabinet edge outside the mat', [x + 0.49, 2, z + 0.22], [0, -1, 0]);
+	for (const y of [0.035, 0.273]) {
+		check(cabinet, 'camera plate', [x + 0.08, height + y, z + 1], [0, 0, -1]);
+	}
 });

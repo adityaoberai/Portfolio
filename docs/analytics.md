@@ -16,9 +16,9 @@ The SDK handles pageviews, outbound links, PDF/DOCX downloads, scroll depth, and
 | `resume_clicked`         | PDF or legacy DOCX resume link, including redirect aliases                                                  | `format`, `section`                       |
 | `speaker_bio_copied`     | Speaker bio successfully written to the clipboard                                                           | `section`                                 |
 | `speaker_asset_clicked`  | Headshot link                                                                                               | `asset`, `section`                        |
-| `room_station_opened`    | Station opens, including a mobile preview                                                                   | `station`                                 |
+| `room_station_opened`    | Station opens on any screen                                                                                 | `station`                                 |
 | `room_station_viewed`    | Station's full reader opens                                                                                 | `station`                                 |
-| `room_curiosity_opened`  | A curiosity note or bed/poem preview opens                                                                  | `curiosity`                               |
+| `room_curiosity_opened`  | A curiosity note or the poem opens                                                                          | `curiosity`                               |
 | `room_poem_viewed`       | Full poem reader opens                                                                                      | `curiosity`                               |
 | `room_menu_opened`       | Room menu opens                                                                                             | `section`                                 |
 | `room_setting_changed`   | Visitor changes low power/less motion or resets the view                                                    | `setting`, `value`                        |
@@ -29,7 +29,7 @@ The SDK handles pageviews, outbound links, PDF/DOCX downloads, scroll depth, and
 
 The event URL is supplied by the SDK. `section` identifies the entry point, such as `contact_page`, `index`, `footer`, `speaking_page`, `projects_page`, or `room_notebook`. Artifact IDs match across room readers and dedicated pages. Room section links use the destination path and fragment as `content_id` (for example, `/projects` or `/work#developer-relations`), retaining the source station in `section`; external destinations also include their origin. Query strings are omitted from section destination IDs. Contact methods include email, meeting, LinkedIn, GitHub, GitHub Sponsors, X, Instagram, newsletter, Pexels, and Collectr. Email purpose distinguishes general contact from a speaking invitation. Modified room-menu contact activations identify `contact_page`; only an unmodified primary click identifies `contact_panel`.
 
-Contact views fire once per mounted contact area; the persistent footer resets for each pathname. Mobile station/bed previews do not count as full reader views. Collapsing and reopening the same reader, resizing, or repeated identical SoundCloud playback updates do not repeat the corresponding view/playback event. Fully closing and opening a reader starts a new view.
+Contact views fire once per mounted contact area; the persistent footer resets for each pathname. Stations and the poem open directly into their readers on all screens. Each opening emits the open and view events together. Resizing a reader or receiving repeated identical SoundCloud playback updates does not repeat the corresponding view or playback event. Fully closing and opening a reader starts a new view.
 
 Link events measure intent to open a resource, not a completed email, subscription, meeting, or download. Keyboard activation and middle-click are included for custom link events; right-click alone is ignored. No visitor-entered text, email addresses, clipboard contents, or music track data are added as custom properties.
 

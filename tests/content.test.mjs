@@ -9,7 +9,7 @@ import { projects } from '../src/lib/data/projects.ts';
 import { talks } from '../src/lib/data/talks.ts';
 import { podcasts } from '../src/lib/data/podcasts.ts';
 import { technicalWritingSamples, writingSamples } from '../src/lib/data/writing.ts';
-import { photographs } from '../src/lib/data/photography.ts';
+import { cameraPhotos, photographs, printSrc } from '../src/lib/data/photography.ts';
 import { communityInitiatives } from '../src/lib/data/community.ts';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { sep } from 'node:path';
@@ -31,6 +31,16 @@ function webpSize(path) {
 	if (chunk === 'VP8X') return { width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3) };
 	throw new Error(`${path}: unexpected WebP chunk ${chunk}`);
 }
+
+test('every image in the camera station has a local print and a matching archive entry', () => {
+	for (const id of cameraPhotos) {
+		assert.ok(
+			photographs.some((photo) => photo.id === id),
+			id
+		);
+		assert.ok(existsSync('static' + printSrc(id)), id);
+	}
+});
 
 test('the flag texture exists at the size layout.ts expects', () => {
 	assert.ok(existsSync('assets/flag/manutd-crest.png'));

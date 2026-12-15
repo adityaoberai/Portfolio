@@ -4,13 +4,13 @@
 	import { page as route } from '$app/state';
 	import { trackEvent } from '#lib/analytics.ts';
 	import V3Header from '#lib/components/V3Header.svelte';
-	import BengaluruTime from '#lib/components/BengaluruTime.svelte';
 	import MusicDock from './MusicDock.svelte';
 	import RoomMenu from './RoomMenu.svelte';
+	import PhotoGallery from '#lib/components/PhotoGallery.svelte';
 	import StationPanel from './StationPanel.svelte';
 	import RoomJoystick from './RoomJoystick.svelte';
 	import WelcomeDialog from './WelcomeDialog.svelte';
-	import { curiosities, page as copy, stationById, stations } from '#lib/data/room.ts';
+	import { curiosities, panels, page as copy, stationById, stations } from '#lib/data/room.ts';
 	import type { Curiosity } from '#lib/data/world.ts';
 	import type { CuriosityId, StationId } from '#lib/world/layout.ts';
 	import { readJourney, rememberJourney, stationId, type RoomJourney } from '#lib/world/journey.ts';
@@ -20,6 +20,11 @@
 	let { welcome = false }: { welcome?: boolean } = $props();
 	let welcoming = $derived(welcome);
 
+	const prints =
+		panels.camera?.blocks.flatMap((block) =>
+			block.type === 'items' && block.style === 'photos' ? block.artifacts : []
+		) ?? [];
+	const viewingPrint = $derived(route.state.photo?.scope === 'room-prints');
 	let canvas: HTMLCanvasElement;
 	let frameEl = $state<HTMLElement>(null!);
 	let topEl: HTMLDivElement;
@@ -41,15 +46,11 @@
 	let narrow = $state(false);
 	let open = $state<StationId | null>(null);
 	let pending = $state<StationId | null>(null);
-	let expanded = $state(false);
 	let hover = $state<{ label: string; x: number; y: number } | null>(null);
 	let note = $state<Curiosity | null>(null);
 	let noteTimer = 0;
 	let poemOf = $state<CuriosityId | null>(null);
-	let poemExpanded = $state(false);
-	let poemScroll = 0;
 	const poem = $derived((poemOf && curiosities[poemOf].poem) || null);
-	const poemReading = $derived(Boolean(poemOf && (!narrow || poemExpanded)));
 	const music = Object.values(curiosities).find((item) => item.music)?.music;
 	let musicOn = $state(false);
 	let playerExpanded = $state(true);
@@ -59,8 +60,6 @@
 	let lastStation: StationId | null = null;
 	let saved: RoomJourney | null = null;
 	let restoring = true;
-	let viewedStation: StationId | null = null;
-	let poemViewed = false;
 	let disposed = false;
 	const scrollPositions = new Map<StationId, number>();
 	const near = $derived((roomState?.near && stationById[roomState.near]) || null);
@@ -73,9 +72,6 @@
 	const selected = $derived(pending ? stationById[pending] : null);
 	const touchControls = $derived(narrow || coarse);
 	const playerRowOpen = $derived(touchControls && musicOn && playerExpanded && !open && !poemOf);
-	const objectRowOpen = $derived(
-		narrow && Boolean((open && !expanded) || (poemOf && !poemExpanded))
-	);
 	const joystickAvailable = $derived(
 		status === 'ready' && touchControls && !open && !poemOf && !playerRowOpen
 	);
@@ -90,7 +86,7 @@
 		else musicButton?.focus(quietFocus);
 	}
 	$effect(() => {
-		if (status === 'ready' && touchControls && !open && !poemOf) room?.setPaused(playerRowOpen);
+		if (status === 'ready' && !open && !poemOf) room?.setPaused(playerRowOpen || viewingPrint);
 	});
 	function moveWithJoystick(direction: { x: number; y: number }) {
 		room?.setMovement(direction);
@@ -105,12 +101,7 @@
 			position: room?.snapshot() ?? saved?.position,
 			station: lastStation,
 			panel: pending ?? open,
-			expanded,
-			scroll: open
-				? !narrow || expanded
-					? (dialog?.scrollTop ?? 0)
-					: (scrollPositions.get(open) ?? 0)
-				: 0
+			scroll: open ? (dialog?.scrollTop ?? 0) : 0
 		});
 	}
 	// Shallow history entries (open panels) are saved by their callers.
@@ -173,51 +164,22 @@
 		returnFocus ??= focused && focused !== document.body ? focused : null;
 		selectStation(id);
 		const restore = restoring && saved?.panel === id;
-		expanded = restore ? saved!.expanded : false;
-		if (open !== id) viewedStation = null;
 		open = id;
 		pending = null;
 		hover = null;
-		await presentStation();
-		if (open !== id) return;
+		await tick();
+		if (!dialog?.isConnected || open !== id) return;
+		if (!dialog.open) dialog.showModal();
+		room?.setPaused(true);
+		dialog.focus(quietFocus);
 		trackEvent('room_station_opened', { station: id });
+		trackEvent('room_station_viewed', { station: id });
+		if (id === 'door') trackEvent('contact_section_viewed', { section: 'room' });
+		measureLayout();
 		if (restore) scrollPositions.set(id, saved!.scroll);
-		dialog.scrollTop = narrow && !expanded ? 0 : (scrollPositions.get(id) ?? 0);
+		dialog.scrollTop = scrollPositions.get(id) ?? 0;
 		restoring = false;
 		remember();
-	}
-	async function presentStation() {
-		await tick();
-		if (!dialog?.isConnected || !open) return;
-		const reading = !narrow || expanded;
-		if (dialog.open && dialog.matches(':modal') !== reading) dialog.close();
-		if (!dialog.open) {
-			if (reading) dialog.showModal();
-			else dialog.show();
-		}
-		room?.setPreview(!reading);
-		room?.setPaused(reading);
-		dialog.focus(quietFocus);
-		if (reading && viewedStation !== open) {
-			viewedStation = open;
-			trackEvent('room_station_viewed', { station: open });
-			if (open === 'door') trackEvent('contact_section_viewed', { section: 'room' });
-		}
-		measureLayout();
-	}
-	async function readStation(value: boolean) {
-		if (!open) return;
-		if (expanded) scrollPositions.set(open, dialog.scrollTop);
-		expanded = value;
-		await presentStation();
-		if (!open) return;
-		dialog.scrollTop = value ? (scrollPositions.get(open) ?? 0) : 0;
-		if (!value) dialog.querySelector<HTMLButtonElement>('.object-open')?.focus(quietFocus);
-		remember();
-	}
-	function stationClosed() {
-		// Changing a non-modal object card into a modal queues a close event.
-		if (!dialog.open && open) closeStation();
 	}
 	function dismissStation() {
 		if (panelEntry().state.roomPanelEntry) history.back();
@@ -225,14 +187,14 @@
 	}
 	function closeStation() {
 		if (disposed) return;
-		if (open && (!narrow || expanded)) scrollPositions.set(open, dialog.scrollTop);
+		// A closed dialog loses its layout and reports a scroll offset of zero.
+		if (open) scrollPositions.set(open, dialog.scrollTop);
+		dialog.close();
 		open = null;
-		viewedStation = null;
 		pending = null;
 		room?.setPanel(null);
 		room?.cancelVisit();
 		room?.release();
-		room?.setPreview(false);
 		room?.setPaused(false);
 		if (returnFocus?.isConnected && !menu.contains(returnFocus))
 			returnFocus.focus({ preventScroll: true });
@@ -277,7 +239,7 @@
 			if (room && status === 'ready') room.reveal(id);
 			else void showStation(id);
 		} else {
-			if (dialog?.open) dialog.close();
+			if (dialog?.open) closeStation();
 			if (pending) {
 				pending = null;
 				room?.cancelVisit();
@@ -349,18 +311,6 @@
 			return;
 		}
 		if (
-			event.key === 'Escape' &&
-			!event.defaultPrevented &&
-			narrow &&
-			objectRowOpen &&
-			!menu.matches(':popover-open')
-		) {
-			event.preventDefault();
-			if (poemOf) poemDialog.close();
-			else dismissStation();
-			return;
-		}
-		if (
 			status !== 'ready' ||
 			welcoming ||
 			playerRowOpen ||
@@ -405,6 +355,19 @@
 		)
 			focusRoom();
 	}
+	function showPrint(id: string) {
+		room?.cancelVisit();
+		hover = null;
+		// A tap while walking to another station replaces that pending visit.
+		const replace = Boolean(pending);
+		pending = null;
+		setPanelEntry('', replace, {
+			...panelEntry().state,
+			roomPanel: null,
+			roomPanelEntry: false,
+			photo: { scope: 'room-prints', id: 'photo-' + id }
+		});
+	}
 	function showCuriosity(id: CuriosityId) {
 		const item = curiosities[id];
 		if (item.poem) return void showPoem(id);
@@ -414,64 +377,37 @@
 		window.clearTimeout(noteTimer);
 		noteTimer = window.setTimeout(() => (note = null), 5000);
 	}
-	async function showPoem(id: CuriosityId, reading = false) {
+	async function showPoem(id: CuriosityId) {
 		if (open || pending) {
-			dialog.close();
 			closeStation();
 			closePanelEntry();
 		}
 		window.clearTimeout(noteTimer);
 		note = null;
 		poemOf = id;
-		poemViewed = false;
-		poemExpanded = reading;
-		poemScroll = 0;
 		room?.look(id);
 		hover = null;
-		await presentPoem();
-		if (poemOf === id && poemDialog.open) trackEvent('room_curiosity_opened', { curiosity: id });
-		poemDialog.scrollTop = 0;
-	}
-	async function presentPoem() {
 		await tick();
-		if (!poemDialog?.isConnected || !poemOf) return;
-		const reading = !narrow || poemExpanded;
-		if (poemDialog.open && poemDialog.matches(':modal') !== reading) poemDialog.close();
-		if (!poemDialog.open) {
-			if (reading) poemDialog.showModal();
-			else poemDialog.show();
-		}
-		room?.setPreview(!reading);
-		room?.setPaused(reading);
+		if (!poemDialog?.isConnected || poemOf !== id) return;
+		if (!poemDialog.open) poemDialog.showModal();
+		room?.setPaused(true);
 		poemDialog.focus(quietFocus);
-		if (reading && !poemViewed) {
-			poemViewed = true;
-			trackEvent('room_poem_viewed', { curiosity: poemOf });
-		}
+		poemDialog.scrollTop = 0;
+		trackEvent('room_curiosity_opened', { curiosity: id });
+		trackEvent('room_poem_viewed', { curiosity: id });
 		measureLayout();
-	}
-	async function expandPoem(value: boolean) {
-		if (!poemOf) return;
-		if (poemExpanded) poemScroll = poemDialog.scrollTop;
-		poemExpanded = value;
-		await presentPoem();
-		if (!poemOf) return;
-		poemDialog.scrollTop = value ? poemScroll : 0;
-		if (!value) poemDialog.querySelector<HTMLButtonElement>('.object-open')?.focus(quietFocus);
 	}
 	function readPoem(id: CuriosityId) {
 		if (menu.matches(':popover-open')) menu.hidePopover();
-		void showPoem(id, true);
+		void showPoem(id);
 	}
 	function poemClosed() {
 		if (!poemDialog.open && poemOf) closePoem();
 	}
 	function closePoem() {
 		poemOf = null;
-		poemExpanded = false;
 		room?.setPanel(null);
 		room?.release();
-		room?.setPreview(false);
 		room?.setPaused(false);
 		backToRoom();
 		measureLayout();
@@ -524,7 +460,10 @@
 			label:
 				target.kind === 'station'
 					? `${stationById[target.id]?.area} · ${stationById[target.id]?.short}`
-					: curiosities[target.id].label,
+					: target.kind === 'print'
+						? (prints.find((photo) => photo.id === 'photo-' + target.id)?.title ??
+							'View photograph')
+						: curiosities[target.id].label,
 			x,
 			y
 		};
@@ -534,17 +473,8 @@
 		const height = frameEl.clientHeight;
 		const small = frameEl.clientWidth <= 820;
 		const stacked = small && (height >= frameEl.clientWidth || Boolean(open) || Boolean(poemOf));
-		const inspecting = Boolean(
-			(open && (!small || expanded)) || (poemOf && (!small || poemExpanded))
-		);
-		const cornerTop = objectRowOpen ? height : cornerEl.getBoundingClientRect().top;
-		const card =
-			small && open && !expanded && dialog.open
-				? dialog
-				: small && poemOf && !poemExpanded && poemDialog.open
-					? poemDialog
-					: null;
-		const cardTop = card?.getBoundingClientRect().top ?? height;
+		const inspecting = Boolean(open || poemOf);
+		const cornerTop = cornerEl.getBoundingClientRect().top;
 		const cornerInset = `${Math.max(0, height - cornerTop)}px`;
 		frameEl.style.setProperty('--corner', cornerInset);
 		dialog.style.setProperty('--corner', cornerInset);
@@ -554,8 +484,8 @@
 		room.setInsets(
 			stacked
 				? {
-						top: headerBottom + 8,
-						bottom: inspecting ? 16 : Math.max(24, height - Math.min(cornerTop, cardTop) + 12),
+						top: inspecting ? 8 : headerBottom + 8,
+						bottom: inspecting ? 16 : Math.max(24, height - cornerTop + 12),
 						units: 9.4
 					}
 				: {
@@ -566,21 +496,26 @@
 		);
 		const sheet =
 			dialog.open && inspecting ? dialog : poemDialog.open && inspecting ? poemDialog : null;
-		const box = sheet?.getBoundingClientRect();
+		// The sheet slides in using a CSS transform. Aim at its final layout bounds
+		// from the start so the zoom doesn't restart when that animation ends.
 		room.setPanel(
-			box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null
+			sheet
+				? {
+						left: sheet.offsetLeft,
+						top: sheet.offsetTop,
+						width: sheet.offsetWidth,
+						height: sheet.offsetHeight
+					}
+				: null
 		);
 	}
 	$effect(() => {
 		if (status === 'ready') {
-			void expanded;
 			void open;
 			void poemOf;
-			void poemExpanded;
 			void playerExpanded;
 			void compactPlayer;
 			void playerRowOpen;
-			void objectRowOpen;
 			void pending;
 			void tick().then(measureLayout);
 		}
@@ -600,12 +535,9 @@
 			room?.setReducedMotion(reducedMotion);
 		};
 		const updateSize = () => {
-			const changed = narrow !== size.matches;
 			narrow = size.matches;
 			coarse = pointer.matches;
-			if (changed && open) void presentStation();
-			else if (changed && poemOf) void presentPoem();
-			else measureLayout();
+			void tick().then(measureLayout);
 		};
 		diagnostics = new URLSearchParams(location.search).has('diagnostics');
 		motion.addEventListener('change', updateMotion);
@@ -630,6 +562,7 @@
 					lowQuality,
 					onSelect: selectStation,
 					onInspect: (id) => void showStation(id),
+					onPrint: showPrint,
 					onCuriosity: showCuriosity,
 					onHover,
 					onState: (state) => {
@@ -692,8 +625,8 @@
 
 <section
 	class="world"
-	class:row-panel={playerRowOpen || objectRowOpen}
-	class:inspecting={Boolean((open && (!narrow || expanded)) || poemReading)}
+	class:row-panel={playerRowOpen}
+	class:inspecting={Boolean(open || poemOf)}
 	aria-labelledby={welcoming ? undefined : 'world-title'}
 	bind:this={frameEl}
 >
@@ -753,12 +686,7 @@
 			aria-hidden="true">{hover.label}</span
 		>{/if}
 	{#if note}<p class="note">{note.line}</p>{/if}
-	<div
-		class="corner"
-		class:compact-player={compactPlayer}
-		class:object-row={objectRowOpen}
-		bind:this={cornerEl}
-	>
+	<div class="corner" class:compact-player={compactPlayer} bind:this={cornerEl}>
 		{#if music}<MusicDock
 				soundcloud={music.soundcloud}
 				on={musicOn}
@@ -779,8 +707,7 @@
 					class:touch-hint={touchControls}
 					class:idle={!selected && !near && !(nearThing && nearHint)}
 					id="room-instructions"
-					hidden={objectRowOpen ||
-						((narrow || coarse) && musicOn && Boolean(nearThing?.music) && !selected)}
+					hidden={touchControls && musicOn && Boolean(nearThing?.music) && !selected}
 				>
 					{#if selected}<p role="status">Heading to <strong>{selected.area}</strong>…</p>
 					{:else if near && touchControls}<p>
@@ -845,55 +772,30 @@
 	<p class="sr-only" aria-live="polite">{musicNews}</p>
 </section>
 
+{#if !open && prints.length}
+	<PhotoGallery photos={prints} scope="room-prints" viewerOnly />
+{/if}
+
 <dialog
 	bind:this={dialog}
 	class="sheet"
+	class:sofa={open === 'corkboard'}
 	data-contact-section={open === 'door' ? 'room' : undefined}
 	data-analytics-section={open ? `room_${open}` : undefined}
-	class:expanded
-	class:object-card={narrow && !expanded}
-	onclose={stationClosed}
 	oncancel={(event) => {
 		event.preventDefault();
 		dismissStation();
 	}}
 	onkeydown={sheetKeys}
-	onanimationend={measureLayout}
 	aria-labelledby="station-title"
-	aria-modal={!narrow || expanded}
+	aria-modal="true"
 	tabindex="-1"
 >
-	{#if open && narrow && !expanded && (selected ?? stationById[open])}
-		{@const station = selected ?? stationById[open]}
-		<div class="object-head">
-			<div class="object-title">
-				<h2 id="station-title">{station?.area}</h2>
-				{#if (pending ?? open) === 'window'}<BengaluruTime />{/if}
-			</div>
-			<button class="close" onclick={dismissStation} aria-label="Close and return to the room"
-				>×</button
-			>
-		</div>
-		<p class="object-summary">{station?.summary}</p>
-		<button
-			class="object-open"
-			disabled={Boolean(pending)}
-			aria-label={`Open ${station?.area}`}
-			onclick={() => readStation(true)}
-		>
-			{pending ? 'Walking over…' : 'Open'}<span aria-hidden="true">↗</span>
-		</button>
-	{:else if open}<div class="sheet-top">
+	{#if open}<div class="sheet-top">
 			<span class="sheet-context">{stationById[open]?.area ?? 'In the room'}</span>
-			<div>
-				{#if narrow}<button aria-expanded={expanded} onclick={() => readStation(false)}
-						>See room<span aria-hidden="true">↙</span></button
-					>{/if}<button
-					class="close"
-					onclick={dismissStation}
-					aria-label="Close and return to the room">Close ×</button
-				>
-			</div>
+			<button class="close" onclick={dismissStation} aria-label="Close and return to the room"
+				>Close ×</button
+			>
 		</div>
 		<div class="sheet-content">
 			<StationPanel id={open} />
@@ -903,40 +805,19 @@
 <dialog
 	bind:this={poemDialog}
 	class="sheet poem"
-	class:expanded={poemExpanded}
-	class:object-card={narrow && !poemExpanded}
 	onclose={poemClosed}
 	onkeydown={sheetKeys}
-	onanimationend={measureLayout}
 	aria-labelledby="poem-title"
-	aria-modal={!narrow || poemExpanded}
+	aria-modal="true"
 	tabindex="-1"
 >
-	{#if poemOf && poem && narrow && !poemExpanded}
-		<div class="object-head">
-			<h2 id="poem-title">{curiosities[poemOf].label}</h2>
+	{#if poemOf && poem}<div class="sheet-top">
+			<span class="sheet-context">{poem.author}</span>
 			<button
 				class="close"
 				onclick={() => poemDialog.close()}
-				aria-label="Close and return to the room">×</button
+				aria-label="Close and return to the room">Close ×</button
 			>
-		</div>
-		<p class="object-summary">{curiosities[poemOf].line}</p>
-		<button class="object-open" onclick={() => expandPoem(true)}>
-			Read poem<span aria-hidden="true">↗</span>
-		</button>
-	{:else if poemOf && poem}<div class="sheet-top">
-			<span class="sheet-context">{poem.author}</span>
-			<div>
-				{#if narrow}<button aria-expanded={poemExpanded} onclick={() => expandPoem(false)}
-						>See room<span aria-hidden="true">↙</span></button
-					>{/if}
-				<button
-					class="close"
-					onclick={() => poemDialog.close()}
-					aria-label="Close and return to the room">Close ×</button
-				>
-			</div>
 		</div>
 		<div class="sheet-content">
 			<h2 id="poem-title">{poem.title}</h2>
@@ -994,8 +875,7 @@
 	.inspecting .menu-button {
 		visibility: hidden;
 	}
-	.row-panel .menu-button,
-	.corner.object-row {
+	.row-panel .menu-button {
 		visibility: hidden;
 	}
 	.movement[hidden] {
@@ -1233,52 +1113,6 @@
 	.sheet:focus {
 		outline: none;
 	}
-	.object-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-	}
-	.object-head h2 {
-		font: 500 1.25rem/1.25 var(--font-serif);
-	}
-	.object-title {
-		display: flex;
-		align-items: baseline;
-		flex-wrap: wrap;
-		gap: 4px 12px;
-	}
-	.object-head button {
-		flex: none;
-		width: 44px;
-		height: 44px;
-		font: 1.5rem/1 var(--font-ui);
-		color: var(--color-accent);
-		cursor: pointer;
-	}
-	.object-summary {
-		margin: 4px 0 12px;
-		font: 1rem/1.5 var(--font-serif);
-		color: var(--color-secondary);
-	}
-	.object-open {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 20px;
-		width: 100%;
-		min-height: 44px;
-		padding: 10px 14px;
-		border-radius: 7px;
-		background: var(--color-accent);
-		color: var(--color-paper);
-		font: 500 0.9375rem/1.4 var(--font-ui);
-		cursor: pointer;
-	}
-	.object-open:disabled {
-		opacity: 0.65;
-		cursor: wait;
-	}
 	.sheet-top {
 		position: sticky;
 		top: 0;
@@ -1292,11 +1126,6 @@
 		background: #faf7ed;
 		border-bottom: 1px solid var(--color-hairline);
 		font: 0.875rem/1.4 var(--font-ui);
-	}
-	.sheet-top > div {
-		display: flex;
-		align-items: center;
-		gap: 8px;
 	}
 	.sheet-context {
 		color: var(--color-secondary);
@@ -1430,20 +1259,9 @@
 			border-radius: 18px 18px 0 0;
 			box-shadow: 0 -16px 48px #25352926;
 		}
-		.sheet.expanded {
-			height: 75dvh;
-			max-height: 75dvh;
-		}
-		.sheet.object-card {
-			inset: auto 16px max(20px, env(safe-area-inset-bottom));
-			width: calc(100% - 32px);
-			max-width: none;
-			height: auto;
-			max-height: min(320px, 45dvh);
-			padding: 8px 16px 16px;
-			border: 1px solid var(--color-hairline-strong);
-			border-radius: 14px;
-			box-shadow: 0 12px 40px #25352926;
+		.sheet.sofa {
+			/* Leave the seated character in view, including on short landscape screens. */
+			height: clamp(50dvh, 100dvh - 164px, 66dvh);
 		}
 		.sheet-top {
 			min-height: 64px;

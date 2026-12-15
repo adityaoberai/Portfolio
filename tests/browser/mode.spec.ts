@@ -50,6 +50,8 @@ test('entering before the room is ready keeps the welcome up as its loading stat
 	});
 	await page.goto('/');
 	const welcome = page.getByRole('dialog', { name: /Welcome to my world/ });
+	// Wait for hydration to attach the Enter handler while the scene is still held.
+	await expect(page.locator('dialog:modal')).toHaveCount(1);
 	await welcome.getByRole('link', { name: 'Enter the room' }).click();
 	await expect(welcome.getByRole('link', { name: 'Opening the room…' })).toBeVisible();
 	await expect(welcome.getByRole('status')).toHaveText('Opening the room…');

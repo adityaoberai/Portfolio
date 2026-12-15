@@ -13,7 +13,8 @@ How the 3D room (`/world`, and `/` for most visitors) is built, the rules that k
 - `src/lib/data/world.ts`: everything the room says: stations, panels, hints, curiosities, the poem, and the playlist. Facts stay in their own data files; `world.ts` only selects and frames them.
 - `src/lib/world/layout.ts`: positions, hitboxes, approach points, and furniture footprints. It has no Three.js import, so it's unit-tested.
 - `src/lib/world/build.ts`: builds the furniture from primitives, placed from their footprints so a model and its footprint can't drift apart.
-- `src/lib/world/scene.ts`: renderer, camera, input, movement, and the mirror.
+- `src/lib/world/surfaces.ts` paints a seeded 1024 × 1024 texture atlas for the room, plus two small textures for window light and contact shadows. The wood grain, carpet pattern and wall shading are generated once per room.
+- `src/lib/world/scene.ts` manages the renderer, lighting, camera, input, movement and mirror.
 - `src/lib/components/world/WorldView.svelte`: room state, navigation history, dialogs, and scene lifecycle. `RoomMenu.svelte` owns the guide and settings UI; `MusicDock.svelte` owns the music controls and their responsive layout. `RecordPlayer.svelte` loads SoundCloud's hosted playlist widget only on request. The API has a ten-second readiness limit; the playlist gets thirty seconds, with a loading message, retry, and fallback link. Errors on an individual track keep the loaded playlist available so the visitor can choose another. Audio is hosted by SoundCloud; the site does not store music files or implement its own audio player.
 - `src/lib/world/time.ts`: the window's Bengaluru time of day.
 - Cards: the favourite Pokémon cards are listed in `src/lib/data/collection.ts`, with originals in `assets/cards/<id>.png`. `npm run images` derives the 400px WebPs and the shelf's texture atlas. List order is shelf order, and a unit test fails if an image is missing or the atlas is stale.
@@ -21,29 +22,31 @@ How the 3D room (`/world`, and `/` for most visitors) is built, the rules that k
 
 ## Rendering budget
 
-| Measure                     | Budget    | Last measured                                         |
-| --------------------------- | --------- | ----------------------------------------------------- |
-| Draw calls                  | < 150     | 13–15, plus 4 while the character shows in the mirror |
-| Triangles                   | < 15k     | ~12.9k                                                |
-| Lazy scene JavaScript, gzip | < 200 KB  | ~137 KB                                               |
-| Textures                    | As needed | 2: card atlas (54 KB), flag (14.5 KB)                 |
+| Measure                     | Budget    | Last measured                                                       |
+| --------------------------- | --------- | ------------------------------------------------------------------- |
+| Draw calls                  | < 150     | 25 in the daytime overview, plus a separate mirror pass when needed |
+| Triangles                   | < 15k     | 14,762 in the evening overview                                      |
+| Lazy scene JavaScript, gzip | < 200 KB  | 155 KB                                                              |
+| Textures                    | As needed | 8 downloaded and 3 generated locally                                |
 
 `npm run perf` measures a proxy: headless Chromium, software WebGL, and a phone-sized viewport with a 4× CPU throttle. It can't measure GPU cost or heat, so it doesn't replace the phone test below.
 
 To stay inside the budget:
 
-- Use one fixed orthographic camera. There's no orbiting, physics, shadows, postprocessing, or perpetual decorative animation. The only camera move is a 480 ms push-in toward an open station and back; reduced motion cuts straight to the framing.
-- Static furniture is merged into one lit and one unlit mesh, so draw calls stay flat however much furniture the room gains. Only the character, markers, and objects that change colour are separate meshes.
+- Use one fixed orthographic camera. There's no orbiting, physics, postprocessing, or perpetual decorative animation. The only camera move is a 480 ms push-in toward an open station and back; reduced motion cuts straight to the framing.
+- The room and static furniture share a single lit mesh. The first frame also renders that mesh into a 1024 × 1024 shadow map. The table above measures subsequent frames, which reuse that map. Low power skips this extra pass. A soft contact shadow follows the character and disappears when seated.
+- The window, shelf and desk lights follow Bengaluru time. The desk lamp aims its shade and spotlight at the open notebook, with both positions defined relative to the pages in `build.ts`. They update on entry and when returning to the tab. The character's stride follows distance travelled, with a maximum of two 50 ms collision steps per frame. Reduced motion disables the walking animation.
 - Render frames only for movement, camera easing, resizing, input, or state changes, and clamp long frame deltas. Rendering stops when the tab is hidden, the window loses focus, or the room is torn down. The one exception is the gramophone: while the record plays, the room renders about 30 frames a second.
 - Render at the screen's real pixel density, with antialiasing, capped at 6 million drawing-buffer pixels. Low power renders at 1×.
-- Textures load after the room is up, with a plain stand-in until then.
+- The card, flag and print images load after the room is up, with a plain stand-in until then.
 - Add instanced meshes, optimized GLB models, compressed textures, or lazy downloads only when real assets need them.
 
 ## Layout
 
 - Every screen uses the same 7 × 6.2 room and furniture positions. Portrait screens can use a different camera angle; responsive framing scales and centres the view around the available space. It never stretches the floor plan or moves the furniture. Rotating a phone preserves the character's position and the room's proportions. Movement, taps, hitboxes, camera focus, the mirror, and saved positions all use the same coordinates.
 - The scene frames the room in the space the overlays leave (`setInsets`), so the header, hint, controls, and reading sheets never cover it.
-- The mirror reflects only the character. A second fixed orthographic camera looks along the room camera's view reflected in the glass and renders the character's meshes (layer 1) into a small 4× multisampled texture. It runs only on frames where the character could show in the mirror. The mirror's approach point is where the reflection is centred, and a unit test checks it.
+- The photography cabinet sits in the far right corner. The six frames hang above the cabinet, desk, door and mirror. Selecting a frame opens that photograph directly. Selecting the cabinet opens the kit and gallery. `WALL_PRINTS` in `layout.ts` supplies the frame positions, hit targets and gallery order. Keep each 400px JPEG in `static/room/prints/<id>.jpg` and its original link in `pexels-photos.json`. The viewer requests the large image first and falls back to the local print if the CDN fails.
+- The mirror reflects only the character. A second fixed orthographic camera looks along the room camera's view reflected in the glass and renders the character's meshes (layer 1) into a small 4× multisampled texture. It runs only on frames where the character could show in the mirror. The mirror sits halfway between the shelf and the photography cabinet. The glass turns towards the room camera so the floor marker and walk target can sit directly in front of the mirror. Tests check the spacing and the reflection from both camera angles.
 - The hallway behind the door is separate from the room's static geometry and drawn through a stencil of the doorway. Its passes run only while the door is open, so a closed door shows nothing outside and an open one never reveals the back of the set.
 
 ## Input and accessibility
@@ -51,6 +54,7 @@ To stay inside the budget:
 - Keyboard movement belongs to a focused room. The room takes focus on arrival unless the visitor has already focused something or a `/world#station` link opened a station. Behind the welcome dialog, it ignores movement keys and takes focus once the visitor enters. Tab always leaves the room, so it never traps the keyboard.
 - WASD and the arrow keys move relative to the screen, with diagonals normalized. E or Enter opens the nearest station within a generous radius, and E closes it again (key repeat is ignored). Escape also closes. An open sheet takes focus, so Space, the arrows, Page Up/Down, and the mouse wheel scroll it. Closing the menu, a station, or the poem gives the keyboard back to the room.
 - Tapping or clicking the floor walks there; tapping an object walks to its approach point and opens it. Furniture is solid: keyboard movement slides along the nearest edge, and a click walks around it by the shortest route.
+- Stations and the bed open directly into their readers on every screen. On phones the reader usually takes the lower 75% of the screen. Community & speaking takes up to 66% so the camera can frame the seated character and sofa above it. Close returns to the room. Forward restores the station and its scroll position.
 - On touch and narrow screens, a joystick sits at the bottom left, with Enter above Menu at the bottom right; tap-to-walk still works. Movement stops on release, cancellation, blur, resize, a hidden tab, menus, and reading sheets.
 - Switching music on opens its player on every screen size. Playback starts, pauses, and track changes leave that choice unchanged. The visible Hide button uses a minus icon; Show player reopens it without reloading the iframe or interrupting the music. On phones and touch screens the widget is 166px tall, leaving more of the room visible; the hidden player becomes the gramophone button between the movement controls. Other room readers temporarily cover the music card, which returns in its previous state when they close.
 - The room menu is a native `popover` in the server-rendered HTML. Every station is a link in it, so it works without JavaScript. It also lists the curiosities with their notes, and the room settings.

@@ -4,10 +4,15 @@ import {
 	CAMERA_OFFSET,
 	PORTRAIT_CAMERA_OFFSET,
 	STATIONS,
+	WALL_PRINTS,
 	CURIOSITIES,
 	type Vec3
 } from '../../src/lib/world/layout';
 import { stubSoundCloud, soundcloudCalls, soundcloudPlayback } from './helpers/soundcloud';
+
+// Keep the failure screenshot and DOM trace. Recording every WebGL frame
+// during walks and record playback can stall input on software renderers.
+test.use({ trace: { mode: 'retain-on-failure', screenshots: false } });
 
 type Anchor = { x: number; y: number };
 const anchor = (page: Page, id: string) =>
@@ -89,6 +94,16 @@ test('keyboard and floor movement stop at rest; the desk opens and focus returns
 	const frames = await canvas.getAttribute('data-frames');
 	await page.waitForTimeout(300);
 	await expect(canvas).toHaveAttribute('data-frames', frames!);
+	// Walking draws more frames, but only the first needs the static shadow map.
+	expect(Number(frames)).toBeGreaterThan(1);
+	const passes = await page.evaluate(
+		() => (window as unknown as { __room: { shadowPasses: number } }).__room.shadowPasses
+	);
+	expect(passes).toBe(1);
+	const stats = await page.locator('output').first().innerText();
+	const triangles = Number(stats.match(/(\d+) triangles/)?.[1]);
+	expect(triangles).toBeGreaterThan(0);
+	expect(triangles).toBeLessThan(15000);
 
 	await openMenu(page);
 	await page.getByRole('link', { name: 'Work & build', exact: true }).click();
@@ -106,7 +121,8 @@ test('keyboard and floor movement stop at rest; the desk opens and focus returns
 
 test('walking up to a station and pressing E inspects it', async ({ page }) => {
 	await openRoom(page);
-	const target = await floor(page, 0.75, -1.95);
+	const { approach } = STATIONS.find((s) => s.id === 'shelf')!;
+	const target = await floor(page, approach.x, approach.z);
 	await page.mouse.click(target.x, target.y);
 	const canvas = page.locator('canvas');
 	await expect(canvas).toHaveAttribute('data-near', 'shelf');
@@ -126,6 +142,56 @@ test('walking up to a station and pressing E inspects it', async ({ page }) => {
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await page.getByRole('button', { name: 'Back to the room' }).click();
 	await expect(canvas).toBeFocused();
+});
+
+test('mobile Enter keeps the seated character visible above the sofa reader', async ({
+	browser
+}) => {
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		isMobile: true,
+		hasTouch: true,
+		reducedMotion: 'reduce'
+	});
+	const page = await context.newPage();
+	await openRoom(page);
+	const board = STATIONS.find((s) => s.id === 'corkboard')!;
+	const target = await floor(page, board.approach.x, board.approach.z);
+	await page.touchscreen.tap(target.x, target.y);
+	const enter = page.getByRole('button', { name: 'Explore Community & speaking', exact: true });
+	await expect(enter).toBeEnabled();
+	await enter.tap();
+	const sheet = page.locator('dialog.sheet[open]');
+	await expect(sheet.getByRole('heading', { name: 'Pinned to the corkboard' })).toBeVisible();
+	const { x, lift, z } = board.seat!;
+	await expect(page.locator('canvas')).toHaveAttribute('data-x', x.toFixed(3));
+	for (const [width, height] of [
+		[390, 844],
+		[740, 360],
+		[320, 568],
+		[768, 1024]
+	]) {
+		await page.setViewportSize({ width, height });
+		await settle(page);
+		const top = (await sheet.boundingBox())!.y;
+		// Project the upper corner of the hair and the lower edge of the nearest shoe.
+		const [head, foot] = await page.evaluate(
+			(points) => {
+				const room = (window as unknown as { __room: { project: (p: number[]) => Anchor } }).__room;
+				return points.map((p) => room.project(p));
+			},
+			[
+				[x - 0.23, lift + 1.22, z - 0.23],
+				[x + 0.37, lift + 0.2, z + 0.21]
+			]
+		);
+		expect(head.y).toBeGreaterThan(8);
+		expect(foot.y).toBeLessThan(top - 8);
+		expect(foot.y - head.y).toBeGreaterThan(top / 3);
+	}
+	await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
+	await expect(enter).toBeEnabled();
+	await context.close();
 });
 
 test('clicking objects in the room opens them; curiosities leave a note', async ({ page }) => {
@@ -148,9 +214,76 @@ test('clicking objects in the room opens them; curiosities leave a note', async 
 	await expect(page.getByRole('dialog')).not.toBeVisible();
 });
 
+test('each wall frame opens its own photograph and returns to the room in one step', async ({
+	browser
+}) => {
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+		reducedMotion: 'reduce'
+	});
+	const page = await context.newPage();
+	await page.route('https://images.pexels.com/**', (route) => route.abort());
+	await openRoom(page);
+	const viewer = page.locator('dialog.photo-viewer');
+	for (const { id, center } of WALL_PRINTS) {
+		const point = await page.evaluate(
+			(p) => (window as unknown as { __room: { project(p: number[]): Anchor } }).__room.project(p),
+			center
+		);
+		await page.touchscreen.tap(point.x, point.y);
+		await expect(viewer.locator('img')).toHaveAttribute('src', `/room/prints/${id}.jpg`);
+		await expect(viewer.locator('img')).toHaveJSProperty('naturalWidth', 400);
+		await expect(page.locator('dialog.sheet[open]')).toHaveCount(0);
+		await viewer.getByRole('button', { name: 'Close photo' }).tap();
+		await expect(viewer).not.toBeVisible();
+		await expect(page.locator('canvas')).toBeFocused();
+	}
+	await page.goForward();
+	await expect(viewer).toBeVisible();
+	// Simulate a queued close event from the previous history entry arriving late.
+	await viewer.dispatchEvent('close');
+	await expect(viewer.getByRole('heading')).toHaveText(/Modern architectural building in Toronto/);
+	await viewer.getByRole('button', { name: /Next photo/ }).tap();
+	await expect(viewer.getByRole('heading')).toHaveText(/Toronto skyline/);
+	await page.goBack();
+	await expect(viewer).not.toBeVisible();
+	await context.close();
+});
+
+test('the cabinet opens the camera kit and the mirror beside it opens About', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.route('https://images.pexels.com/**', (route) => route.abort());
+	await openRoom(page);
+	const camera = await anchor(page, 'camera');
+	await page.mouse.click(camera.x, camera.y);
+	const kit = page.getByRole('dialog', { name: 'Fujifilm X-T30 II' });
+	await expect(kit).toContainText('XF 18–55 mm f/2.8–4');
+	await expect(kit).toContainText('Viltrox 35 mm f/1.7');
+	const toronto = kit.getByRole('link', { name: /View photo: Toronto skyline/ });
+	await expect(toronto.locator('img')).toHaveJSProperty('naturalWidth', 400);
+	await toronto.click();
+	const viewer = page.locator('dialog.photo-viewer');
+	await expect(viewer).toBeVisible();
+	await expect(viewer.locator('img')).toHaveJSProperty('naturalWidth', 400);
+	await viewer.getByRole('button', { name: 'Close photo' }).click();
+	await expect(kit).toBeVisible();
+	await kit.getByRole('button', { name: 'Close and return to the room' }).click();
+	await expect(kit).toBeHidden();
+	const mirror = await anchor(page, 'mirror');
+	await page.mouse.click(mirror.x, mirror.y);
+	await expect(
+		page.getByRole('heading', { name: 'Making complicated things make sense.' })
+	).toBeVisible();
+});
+
 test('trying to sleep on the bed turns the character away, and Frost’s poem pops up', async ({
 	page
 }) => {
+	const start = new Date('2026-12-14T06:00:00Z');
+	await page.clock.install({ time: start });
 	await openRoom(page);
 	await settle(page);
 	const canvas = page.locator('canvas');
@@ -162,9 +295,13 @@ test('trying to sleep on the bed turns the character away, and Frost’s poem po
 	await page.mouse.click(near.x, near.y);
 	await expect(canvas).toHaveAttribute('data-x', '1.250');
 	await expect(page.locator('.room-hint')).not.toContainText('Press E to sleep');
+	// Bound the walk independently of how long CI takes to report the hint.
+	await page.clock.pauseAt(new Date(start.getTime() + 60000));
 	await page.keyboard.down('d');
-	await expect(page.locator('.room-hint')).toContainText('Press E to sleep');
+	await page.clock.runFor(112);
 	await page.keyboard.up('d');
+	await page.clock.resume();
+	await expect(page.locator('.room-hint')).toContainText('Press E to sleep');
 	await page.keyboard.press('e');
 	// The whole poem, with its last two lines in bold.
 	await expect(poem).toBeVisible();
@@ -206,9 +343,7 @@ test('trying to sleep on the bed turns the character away, and Frost’s poem po
 });
 
 for (const width of [320, 390, 430]) {
-	test(`the mobile bed offers a preview before reading the poem at ${width}px`, async ({
-		browser
-	}) => {
+	test(`the mobile bed opens the poem directly at ${width}px`, async ({ browser }) => {
 		const context = await browser.newContext({
 			viewport: { width, height: 844 },
 			isMobile: true,
@@ -224,68 +359,32 @@ for (const width of [320, 390, 430]) {
 		);
 		await page.touchscreen.tap(bed.x, bed.y);
 		const sheet = page.locator('dialog.poem');
-		const read = sheet.getByRole('button', { name: 'Read poem', exact: true });
 		const menu = page.getByRole('button', { name: 'Room menu', exact: true });
-		await expect(sheet.getByRole('heading', { name: 'Bed', exact: true })).toBeVisible();
-		expect(await sheet.evaluate((element) => element.matches(':modal'))).toBe(false);
-		await expect(sheet.locator('.verse')).toHaveCount(0);
-		await expect(read).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Movement joystick' })).toHaveCount(0);
-		await expect(menu).toBeHidden();
-		// Measure where the card settles, not partway through its slide-in.
-		await sheet.evaluate((dialog) => Promise.all(dialog.getAnimations().map((a) => a.finished)));
-		const box = (await sheet.boundingBox())!;
-		expect(box.x).toBeCloseTo(16, 0);
-		expect(box.width).toBeCloseTo(width - 32, 0);
-		expect(box.y + box.height).toBeCloseTo(824, 0);
-		await read.tap();
 		await expect(
 			sheet.getByRole('heading', { name: 'Stopping by Woods on a Snowy Evening' })
 		).toBeVisible();
 		expect(await sheet.evaluate((element) => element.matches(':modal'))).toBe(true);
 		expect((await sheet.boundingBox())!.height).toBeCloseTo(844 * 0.75, 0);
 		await expect(sheet).toContainText('Whose woods these are I think I know.');
-		const scroll = await sheet.evaluate((element) => {
-			element.scrollTop = 130;
-			return element.scrollTop;
-		});
-		await sheet.getByRole('button', { name: 'See room', exact: true }).tap();
-		await expect(read).toBeFocused();
-		await expect(sheet.locator('.verse')).toHaveCount(0);
-		await read.tap();
-		await expect.poll(() => sheet.evaluate((element) => element.scrollTop)).toBe(scroll);
-		await sheet.getByRole('button', { name: 'See room', exact: true }).tap();
+		await expect(page.getByRole('button', { name: 'Movement joystick' })).toHaveCount(0);
+		await expect(menu).toBeHidden();
+		await sheet.evaluate((element) => (element.scrollTop = element.scrollHeight));
+		await expect(
+			sheet.getByRole('button', { name: 'Close and return to the room' })
+		).toBeInViewport();
 		await page.setViewportSize({ width: 844, height: 390 });
 		await expect(sheet.locator('.verse')).toBeVisible();
 		await page.setViewportSize({ width, height: 844 });
-		await expect(read).toBeVisible();
-		expect(await sheet.evaluate((element) => element.matches(':modal'))).toBe(false);
+		await expect(sheet.locator('.verse')).toBeVisible();
+		expect(await sheet.evaluate((element) => element.matches(':modal'))).toBe(true);
 		await page.keyboard.press('Escape');
 		await expect(sheet).not.toBeVisible();
 		await expect(page.getByRole('button', { name: 'Movement joystick' })).toBeVisible();
 		await expect(menu).toBeVisible();
 		await page.locator('.enter-button').tap();
-		await expect(read).toBeVisible();
-		await expect(sheet.locator('.verse')).toHaveCount(0);
-		if (width === 390) {
-			// Switching objects keeps exactly one preview; returning to the bed still waits for Read.
-			await page.evaluate(() =>
-				(window as unknown as { __room: { visit(id: string): void } }).__room.visit('camera')
-			);
-			await expect(
-				page.getByRole('button', { name: 'Open Photography', exact: true })
-			).toBeVisible();
-			await expect(sheet).not.toBeVisible();
-			const bedAgain = await page.evaluate(() =>
-				(window as unknown as { __room: { project: (p: number[]) => Anchor } }).__room.project([
-					2.8, 0.7, 1.4
-				])
-			);
-			await page.touchscreen.tap(bedAgain.x, bedAgain.y);
-			await expect(read).toBeVisible();
-			await expect(page.locator('dialog[open]')).toHaveCount(1);
-			await expect(page).toHaveURL(/\/world\?diagnostics=1$/);
-		}
+		await expect(sheet.locator('.verse')).toBeVisible();
+		await expect(page.locator('dialog[open]')).toHaveCount(1);
+		await expect(page).toHaveURL(/\/world\?diagnostics=1$/);
 		await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
 		await expect(page.locator('canvas')).toBeFocused();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
@@ -361,6 +460,9 @@ test('an unavailable SoundCloud track keeps the playlist open and can recover', 
 test('the gramophone plays the playlist, with SoundCloud’s player over the hint card', async ({
 	page
 }) => {
+	// This walkthrough keeps WebGL animating through two playback sessions
+	// and a station visit. Leave each assertion at its normal five-second limit.
+	test.setTimeout(60_000);
 	const soundcloudRequests: string[] = [];
 	page.on('request', (request) => {
 		if (request.url().startsWith('https://w.soundcloud.com/'))
@@ -442,6 +544,20 @@ test('the gramophone plays the playlist, with SoundCloud’s player over the hin
 	await expect(page.getByRole('heading', { name: 'Pinned to the corkboard' })).toBeVisible();
 });
 
+async function fitsBetweenControls(page: Page) {
+	const dock = page.getByRole('region', { name: 'Gramophone' });
+	const playerBox = (await dock.boundingBox())!;
+	const stickBox = (await page.getByRole('button', { name: 'Movement joystick' }).boundingBox())!;
+	const enterBox = (await page.locator('.enter-button').boundingBox())!;
+	const menuBox = (await page
+		.getByRole('button', { name: 'Room menu', exact: true })
+		.boundingBox())!;
+	expect(playerBox.x).toBeGreaterThanOrEqual(stickBox.x + stickBox.width + 8);
+	expect(playerBox.x + playerBox.width).toBeLessThanOrEqual(enterBox.x - 8);
+	expect(playerBox.y).toBeCloseTo(enterBox.y, 0);
+	expect(playerBox.y + playerBox.height).toBeCloseTo(menuBox.y + menuBox.height, 0);
+}
+
 test('mobile music stays open until hidden, preserves playback, and reopens when switched on', async ({
 	browser
 }) => {
@@ -476,23 +592,11 @@ test('mobile music stays open until hidden, preserves playback, and reopens when
 	await expect(page.locator('.enter-button')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Room menu', exact: true })).toBeHidden();
 	await expect(hint).toBeHidden();
-	const fitsBetweenControls = async () => {
-		const playerBox = (await dock.boundingBox())!;
-		const stickBox = (await page.getByRole('button', { name: 'Movement joystick' }).boundingBox())!;
-		const enterBox = (await page.locator('.enter-button').boundingBox())!;
-		const menuBox = (await page
-			.getByRole('button', { name: 'Room menu', exact: true })
-			.boundingBox())!;
-		expect(playerBox.x).toBeGreaterThanOrEqual(stickBox.x + stickBox.width + 8);
-		expect(playerBox.x + playerBox.width).toBeLessThanOrEqual(enterBox.x - 8);
-		expect(playerBox.y).toBeCloseTo(enterBox.y, 0);
-		expect(playerBox.y + playerBox.height).toBeCloseTo(menuBox.y + menuBox.height, 0);
-	};
 	await playerFrame.evaluate((element) =>
 		element.setAttribute('data-playback-session', 'retained')
 	);
 	await dock.getByRole('button', { name: 'Hide player', exact: true }).tap();
-	await fitsBetweenControls();
+	await fitsBetweenControls(page);
 	await expect(musicButton).toHaveText('Show player');
 	await expect(musicButton).toBeFocused();
 	await expect(playerFrame).toBeHidden();
@@ -511,7 +615,7 @@ test('mobile music stays open until hidden, preserves playback, and reopens when
 	await page.keyboard.up('ArrowRight');
 	await expect(canvas).toHaveAttribute('data-x', position!);
 	await page.keyboard.press('Escape');
-	await fitsBetweenControls();
+	await fitsBetweenControls(page);
 	await expect(musicButton).toBeFocused();
 	await expect(playerFrame).toHaveAttribute('data-playback-session', 'retained');
 	await page.setViewportSize({ width: 844, height: 390 });
@@ -536,12 +640,29 @@ test('mobile music stays open until hidden, preserves playback, and reopens when
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await page.getByRole('button', { name: 'Close and return to the room' }).tap();
 	await expect(musicButton).toBeInViewport();
-	await fitsBetweenControls();
+	await fitsBetweenControls(page);
 	await expect(hint).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 	await musicButton.tap();
 	await dock.getByRole('button', { name: 'Stop', exact: true }).tap();
 	await expect(dock).not.toBeVisible();
+	await context.close();
+});
+
+test('starting mobile music cancels a pending camera visit and leaves the controls usable', async ({
+	browser
+}) => {
+	const context = await browser.newContext({
+		viewport: { width: 320, height: 844 },
+		isMobile: true,
+		hasTouch: true
+	});
+	const page = await context.newPage();
+	await stubSoundCloud(page);
+	await openRoom(page);
+	const dock = page.getByRole('region', { name: 'Gramophone' });
+	const playerFrame = dock.locator('iframe');
+	const hint = page.locator('.room-hint');
 	await openMenu(page);
 	await page.getByText('Little things in the room', { exact: true }).click();
 	// Starting music cancels a pending station visit, so the player remains usable.
@@ -556,7 +677,7 @@ test('mobile music stays open until hidden, preserves playback, and reopens when
 	await expect(page).toHaveURL(/\/world\?diagnostics=1$/);
 	await expect(hint).not.toContainText('Heading to');
 	await dock.getByRole('button', { name: 'Hide player', exact: true }).tap();
-	await fitsBetweenControls();
+	await fitsBetweenControls(page);
 	await context.close();
 });
 
@@ -832,6 +953,11 @@ test('mobile joystick stops on release, cancellation, blur and menus; Enter open
 	await stopped();
 	await page.keyboard.press('Escape');
 	await expect(stick).toBeEnabled();
+	// Touch events can run for different numbers of frames on CI. A drag may
+	// already have reached the right wall, so start the keyboard check on clear floor.
+	const center = await floor(page, 0, 0);
+	await page.touchscreen.tap(center.x, center.y);
+	await expect.poll(async () => Math.abs((await snapshot()).x)).toBeLessThan(0.02);
 	await stick.focus();
 	const beforeKeys = await snapshot();
 	await page.keyboard.down('ArrowRight');
@@ -850,7 +976,10 @@ test('mobile joystick stops on release, cancellation, blur and menus; Enter open
 		page.getByRole('button', { name: 'Explore Work & build', exact: true })
 	).toBeEnabled();
 	await page.getByRole('button', { name: 'Explore Work & build', exact: true }).tap();
-	await page.getByRole('button', { name: 'Open Work & build', exact: true }).tap();
+	await expect(
+		page.getByRole('heading', { name: 'Developer Relations Lead at Appwrite' })
+	).toBeVisible();
+	await expect(page.locator('dialog[open]')).toHaveCount(1);
 	await expect(stick).toHaveCount(0);
 	await expect(page.locator('.menu-button')).toBeHidden();
 	await page.getByRole('button', { name: 'Close and return to the room' }).tap();

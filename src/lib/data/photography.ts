@@ -1,3 +1,4 @@
+import { WALL_PRINTS } from '../world/layout';
 import urls from './pexels-photos.json';
 
 export interface Photograph {
@@ -9,6 +10,10 @@ export interface Photograph {
 
 // The camera Aditya shoots with (from the V3 brief). Per-photo EXIF is not published here.
 export const cameraBody = 'Fujifilm X-T30 II';
+export const cameraLenses = 'Fujifilm XF 18–55 mm f/2.8–4 zoom and a Viltrox 35 mm f/1.7 prime';
+// Each framed photo also has a 400px local fallback for the gallery.
+export const cameraPhotos = WALL_PRINTS.map(({ id }) => id);
+export const printSrc = (id: string) => `/room/prints/${id}.jpg`;
 export const pexelsProfile = 'https://www.pexels.com/@oberai';
 
 const properNouns: [RegExp, string][] = [

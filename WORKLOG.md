@@ -13,6 +13,33 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 15 December 2026 – Mirror spacing and desk lighting
+
+- Moved the shelf closer to the window and shifted the window and desk prints slightly left. Centred the mirror between the shelf and photography cabinet and lined up the print above it.
+- Turned the mirror towards the room camera. The floor ring and walk target now sit directly in front of the glass. The mobile About view fits the character and reflection above the reader.
+- Moved the lamp beside the notebook. The shade and warm spotlight aim at the pages. Refreshed the loading image and share preview.
+- Checked the reflection, floor marker and desk lighting in Chromium at 384 × 686 and 1440 × 1000. Added tests for mirror spacing and reflection at both camera angles. The production build and nine targeted browser tests passed. Physical phone checks remain open.
+
+## 14 December 2026 – Room lighting, surfaces, character and mobile navigation
+
+- Added wood grain, woven textiles, rounded upholstery, curtains and new furniture details. Shifted the main rug left and towards the window so the floor shows between it and the bed on both desktop and mobile.
+- Swapped the mirror and cabinet. The far right corner now holds the X-T30 II with its XF zoom mounted and the upright Viltrox prime. Both lenses are listed in the camera reader and on the photography page.
+- Hung six photographs on both walls. The two Toronto prints sit above the camera, Hawa Mahal above the door and the three Bengaluru photographs above the desk and mirror. Selecting a print opens its photo directly. Back returns to the same spot in the room.
+- Clear the photo selection with the history entry. A late close event can no longer empty a photo reopened with Forward.
+- Separated overlapping surfaces on the hairline, camera plates and cabinet top. The camera now interpolates the pan in screen space and uses the final reader position throughout the zoom.
+- Changed the joystick test to move back to clear floor before checking keyboard movement. A long drag on GitHub Actions had already reached the right wall. The mobile desk test now waits for the desk to return to its original screen position after closing Photography.
+- Separated the mobile music test for cancelling a pending camera visit from the playback and layout test. Their combined run on GitHub Actions timed out during the last layout measurement.
+- Timed the short walk to the bed with the browser clock so a slow runner cannot hold the key past the bed. Room tests retain DOM traces and a failure screenshot without capturing every frame during playback.
+- The early-entry test now waits for the welcome to become a modal while the scene script stays blocked. The desktop playback walkthrough repeatedly reached the 30-second test deadline during its final station visit on GitHub. A smaller viewport did not resolve it. Only this full walkthrough gets 60 seconds, with the original viewport and individual assertion timeouts.
+- Added soft shadows, projected daylight, and local lighting for the desk, display shelf and window. The room reuses its static shadow map after the first frame and skips it in Low power.
+- Gave the character a clean-shaven face and a small smile. Updated the loading and social images.
+- Mobile visitors now tap a station or press Enter nearby to open its reader directly. The bed opens the poem the same way. Removed the intermediate cards and their saved state, framed each object above its reader and kept the live clock in Now.
+- Framed the seated character above the Community & speaking reader on mobile. The touch test checks the view after Enter and after resizing between portrait and landscape.
+- Matched the character's stride and arm swing to distance travelled. Slower frames can take two collision steps, each capped at 50 ms. Tests cover walking at 10, 15, 30 and 60 fps and the steady-state triangle budget.
+- Verification passed for the production build, type checks, lint, sitemap and 38 unit tests. Chromium coverage includes direct touch and Enter interactions, scroll restoration at 320, 390 and 430px, screen rotation, keyboard focus, accessibility and analytics.
+- Counted actual static mesh shadow draws during movement. The browser test passed with one draw and caught 29 draws when caching was disabled in a separate build.
+- Physical phone performance and heat remain unverified. See [the phone checklist](docs/room.md#real-phone-test-not-yet-passed).
+
 ## 5 December 2026 – SvelteKit 3
 
 - Upgraded to SvelteKit 3.5.0 to clear the four SvelteKit 2 audit exceptions and the `cookie` override. Peers, checked with `npm view`: Svelte 5.60.2, Vite 8.4.1, `@sveltejs/vite-plugin-svelte` 7.3.3, TypeScript 6.0.3, and svelte-check 4.7.9. adapter-node 6.0.6 is still pinned exactly. TypeScript stays on 6.0: SvelteKit accepts 7.1, but svelte-check and typescript-eslint don't support it yet. With a fresh npm cache, `npm run audit` reports no advisories, so `scripts/audit.mjs` has no exceptions. [maintenance.md](docs/maintenance.md#framework-migration) has the details.
