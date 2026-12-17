@@ -172,6 +172,16 @@ test('tapping a shelf row opens its collection above the fold on a small phone',
 		const lower = await project('games');
 		expect(lower.y).toBeGreaterThan(12);
 		expect(lower.y).toBeLessThan((await sheet.boundingBox())!.y - 8);
+		const shortcuts = sheet.getByRole('navigation', { name: 'On the shelf' });
+		const other = row === 'games' ? 'Books' : 'Games';
+		await shortcuts.getByRole('button', { name: other }).press('Enter');
+		const heading = sheet.locator(`[data-row="${other.toLowerCase()}"]`);
+		await expect(heading).toBeFocused();
+		await expect(heading).toBeInViewport({ ratio: 1 });
+		const bar = (await shortcuts.boundingBox())!;
+		expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+		await shortcuts.getByRole('button', { name: 'Shelf' }).tap();
+		await expect(sheet).toHaveJSProperty('scrollTop', 0);
 		await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
 		await expect(sheet).toHaveCount(0);
 	}
