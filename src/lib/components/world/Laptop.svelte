@@ -9,14 +9,16 @@
 	<div class="display">
 		<label
 			>Projects
-			<select aria-label="Project on the laptop" bind:value={visit.project}>
+			<select data-row="projects" aria-label="Project on the laptop" bind:value={visit.project}>
 				{#each projects as project, i (project.slug)}<option value={i}>{project.name}</option
 					>{/each}
 			</select>
 		</label>
 		<div aria-live="polite" data-content-type="project" data-content-id={'project-' + current.slug}>
+			<h3>{current.name}</h3>
 			<small>{current.technologies.slice(0, 3).join(' · ')}</small>
 			<p>{current.overview}</p>
+			<p>{current.outcome}</p>
 			<a href={current.detail ? projectPagePath(current.slug) : '/projects#' + current.slug}
 				>Open project →</a
 			>
@@ -63,6 +65,11 @@
 		flex: 1;
 		min-height: 44px;
 		border: 0;
+	}
+	h3 {
+		font-size: 1.4rem;
+		margin: 6px 0;
+		color: inherit;
 	}
 	small {
 		font: 0.81rem/1.4 monospace;

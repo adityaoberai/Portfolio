@@ -96,7 +96,10 @@
 		room?.setProject(projects[keepsakes.project % projects.length].name);
 	});
 	function switchDesk(id: 'desk' | 'notebook') {
-		if (open === id) return;
+		if (open === id) {
+			dialog.scrollTop = 0;
+			return;
+		}
 		if (open) scrollPositions.set(open, dialog.scrollTop);
 		// The laptop and notebook are two views of one desk. Preserve whether the
 		// visitor arrived by a shared link or by walking across the room.
@@ -234,7 +237,7 @@
 		}
 		remember();
 	}
-	function jumpToRow(row: ShelfRow) {
+	function jumpToRow(row: ShelfRow | 'projects') {
 		const heading = dialog.querySelector<HTMLElement>(`[data-row="${row}"]`);
 		const bar = dialog.querySelector('.sheet-top');
 		if (!heading || !bar) return;
@@ -937,8 +940,9 @@
 					<button onclick={() => jumpToRow('games')}>Games</button>
 				</nav>
 			{:else if open === 'desk' || open === 'notebook'}
-				<nav aria-label="At the desk">
+				<nav aria-label="At the desk" class="desk-tabs">
 					<button aria-pressed={open === 'desk'} onclick={() => switchDesk('desk')}>Laptop</button>
+					{#if open === 'desk'}<button onclick={() => jumpToRow('projects')}>Projects</button>{/if}
 					<button aria-pressed={open === 'notebook'} onclick={() => switchDesk('notebook')}
 						>Notebook</button
 					>
@@ -1026,6 +1030,12 @@
 		text-underline-offset: 4px;
 		cursor: pointer;
 		font: 500 0.875rem var(--font-ui);
+	}
+	@media (max-width: 365px) {
+		.sheet-top nav.desk-tabs button {
+			padding-inline: 4px;
+			font-size: 0.8125rem;
+		}
 	}
 	.sheet-top nav button[aria-pressed='true'] {
 		font-weight: 700;

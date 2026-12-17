@@ -72,8 +72,6 @@
 
 	{#if id === 'camera' && room}
 		<Viewfinder {room} {visit} />
-	{:else if id === 'desk'}
-		<Laptop {visit} />
 	{:else if id === 'window' && room}
 		<div class="weather">
 			<button aria-pressed={visit.rain} onclick={() => (visit.rain = !visit.rain)}
@@ -220,7 +218,9 @@
 				</ul>
 			{/if}
 		{:else if block.type === 'feature'}
-			{#if block.style === 'aside'}
+			{#if id === 'desk' && block.artifact.type === 'project'}
+				<Laptop {visit} />
+			{:else if block.style === 'aside'}
 				<p
 					class="aside"
 					data-content-type={block.artifact.type}

@@ -71,7 +71,10 @@ test('the desk remembers pages and projects and the window only plays audio on r
 	await button(page, 'Next essay').tap();
 	await expect(page.locator('.turn')).toContainText('2 / 3');
 	await button(page, 'Laptop').tap();
+	await button(page, 'Projects').tap();
 	const projects = page.getByLabel('Project on the laptop');
+	await expect(projects).toBeFocused();
+	await expect(projects).toBeInViewport({ ratio: 1 });
 	await projects.selectOption({ label: 'AI Crystal Ball' });
 	await expect(page.locator('.laptop')).toContainText('GitHub profile');
 	await button(page, 'Notebook').tap();
