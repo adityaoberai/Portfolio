@@ -855,7 +855,7 @@
 			The interactive room needs JavaScript. <a href="/index">See it on paper →</a>
 		</p></noscript
 	>
-	<div class="top" bind:this={topEl}>
+	<div class="top" class:zoomed={status === 'ready' && roomState?.zoomed} bind:this={topEl}>
 		<V3Header overlay menu={roomMenu} />
 		{#if diagnostics && roomState}<output class="diagnostics"
 				>{roomState.calls} draws · {roomState.triangles} triangles · DPR {roomState.dpr} · {roomState.frames}
@@ -1170,6 +1170,7 @@
 	.top :global(button) {
 		pointer-events: auto;
 	}
+	.top.zoomed :global(.identity),
 	.inspecting .top :global(.identity) {
 		visibility: hidden;
 	}

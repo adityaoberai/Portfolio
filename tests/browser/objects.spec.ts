@@ -119,14 +119,23 @@ test('inspect a card, turn over a game case and explore the suitcase', async ({ 
 test('a portrait walk follows the character until overview is selected', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await page.goto('/world');
+	const name = page.locator('.top .identity');
 	await expect(button(page, 'Closer')).toBeVisible();
+	await expect(name).toBeVisible();
+	const header = await page.locator('.top').boundingBox();
 	await page.keyboard.down('ArrowUp');
 	await expect(button(page, 'Overview')).toBeVisible();
 	await page.keyboard.up('ArrowUp');
+	await expect(name).toBeHidden();
+	expect(await page.locator('.top').boundingBox()).toEqual(header);
 	await button(page, 'Overview').tap();
 	await expect(button(page, 'Follow')).toBeVisible();
+	await expect(name).toBeVisible();
+	await button(page, 'Follow').tap();
+	await expect(name).toBeHidden();
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await expect(button(page, 'Follow')).toBeHidden();
+	await expect(name).toBeVisible();
 });
 
 test('mobile Shoot opens a full-screen camera directly, with one step to the room or gallery', async ({

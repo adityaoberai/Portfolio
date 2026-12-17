@@ -15,6 +15,7 @@
 
 ## 17 December 2026 – A visit to the room
 
+- Hid the name during mobile follow and the return zoom. The header keeps its height so the room and controls stay in place. Added checks for automatic and manual follow, Overview and reduced motion.
 - Made the welcome share the screen with the room. Added portrait follow and overview controls and touch actions that change with the nearby object. On paper retains its own route and loading path.
 - Added an in-room X-T30 II viewfinder with the 18–55 mm zoom and fixed 35 mm lens. Visitors can save a JPEG or pin one photo to the 3D corkboard for this tab.
 - Made Shoot open the full-screen camera in one tap. Added a Gallery shortcut and 360-degree panning with a camera-only ceiling and two walls. Rebuilt the shelf joints to remove overlapping faces and moved the backing clear of the skirting.

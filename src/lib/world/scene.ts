@@ -119,6 +119,7 @@ export interface RoomState {
 	z: number;
 	moving: boolean;
 	following: boolean;
+	zoomed: boolean;
 	near: StationId | null;
 	// A little thing to walk up to (the bed, the gramophone), when it's nearer than
 	// any station.
@@ -816,6 +817,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		options.onState({
 			...position(),
 			following,
+			// Follow ends before the camera finishes pulling back to the overview.
+			zoomed: following || view.zoom > 1,
 			moving: Boolean(path.length || keys.size || stick.x || stick.y),
 			near: near?.id ?? null,
 			nearCuriosity: nearCuriosity?.id ?? null,
