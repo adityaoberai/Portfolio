@@ -192,3 +192,40 @@ test('a mobile reader can reveal the room or expand without reopening or losing 
 	await expect.poll(height).toBeCloseTo(initial, 0);
 	await expect(sheet).toHaveJSProperty('scrollTop', 180);
 });
+
+test('swiping the header moves one step and never activates the button underneath', async ({
+	page
+}) => {
+	await page.goto('/world#corkboard');
+	const sheet = page.locator('dialog.sheet[open]');
+	await expect(sheet).toBeVisible();
+	const input = await page.context().newCDPSession(page);
+	const header = sheet.locator('.sheet-top');
+	const closeButton = button(page, 'Close and return to the room');
+	const height = async () => (await sheet.boundingBox())!.height;
+	const initial = await height();
+	async function swipe(distance: number, from = header) {
+		const box = (await from.boundingBox())!;
+		const x = box.x + box.width / 2;
+		const y = box.y + box.height / 2;
+		await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+		for (const fraction of [0.5, 1]) {
+			await input.send('Input.dispatchTouchEvent', {
+				type: 'touchMove',
+				touchPoints: [{ x, y: y + distance * fraction }]
+			});
+		}
+		await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await expect(sheet).toBeVisible();
+	}
+	await swipe(12);
+	expect(await height()).toBeCloseTo(initial, 0);
+	await swipe(80, closeButton);
+	await expect.poll(height).toBeLessThan(320);
+	await swipe(-80);
+	await expect.poll(height).toBeCloseTo(initial, 0);
+	await swipe(-80, closeButton);
+	await expect.poll(height).toBeGreaterThan(800);
+	await close(page);
+	await input.detach();
+});
