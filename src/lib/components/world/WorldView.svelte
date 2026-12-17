@@ -9,6 +9,10 @@
 	import PhotoGallery from '#lib/components/PhotoGallery.svelte';
 	import StationPanel from './StationPanel.svelte';
 	import RoomJoystick from './RoomJoystick.svelte';
+	import { Visit } from '#lib/world/visit.svelte.ts';
+	import { projects } from '#lib/data/projects.ts';
+	import { rainSound } from '#lib/world/sound.ts';
+	import Luggage from './Luggage.svelte';
 	import WelcomeDialog from './WelcomeDialog.svelte';
 	import { curiosities, panels, page as copy, stationById, stations } from '#lib/data/room.ts';
 	import type { Curiosity } from '#lib/data/world.ts';
@@ -36,7 +40,70 @@
 	let menuOpen = $state(false);
 	let dialog: HTMLDialogElement;
 	let poemDialog: HTMLDialogElement;
-	let room: RoomController | undefined;
+	let room = $state.raw<RoomController>();
+	const keepsakes = new Visit();
+	let hydrated = $state(false);
+	let luggage = $state(false);
+	let audio = $state.raw<AudioContext>();
+	let audioError = $state(false);
+	let wide = $state(false);
+	const actions: Record<StationId, string> = {
+		desk: 'Work',
+		notebook: 'Read',
+		corkboard: 'Sit',
+		lanyards: 'Look',
+		shelf: 'Browse',
+		camera: 'Shoot',
+		door: 'Contact',
+		window: 'Look',
+		mirror: 'About'
+	};
+	function toggleSound() {
+		if (audio) {
+			void audio.close();
+			audio = undefined;
+			return;
+		}
+		audioError = false;
+		try {
+			const context = rainSound();
+			audio = context;
+			void context.resume().catch(() => {
+				if (audio === context) {
+					audioError = true;
+					void context.close();
+					audio = undefined;
+				}
+			});
+		} catch {
+			audioError = true;
+		}
+	}
+	function visibility() {
+		if (document.hidden) void audio?.suspend();
+		else void audio?.resume();
+	}
+	$effect(() => {
+		if (hydrated) keepsakes.save();
+	});
+	$effect(() => {
+		room?.setRain(keepsakes.rain);
+	});
+	$effect(() => {
+		room?.setPin(keepsakes.pin);
+	});
+	$effect(() => {
+		room?.setProject(projects[keepsakes.project % projects.length].name);
+	});
+	function switchDesk(id: 'desk' | 'notebook') {
+		if (open === id) return;
+		if (open) scrollPositions.set(open, dialog.scrollTop);
+		// The laptop and notebook are two views of one desk. Preserve whether the
+		// visitor arrived by a shared link or by walking across the room.
+		setPanelEntry(`#${id}`, true, { ...panelEntry().state, roomPanel: id });
+		if (room) room.reveal(id);
+		else void showStation(id);
+	}
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
 	let reducedMotion = $state(false);
 	let lowQuality = $state(false);
@@ -69,6 +136,17 @@
 	const nearHint = $derived(
 		nearThing && (nearThing.music && musicOn ? nearThing.music.stop : nearThing.use)
 	);
+	const action = $derived(
+		near
+			? actions[near.id]
+			: nearThing?.music
+				? musicOn
+					? 'Stop'
+					: 'Play'
+				: nearThing
+					? 'Read'
+					: 'Explore'
+	);
 	const selected = $derived(pending ? stationById[pending] : null);
 	const touchControls = $derived(narrow || coarse);
 	const playerRowOpen = $derived(touchControls && musicOn && playerExpanded && !open && !poemOf);
@@ -86,7 +164,8 @@
 		else musicButton?.focus(quietFocus);
 	}
 	$effect(() => {
-		if (status === 'ready' && !open && !poemOf) room?.setPaused(playerRowOpen || viewingPrint);
+		if (status === 'ready' && !open && !poemOf)
+			room?.setPaused(playerRowOpen || viewingPrint || luggage);
 	});
 	function moveWithJoystick(direction: { x: number; y: number }) {
 		room?.setMovement(direction);
@@ -339,8 +418,10 @@
 		);
 	}
 	function changeRoomSetting(setting: 'view' | 'low_power' | 'less_motion', value = false) {
-		if (setting === 'view') room?.reset();
-		else if (setting === 'low_power') room?.setLowQuality(value);
+		if (setting === 'view') {
+			wide = false;
+			room?.reset();
+		} else if (setting === 'low_power') room?.setLowQuality(value);
 		else room?.setReducedMotion(value);
 		trackEvent('room_setting_changed', {
 			setting,
@@ -382,6 +463,12 @@
 		if (item.poem) return void showPoem(id);
 		if (item.music) return setMusic(!musicOn);
 		trackEvent('room_curiosity_opened', { curiosity: id });
+		if (id === 'suitcase') {
+			room?.cancelVisit();
+			luggage = true;
+			hover = null;
+			return;
+		}
 		note = item;
 		window.clearTimeout(noteTimer);
 		noteTimer = window.setTimeout(() => (note = null), 5000);
@@ -485,6 +572,9 @@
 		if (disposed || !room || !frameEl) return;
 		const height = frameEl.clientHeight;
 		const small = frameEl.clientWidth <= 820;
+		const welcomeCard = welcoming
+			? frameEl.querySelector('dialog[aria-labelledby="welcome-title"]')?.getBoundingClientRect()
+			: null;
 		const stacked = small && (height >= frameEl.clientWidth || Boolean(open) || Boolean(poemOf));
 		const inspecting = Boolean(open || poemOf);
 		const cornerTop = cornerEl.getBoundingClientRect().top;
@@ -495,17 +585,21 @@
 		const headerBottom = topEl.getBoundingClientRect().bottom;
 		frameEl.style.setProperty('--room-header-bottom', `${headerBottom}px`);
 		room.setInsets(
-			stacked
-				? {
-						top: inspecting ? 8 : headerBottom + 8,
-						bottom: inspecting ? 16 : Math.max(24, height - cornerTop + 12),
-						units: 9.4
-					}
-				: {
-						top: inspecting ? 80 : headerBottom * 0.5,
-						bottom: compactPlayer || playerRowOpen ? Math.max(24, height - cornerTop + 12) : 24,
-						units: 8.6
-					}
+			welcomeCard &&
+				welcomeCard.bottom >= height - 1 &&
+				welcomeCard.width >= Math.min(500, frameEl.clientWidth - 10)
+				? { top: headerBottom + 4, bottom: height - welcomeCard.top + 6, units: 8.6 }
+				: stacked
+					? {
+							top: inspecting ? 8 : headerBottom + 8,
+							bottom: inspecting ? 16 : Math.max(24, height - cornerTop + 12),
+							units: 9.4
+						}
+					: {
+							top: inspecting ? 80 : headerBottom * 0.5,
+							bottom: compactPlayer || playerRowOpen ? Math.max(24, height - cornerTop + 12) : 24,
+							units: 8.6
+						}
 		);
 		const sheet =
 			dialog.open && inspecting ? dialog : poemDialog.open && inspecting ? poemDialog : null;
@@ -526,6 +620,7 @@
 		if (status === 'ready') {
 			void open;
 			void poemOf;
+			void welcoming;
 			void playerExpanded;
 			void compactPlayer;
 			void playerRowOpen;
@@ -535,6 +630,9 @@
 	});
 	onMount(() => {
 		let cancelled = false;
+		keepsakes.load();
+		hydrated = true;
+		document.addEventListener('visibilitychange', visibility);
 		saved = readJourney();
 		lastStation = saved?.station ?? null;
 		const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -563,6 +661,8 @@
 		[frameEl, topEl, cornerEl, menuButton, dialog, poemDialog].forEach((el) =>
 			observer.observe(el)
 		);
+		const welcomeCard = frameEl.querySelector('dialog[aria-labelledby="welcome-title"]');
+		if (welcomeCard) observer.observe(welcomeCard);
 		const timeout = window.setTimeout(() => {
 			if (status === 'loading') status = 'error';
 		}, 15000);
@@ -601,6 +701,8 @@
 		return () => {
 			// beforeNavigate saved the live dialog. At teardown its scroll layout is gone.
 			disposed = true;
+			document.removeEventListener('visibilitychange', visibility);
+			void audio?.close();
 			cancelled = true;
 			observer.disconnect();
 			window.clearTimeout(timeout);
@@ -638,8 +740,9 @@
 
 <section
 	class="world"
+	class:arriving={welcoming}
 	class:row-panel={playerRowOpen}
-	class:inspecting={Boolean(open || poemOf)}
+	class:inspecting={Boolean(open || poemOf || luggage)}
 	aria-labelledby={welcoming ? undefined : 'world-title'}
 	bind:this={frameEl}
 >
@@ -724,13 +827,13 @@
 				>
 					{#if selected}<p role="status">Heading to <strong>{selected.area}</strong>…</p>
 					{:else if near && touchControls}<p>
-							<strong>{near.area}</strong><span>Enter to explore</span>
+							<strong>{near.area}</strong><span>{near.short}</span>
 						</p>
 					{:else if near}<button onclick={() => visit(near.id)}
 							>{near.area}<span>{coarse ? 'Tap to explore' : 'E to explore'}</span></button
 						>
 					{:else if nearThing && nearHint && touchControls}<p>
-							<strong>{nearHint.title}</strong><span>Enter to explore</span>
+							<strong>{nearHint.title}</strong>
 						</p>
 					{:else if nearThing && nearHint}<button
 							onclick={() => showCuriosity(roomState!.nearCuriosity!)}
@@ -748,16 +851,31 @@
 								disabled={menuOpen || Boolean(pending)}
 								onmove={moveWithJoystick}
 							/>{/if}
+						{#if narrow && joystickAvailable && !compactPlayer && !reducedMotion && !lowQuality}
+							<button
+								class="zoom"
+								onclick={() => {
+									if (roomState?.following) {
+										room?.overview();
+										wide = true;
+									} else {
+										wide = false;
+										room?.follow();
+									}
+								}}>{roomState?.following ? 'Overview' : wide ? 'Follow' : 'Closer'}</button
+							>
+						{/if}
 						<div class="touch-actions" class:with-enter={joystickAvailable}>
 							{#if joystickAvailable}<button
 									class="enter-button"
-									disabled={menuOpen || Boolean(pending) || (!near && !nearThing)}
+									disabled={menuOpen || Boolean(pending)}
 									aria-label={near
-										? `Explore ${near.area}`
+										? `${action} · ${near.area}`
 										: nearThing
-											? `Use ${nearThing.label}`
-											: 'Enter (move near an object)'}
-									onclick={enterNearby}>Enter</button
+											? `${action} · ${nearThing.label}`
+											: 'Explore the room'}
+									onclick={() => (near || nearThing ? enterNearby() : menu.showPopover())}
+									>{action}</button
 								>{/if}
 						</div>
 					</div>{/if}
@@ -785,6 +903,13 @@
 	<p class="sr-only" aria-live="polite">{musicNews}</p>
 </section>
 
+{#if luggage}<Luggage
+		visit={keepsakes}
+		close={() => {
+			luggage = false;
+			backToRoom();
+		}}
+	/>{/if}
 {#if !open && prints.length}
 	<PhotoGallery photos={prints} scope="room-prints" viewerOnly />
 {/if}
@@ -792,7 +917,7 @@
 <dialog
 	bind:this={dialog}
 	class="sheet"
-	class:framed={open === 'corkboard' || open === 'shelf'}
+	class:framed={open === 'corkboard' || open === 'shelf' || open === 'window'}
 	data-contact-section={open === 'door' ? 'room' : undefined}
 	data-analytics-section={open ? `room_${open}` : undefined}
 	oncancel={(event) => {
@@ -811,15 +936,30 @@
 					<button onclick={() => jumpToRow('books')}>Books</button>
 					<button onclick={() => jumpToRow('games')}>Games</button>
 				</nav>
-			{:else}
-				<span class="sheet-context">{stationById[open]?.area ?? 'In the room'}</span>
-			{/if}
+			{:else if open === 'desk' || open === 'notebook'}
+				<nav aria-label="At the desk">
+					<button aria-pressed={open === 'desk'} onclick={() => switchDesk('desk')}>Laptop</button>
+					<button aria-pressed={open === 'notebook'} onclick={() => switchDesk('notebook')}
+						>Notebook</button
+					>
+				</nav>
+			{:else}<span class="sheet-context">{stationById[open]?.area ?? 'In the room'}</span>{/if}
 			<button class="close" onclick={dismissStation} aria-label="Close and return to the room"
 				>Close ×</button
 			>
 		</div>
 		<div class="sheet-content">
-			<StationPanel id={open} />
+			<StationPanel
+				id={open}
+				{room}
+				visit={keepsakes}
+				reduced={reducedMotion}
+				sound={Boolean(audio)}
+				{toggleSound}
+			/>
+			{#if audioError && open === 'window'}<p role="alert">
+					This browser couldn’t play the rain sounds.
+				</p>{/if}
 			<button class="back-button" onclick={dismissStation}>← Back to the room</button>
 		</div>{/if}
 </dialog>
@@ -854,6 +994,49 @@
 </dialog>
 
 <style>
+	@media (min-width: 961px) {
+		.arriving canvas,
+		.arriving .fallback {
+			left: auto;
+			width: calc(100% - min(370px, 36vw) - 5vw);
+		}
+	}
+	@media (max-height: 500px) and (orientation: landscape) and (max-width: 960px) {
+		.arriving canvas,
+		.arriving .fallback {
+			left: auto;
+			width: 55%;
+		}
+	}
+	.arriving .top :global(.header-actions) {
+		visibility: hidden;
+	}
+
+	.arriving .corner,
+	.arriving .menu-button {
+		visibility: hidden;
+	}
+	.zoom {
+		margin-inline: auto;
+		align-self: center;
+		pointer-events: auto;
+		min-height: 44px;
+		color: var(--color-accent);
+		text-decoration: underline;
+		text-underline-offset: 4px;
+		cursor: pointer;
+		font: 500 0.875rem var(--font-ui);
+	}
+	.sheet-top nav button[aria-pressed='true'] {
+		font-weight: 700;
+		text-decoration: none;
+	}
+	@media (orientation: landscape) {
+		.zoom {
+			display: none;
+		}
+	}
+
 	.world {
 		position: fixed;
 		inset: 0;

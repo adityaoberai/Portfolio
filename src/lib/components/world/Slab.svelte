@@ -3,18 +3,33 @@
 	// or an abstract face without one). The tilt is decorative and off for reduced motion.
 	let {
 		name,
+		inspect = false,
+		reduced = false,
 		grade = 'FAVOURITE',
 		caption,
 		image,
 		alt
-	}: { name: string; grade?: string; caption?: string; image?: string; alt?: string } = $props();
+	}: {
+		inspect?: boolean;
+		reduced?: boolean;
+		name: string;
+		grade?: string;
+		caption?: string;
+		image?: string;
+		alt?: string;
+	} = $props();
 	import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from '#lib/data/collection.ts';
 
 	let rx = $state(0);
 	let ry = $state(0);
 
 	function move(event: PointerEvent) {
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (
+			(event.target as Element).closest('label') ||
+			reduced ||
+			window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		)
+			return;
 		const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
 		ry = ((event.clientX - rect.left) / rect.width - 0.5) * 14;
 		rx = -((event.clientY - rect.top) / rect.height - 0.5) * 14;
@@ -25,7 +40,7 @@
 	}
 </script>
 
-<figure class="slab" onpointermove={move} onpointerleave={leave}>
+<figure class="slab" class:inspect class:reduced onpointermove={move} onpointerleave={leave}>
 	<div class="case" style="--rx: {rx}deg; --ry: {ry}deg; --shine: {50 + ry * 3}%">
 		<div class="label">
 			<span>{name.toUpperCase()}</span><span>{grade}</span>
@@ -49,10 +64,51 @@
 			</div>
 		{/if}
 	</div>
+	{#if inspect && !reduced}<label
+			>Tilt the card<input type="range" min="-18" max="18" bind:value={ry} /></label
+		>{/if}
 	<figcaption>{caption ?? `A ${name} slab in pride of place on the shelf.`}</figcaption>
 </figure>
 
 <style>
+	.inspect .case {
+		width: min(98%, 42dvh);
+		margin: 8px auto 16px;
+		position: relative;
+		overflow: hidden;
+	}
+	.inspect .case::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: linear-gradient(
+			115deg,
+			transparent calc(var(--shine) - 20%),
+			#fff9d93b var(--shine),
+			transparent calc(var(--shine) + 20%)
+		);
+	}
+	.inspect .photo {
+		touch-action: pan-y;
+	}
+	.inspect.reduced .case {
+		transform: none;
+		transition: none;
+	}
+	label {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		font: 0.9rem var(--font-ui);
+	}
+	input {
+		accent-color: var(--color-accent);
+		min-height: 44px;
+		width: 50%;
+	}
+
 	.slab {
 		perspective: 700px;
 		margin: 0;

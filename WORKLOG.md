@@ -13,6 +13,14 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 17 December 2026 – A visit to the room
+
+- Made the welcome share the screen with the room. Added portrait follow and overview controls and touch actions that change with the nearby object. On paper retains its own route and loading path.
+- Added an in-room X-T30 II viewfinder with the 18–55 mm zoom and fixed 35 mm lens. Visitors can save a JPEG or pin one photo to the 3D corkboard for this tab.
+- Connected the laptop screen to the project list, added page turns for essays, close inspection for cards and game cases, and four luggage tags with existing photos and talks. Case notes describe the games without attributing memories to Aditya.
+- Added simulated rain, independently controlled rain audio, shifting curtains, occasional glances and a laptop cursor. Reduced motion and low power suppress these visual effects.
+- Verified a production build in Chromium with touch emulation, including short-screen framing, keyboard controls, pin persistence and removals, desk switching, and opt-in audio controls. Physical phone performance and audio quality remain unverified.
+
 ## 17 December 2026 – Games on the bottom shelf
 
 - Kept the six books on the third row. Replaced the decorative boxes below them with 12 PC cases and one Nintendo Switch case. Vice City and Breath of the Wild face outwards. The spines use the room’s existing surface texture.

@@ -874,24 +874,24 @@ export function buildBedroom(lit: Batch) {
 	});
 }
 
-// The head and torso move together. Arms and legs pivot separately.
-export function buildCharacterBody(b: Batch) {
+// Pass a separate head batch for the neck pivot. The static model uses one batch.
+export function buildCharacterBody(b: Batch, head: Batch = b) {
 	b.box('#dfd1ab', [0, 0.54, 0], [0.48, 0.4, 0.27]);
 	b.box('#a18865', [0, 0.68, 0.138], [0.08, 0.08, 0.01], [0, 0, Math.PI / 4]);
 	// Tuck the forehead and back hair inside the crown. Coplanar faces here
 	// flicker as the camera moves, especially across the front hairline.
-	b.box('#b6815f', [0, 0.91, 0], [0.41, 0.36, 0.35]);
-	b.box('#393a31', [0, 1.15, -0.015], [0.46, 0.13, 0.42]);
-	b.box('#393a31', [0, 1.02, -0.175], [0.43, 0.17, 0.08]);
+	head.box('#b6815f', [0, 0.91, 0], [0.41, 0.36, 0.35]);
+	head.box('#393a31', [0, 1.15, -0.015], [0.46, 0.13, 0.42]);
+	head.box('#393a31', [0, 1.02, -0.175], [0.43, 0.17, 0.08]);
 	// A small smile, with the chin left clear.
-	b.box('#7e4737', [0, 0.835, 0.177], [0.09, 0.014, 0.008]);
+	head.box('#7e4737', [0, 0.835, 0.177], [0.09, 0.014, 0.008]);
 	for (const side of [-1, 1])
-		b.box('#7e4737', [side * 0.052, 0.841, 0.177], [0.022, 0.014, 0.008], [0, 0, side * 0.52]);
+		head.box('#7e4737', [side * 0.052, 0.841, 0.177], [0.022, 0.014, 0.008], [0, 0, side * 0.52]);
 	for (const x of [-0.105, 0.105]) {
-		b.box('#303b32', [x, 0.97, 0.184], [0.17, 0.11, 0.025]);
-		b.box('#c4c7aa', [x, 0.977, 0.202], [0.11, 0.055, 0.012]);
+		head.box('#303b32', [x, 0.97, 0.184], [0.17, 0.11, 0.025]);
+		head.box('#c4c7aa', [x, 0.977, 0.202], [0.11, 0.055, 0.012]);
 	}
-	b.box('#303b32', [0, 0.98, 0.19], [0.06, 0.026, 0.02]);
+	head.box('#303b32', [0, 0.98, 0.19], [0.06, 0.026, 0.02]);
 }
 
 export function buildArm(b: Batch) {
@@ -922,6 +922,22 @@ const towers: [number, number, number][] = [
 	[-1.66, 0.12, 0.3]
 ];
 
+export function buildCurtains(lit: Batch) {
+	for (const side of [-1, 1]) {
+		for (let fold = 0; fold < 4; fold++) {
+			const x = side * (0.645 + fold * 0.06);
+			lit.add(
+				'box',
+				fold % 2 ? '#d1bc91' : '#f3e1b9',
+				[x, -0.72, 0],
+				[0.083, 1.4, 0.038],
+				[0, fold % 2 ? 0.55 : -0.55, 0],
+				'linen'
+			);
+		}
+	}
+}
+
 export function buildWindow(lit: Batch) {
 	toWindow(lit, () => windowArt(lit));
 }
@@ -929,19 +945,6 @@ export function buildWindow(lit: Batch) {
 function windowArt(lit: Batch) {
 	// A pair of gathered curtains, pulled back from the skyline.
 	lit.cylinder('#624733', [DRAWN_AT, 2.73, -2.83], 0.018, 1.84, [0, 0, Math.PI / 2]);
-	for (const side of [-1, 1]) {
-		for (let fold = 0; fold < 4; fold++) {
-			const x = DRAWN_AT + side * (0.645 + fold * 0.06);
-			lit.add(
-				'box',
-				fold % 2 ? '#d1bc91' : '#f3e1b9',
-				[x, 2.01, -2.83],
-				[0.083, 1.4, 0.038],
-				[0, fold % 2 ? 0.55 : -0.55, 0],
-				'linen'
-			);
-		}
-	}
 	lit.wood('#a17b58', [DRAWN_AT, WINDOW.y, -2.98], [1.42, 1.32, 0.06]);
 	towers.forEach(([x, w, h], i) =>
 		lit.box(i % 2 ? '#7f958b' : '#6f857c', [x, skylineBase + h / 2, -2.938], [w, h, 0.006])

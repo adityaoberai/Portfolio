@@ -1,7 +1,10 @@
+import { mountPrint, viewfinder, type Composition } from './camera';
+import { rainTexture } from './weather';
 import { focusViewport, type PanelBounds } from './viewport';
 import type { RoomPosition } from './journey';
 import {
 	AdditiveBlending,
+	CanvasTexture,
 	AlwaysStencilFunc,
 	EqualStencilFunc,
 	KeepStencilOp,
@@ -47,6 +50,7 @@ import {
 	buildArm,
 	buildBedroom,
 	buildCharacterBody,
+	buildCurtains,
 	buildCityLights,
 	buildCollection,
 	buildCorkboard,
@@ -113,6 +117,7 @@ export interface RoomState {
 	x: number;
 	z: number;
 	moving: boolean;
+	following: boolean;
 	near: StationId | null;
 	// A little thing to walk up to (the bed, the gramophone), when it's nearer than
 	// any station.
@@ -280,6 +285,36 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	lid.add(display);
 	desk.add(lid);
 	roomRoot.add(deskPlacement);
+	// The directory on the lid echoes the selection in the accessible project browser.
+	const desktop = document.createElement('canvas');
+	desktop.width = 384;
+	desktop.height = 218;
+	const desktopMap = new CanvasTexture(desktop);
+	desktopMap.colorSpace = SRGBColorSpace;
+	textures.push(desktopMap);
+	const projectScreen = new Mesh(plane, own(new MeshBasicMaterial({ map: desktopMap })));
+	projectScreen.scale.set(0.456, 0.265, 1);
+	projectScreen.position.set(0, LAPTOP.lid / 2, 0.006);
+	projectScreen.visible = false;
+	lid.add(projectScreen);
+	function setProject(name: string) {
+		const ctx = desktop.getContext('2d');
+		if (!ctx) return;
+		ctx.fillStyle = '#183329';
+		ctx.fillRect(0, 0, 384, 218);
+		ctx.fillStyle = '#f8d89a';
+		ctx.font = 'bold 37px sans-serif';
+		ctx.fillText(name, 22, 69, 342);
+		ctx.fillStyle = '#bdd8c4';
+		for (const [i, width] of [320, 260, 290].entries()) ctx.fillRect(24, 95 + i * 21, width, 8);
+		desktopMap.needsUpdate = true;
+		projectScreen.visible = true;
+		requestFrame();
+	}
+	const cursor = new Mesh(plane, own(new MeshBasicMaterial({ color: '#fffbdc' })));
+	cursor.position.set(-0.196, 0.074, 0.007);
+	cursor.scale.set(0.006, 0.025, 1);
+	lid.add(cursor);
 	const lamp = new SpotLight('#ffcb88', 0, 1.1, Math.PI / 3.6, 0.65);
 	lamp.position.copy(DESK_LAMP.bulb);
 	lamp.target.position.copy(DESK_LAMP.pages);
@@ -310,8 +345,53 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const cityLights = new Mesh(keep(lightsBatch.build()), cityLightsMaterial);
 	cityLights.position.z = 3;
 	windowPlacement.add(cityLights);
+	const fabric = new Batch('surfaces');
+	buildCurtains(fabric);
+	const curtains = new Mesh(keep(fabric.build()), roomMaterial);
+	curtains.position.set(WINDOW.x, 2.73, -2.83);
+	roomRoot.add(curtains);
+
+	const rainMap = rainTexture();
+	textures.push(rainMap);
+	const rain = new Mesh(
+		plane,
+		own(new MeshBasicMaterial({ map: rainMap, transparent: true, depthWrite: false }))
+	);
+	rain.scale.set(WINDOW.width, WINDOW.height, 1);
+	rain.position.set(WINDOW.x, WINDOW.y, -2.918);
+	rain.visible = false;
+	roomRoot.add(rain);
+	const pinMaterial = own(new MeshBasicMaterial());
+	const pin = new Mesh(plane, pinMaterial);
+	pin.scale.set(0.67, 0.5, 1);
+	pin.position.set(-3.389, 1.86, 0.56);
+	pin.rotation.set(-0.08, Math.PI / 2, 0);
+	pin.visible = false;
+	roomRoot.add(pin);
+	let printVersion = 0;
+	function setPin(src: string) {
+		const version = ++printVersion;
+		pin.visible = false;
+		pinMaterial.map?.dispose();
+		pinMaterial.map = null;
+		requestFrame();
+		if (!src) return;
+		const image = new Image();
+		image.onload = () => {
+			if (disposed || version !== printVersion) return;
+			const map = new CanvasTexture(mountPrint(image));
+			map.colorSpace = SRGBColorSpace;
+			pinMaterial.map = map;
+			pinMaterial.needsUpdate = true;
+			pin.visible = true;
+			requestFrame();
+		};
+		image.src = src;
+	}
+	let lastHour = -1;
 	function applySky() {
-		const sky = skyAt(bengaluruHour());
+		lastHour = bengaluruHour();
+		const sky = skyAt(lastHour);
 		const zenith = new Color(sky.sky);
 		const horizon = new Color(sky.lights ? '#cd8474' : '#fff4d5');
 		if (sky.phase === 'night') horizon.set('#63769a');
@@ -330,7 +410,12 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		sun.color.set(golden ? '#ffce8f' : evening ? '#ffd7a7' : '#ffebcb');
 		windowLight.color.set(golden ? '#ffb561' : evening ? '#739bff' : '#fff2d6');
 		windowLight.intensity = evening ? 1.45 : golden ? 4.6 : 3.3;
-		sunlight.visible = !evening;
+		sunlight.visible = !evening && !rain.visible;
+		if (rain.visible) {
+			sun.intensity *= 0.6;
+			windowLight.intensity *= 0.68;
+			skyMaterial.color.set('#b4c5da');
+		} else skyMaterial.color.set('#ffffff');
 		shelfLight.intensity = evening ? 0.48 : 0.08;
 		sunlight.material.color.set(golden ? '#ffbe64' : '#fff6cd');
 		sunlight.material.opacity = golden ? 0.27 : 0.175;
@@ -427,8 +512,13 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	characterPlacement.add(character);
 	roomRoot.add(characterPlacement);
 	const bodyBatch = new Batch();
-	buildCharacterBody(bodyBatch);
+	const headBatch = new Batch();
+	buildCharacterBody(bodyBatch, headBatch);
+	const head = new Mesh(keep(headBatch.build().translate(0, -0.74, 0)), litMaterial);
+	head.position.y = 0.74;
+	head.receiveShadow = true;
 	const body = new Mesh(keep(bodyBatch.build()), litMaterial);
+	body.add(head);
 	character.add(body);
 	const footShadow = contact(1.18, 0.84, 0.78);
 	footShadow.position.set(0, RUG.top + 0.006, 0);
@@ -472,7 +562,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	// reflected view direction and renders only the character (layer 1) into a
 	// small texture, laid over the glass. The rest of the room isn't reflected.
 	const REFLECTED = 1;
-	for (const object of [hemisphere, sun, body, ...legs, ...arms]) object.layers.enable(REFLECTED);
+	for (const object of [hemisphere, sun, body, head, ...legs, ...arms])
+		object.layers.enable(REFLECTED);
 	const { glass } = MIRROR;
 	const mirror = new Group();
 	const mirrorPlacement = new Group();
@@ -625,6 +716,52 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	let panelBounds: PanelBounds | null = null;
 	let cameraOffset = CAMERA_OFFSET;
 	let paused = false;
+	let following = false;
+	let autoFollow = true;
+	let finder: ReturnType<typeof viewfinder> | undefined;
+	let glanceStart = -Infinity;
+	let awake = true;
+	const idleTimer = window.setInterval(() => {
+		if (disposed || document.hidden || !awake) return;
+		if (skyAt(lastHour).phase !== skyAt(bengaluruHour()).phase) {
+			applySky();
+			requestFrame();
+		}
+		if (
+			!paused &&
+			!reducedMotion &&
+			!lowQuality &&
+			!path.length &&
+			!keys.size &&
+			!stick.x &&
+			!stick.y
+		) {
+			glanceStart = performance.now();
+			requestFrame();
+		}
+	}, 18000);
+	const blinkTimer = window.setInterval(() => {
+		if (
+			!document.hidden &&
+			awake &&
+			!reducedMotion &&
+			!lowQuality &&
+			(near?.id === 'desk' || near?.id === 'notebook')
+		) {
+			cursor.visible = !cursor.visible;
+			requestFrame();
+		}
+	}, 700);
+	function wake() {
+		awake = true;
+		requestFrame();
+	}
+	function sleep() {
+		awake = false;
+		glanceStart = -Infinity;
+	}
+	window.addEventListener('focus', wake);
+	window.addEventListener('blur', sleep);
 	let disposed = false;
 	let frame = 0;
 	let lastTime = 0;
@@ -660,6 +797,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	function report() {
 		options.onState({
 			...position(),
+			following,
 			moving: Boolean(path.length || keys.size || stick.x || stick.y),
 			near: near?.id ?? null,
 			nearCuriosity: nearCuriosity?.id ?? null,
@@ -755,6 +893,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 				(area.height * (camera.top - camera.bottom)) / canvas.clientHeight / height,
 				(area.width * (camera.right - camera.left)) / canvas.clientWidth / width
 			);
+		if (focused?.id === 'window') zoom = fit(2.4, 2.05, 2.6);
 		if (focused?.id === 'shelf') zoom = fit(2.5, 3.2, 2.55);
 		if (focused?.id === 'camera') zoom = fit(2.25, 1.95, 3.3);
 		if (mobile && focused?.id === 'mirror') zoom = fit(2.1, 2.3, 2.1);
@@ -776,7 +915,13 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			.addScaledVector(upAxis, -localY);
 		return { target, zoom, door: at.door };
 	}
+	function overview() {
+		following = false;
+		autoFollow = false;
+		if (!framed) frameTo(null);
+	}
 	function frameTo(at: typeof framed) {
+		following = false;
 		framed = at;
 		const to = framing(at);
 		if (reducedMotion) {
@@ -841,7 +986,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		const spinning = playing && !reducedMotion;
 		// While nothing moves but the record, half the frame rate is plenty.
 		const onlySpinning =
-			spinning &&
+			(spinning || (rain.visible && !reducedMotion && !lowQuality)) &&
 			!keys.size &&
 			!stick.x &&
 			!stick.y &&
@@ -888,12 +1033,43 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		nearRing.visible = Boolean(ringAt) && !focused;
 
 		let animating = false;
+		const quiet = reducedMotion || lowQuality || !awake;
+		if (quiet || moving || paused) glanceStart = -Infinity;
+		const phase = (time - glanceStart) / 2400;
+		const glancing = phase >= 0 && phase < 1;
+		head.rotation.y = glancing
+			? 0.38 * Math.sin(phase * 2 * Math.PI) * Math.sin(phase * Math.PI)
+			: 0;
+		const shower = rain.visible && !quiet;
+		const breeze = glancing || shower || (!quiet && moving);
+		curtains.rotation.z = breeze
+			? Math.sin(time / 560) * 0.026 * (glancing ? Math.sin(phase * Math.PI) : 1)
+			: 0;
+		if (shower) rainMap.offset.y = (time / 970) % 1;
+		if (quiet || !(near?.id === 'desk' || near?.id === 'notebook')) cursor.visible = true;
+		animating = glancing || shower;
+		const portrait = canvas.clientWidth <= 820 && canvas.clientHeight > canvas.clientWidth;
+		if (following && (!portrait || (quiet && awake))) overview();
+		if (!framed && !tween && portrait && !quiet && !paused && autoFollow && moving && !onArrival)
+			following = true;
+		if (following && !framed && !tween && !paused) {
+			const p = position();
+			const target = new Vector3(p.x * 0.65, 0.96, p.z * 0.65);
+			const fraction = 1 - Math.exp(-delta * 7);
+			view.target.lerp(target, fraction);
+			view.zoom += (1.46 - view.zoom) * fraction;
+			if (view.target.distanceToSquared(target) < 0.00001 && Math.abs(1.46 - view.zoom) < 0.001) {
+				view.target.copy(target);
+				view.zoom = 1.46;
+			} else animating = true;
+			applyView();
+		}
 		if (spinning) record.rotation.y = (record.rotation.y - SPIN * delta) % (Math.PI * 2);
 		if (arm.rotation.y !== armTo) {
 			const swing = armTo - arm.rotation.y;
 			const step = reducedMotion ? Math.abs(swing) : SWING * delta;
 			arm.rotation.y = Math.abs(swing) <= step ? armTo : arm.rotation.y + Math.sign(swing) * step;
-			animating = arm.rotation.y !== armTo;
+			animating ||= arm.rotation.y !== armTo;
 		}
 		if (tween) {
 			const t = Math.min(1, (performance.now() - tween.start) / TWEEN_MS);
@@ -1195,6 +1371,34 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 
 	return {
 		visit,
+		setProject,
+		setPin,
+		overview,
+		follow() {
+			autoFollow = true;
+			following = true;
+			requestFrame();
+		},
+		setRain(value: boolean) {
+			rain.visible = value;
+			applySky();
+			requestFrame();
+		},
+		compose(canvas: HTMLCanvasElement, composition: Composition) {
+			if (disposed) throw new Error('Room closed');
+			finder ??= viewfinder(renderer, scene, lowQuality);
+			const mirrored = reflection.visible;
+			reflection.visible = false;
+			try {
+				finder.draw(canvas, composition);
+			} finally {
+				reflection.visible = mirrored;
+			}
+		},
+		putAway() {
+			finder?.dispose();
+			finder = undefined;
+		},
 		get shadowPasses() {
 			return shadowPasses;
 		},
@@ -1273,6 +1477,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			stopMovement();
 			standUp();
 			focused = null;
+			autoFollow = true;
 			setPosition(START);
 			character.rotation.y = 0;
 			frameTo(null);
@@ -1313,6 +1518,12 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			cancelAnimationFrame(frame);
 			frame = 0;
 			disposed = true;
+			window.clearInterval(idleTimer);
+			window.clearInterval(blinkTimer);
+			window.removeEventListener('focus', wake);
+			window.removeEventListener('blur', sleep);
+			finder?.dispose();
+			pinMaterial.map?.dispose();
 			observer.disconnect();
 			canvas.removeEventListener('pointerdown', pointerDown);
 			canvas.removeEventListener('pointerup', pointerUp);

@@ -202,7 +202,7 @@ test('mobile Enter keeps the seated character visible above the sofa reader', as
 	const board = STATIONS.find((s) => s.id === 'corkboard')!;
 	const target = await floor(page, board.approach.x, board.approach.z);
 	await page.touchscreen.tap(target.x, target.y);
-	const enter = page.getByRole('button', { name: 'Explore Community & speaking', exact: true });
+	const enter = page.getByRole('button', { name: 'Sit · Community & speaking', exact: true });
 	await expect(enter).toBeEnabled();
 	await enter.tap();
 	const sheet = page.locator('dialog.sheet[open]');
@@ -1017,9 +1017,9 @@ test('mobile joystick stops on release, cancellation, blur and menus; Enter open
 	await expect(stick).toHaveCount(0);
 	await page.getByRole('button', { name: 'Close and return to the room' }).tap();
 	await expect(
-		page.getByRole('button', { name: 'Explore Work & build', exact: true })
+		page.getByRole('button', { name: 'Work · Work & build', exact: true })
 	).toBeEnabled();
-	await page.getByRole('button', { name: 'Explore Work & build', exact: true }).tap();
+	await page.getByRole('button', { name: 'Work · Work & build', exact: true }).tap();
 	await expect(
 		page.getByRole('heading', { name: 'Developer Relations Lead at Appwrite' })
 	).toBeVisible();
