@@ -317,6 +317,8 @@ test('the window follows Bengaluru weather, honors manual changes and recovers o
 	await page.reload();
 	await expect(on).toBeVisible();
 	await button(page, 'Use Bengaluru weather').tap();
+	// Off is also visible while the reading is pending. Wait for the next poll to be scheduled.
+	await expect(conditions).toContainText('No rain in Bengaluru');
 	await expect(off).toBeVisible();
 	raining = null;
 	await page.clock.fastForward('15:01');
