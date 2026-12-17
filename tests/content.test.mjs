@@ -69,7 +69,8 @@ test('the shelf shows the books above the game cases and includes each local cov
 		rows.map((block) => block.row),
 		['books', 'games']
 	);
-	assert.equal(new Set(games.map((game) => game.id)).size, 13);
+	assert.equal(games.length, 13);
+	assert.equal(new Set(games.map((game) => game.id)).size, games.length);
 	assert.deepEqual(
 		switchCases.map((game) => game.id),
 		['ezio-collection', 'breath-of-the-wild']
