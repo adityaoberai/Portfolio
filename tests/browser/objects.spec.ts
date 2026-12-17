@@ -238,3 +238,91 @@ test('swiping the header moves one step and never activates the button underneat
 	await close(page);
 	await input.detach();
 });
+
+test('the mobile JPEG matches the outlined area, excluding the dark margin', async ({ page }) => {
+	await page.goto('/world#camera');
+	await close(page);
+	await button(page, 'Shoot · Photography').tap();
+	const camera = page.getByRole('dialog', { name: 'Camera viewfinder' });
+	for (const [width, height, prime] of [
+		[390, 698, false],
+		[844, 390, true]
+	] as const) {
+		await page.setViewportSize({ width, height });
+		if (prime) await button(page, 'Viltrox 35 mm').tap();
+		else await camera.getByRole('slider').fill('18');
+		await button(page, 'Pan right').tap();
+		const frame = await camera.locator('.capture-frame').boundingBox();
+		expect(frame).toBeTruthy();
+		const view = await camera.locator('canvas').boundingBox();
+		expect(frame!.width / view!.width).toBeCloseTo(5 / 6, 2);
+		await button(page, 'Take photo').tap();
+		const photo = camera.getByRole('img');
+		await expect(photo).toHaveJSProperty('naturalWidth', 1440);
+		// Compare downsampled pixels so JPEG compression and edge antialiasing
+		// don't matter. Use the actual CSS outline measured before the shutter.
+		const error = await camera.evaluate(
+			(el, { view, frame }) => {
+				const preview = el.querySelector('canvas')!;
+				const image = el.querySelector('img')!;
+				const sample = document.createElement('canvas');
+				sample.width = 60;
+				sample.height = 40;
+				const ctx = sample.getContext('2d')!;
+				ctx.imageSmoothingQuality = 'high';
+				ctx.drawImage(image, 0, 0, 60, 40);
+				const jpeg = ctx.getImageData(0, 0, 60, 40).data;
+				const x = preview.width / view.width;
+				const y = preview.height / view.height;
+				ctx.drawImage(
+					preview,
+					(frame.x - view.x) * x,
+					(frame.y - view.y) * y,
+					frame.width * x,
+					frame.height * y,
+					0,
+					0,
+					60,
+					40
+				);
+				const crop = ctx.getImageData(0, 0, 60, 40).data;
+				return jpeg.reduce((sum, p, i) => sum + Math.abs(p - crop[i]), 0) / jpeg.length;
+			},
+			{ frame: frame!, view: view! }
+		);
+		expect(error).toBeLessThan(5);
+		await button(page, 'Retake').tap();
+	}
+});
+
+test('the window follows Bengaluru weather, honors manual changes and recovers offline', async ({
+	page
+}) => {
+	await page.clock.install();
+	let raining: boolean | null = true;
+	await page.route('**/world/weather', (route) =>
+		route.fulfill({ json: { raining, refreshIn: 900000 } })
+	);
+	await page.goto('/world#window');
+	const conditions = page.locator('.conditions');
+	await expect(conditions).toContainText('Rain in Bengaluru');
+	const on = button(page, 'Rain on the glass · On');
+	const off = button(page, 'Rain on the glass · Off');
+	await expect(on).toBeVisible();
+	await expect(button(page, 'Rain sounds · Off')).toBeVisible();
+	raining = false;
+	await page.clock.fastForward('15:01');
+	await expect(conditions).toContainText('No rain in Bengaluru');
+	await off.tap();
+	await page.reload();
+	await expect(on).toBeVisible();
+	await button(page, 'Use Bengaluru weather').tap();
+	await expect(off).toBeVisible();
+	raining = null;
+	await page.clock.fastForward('15:01');
+	await expect(conditions).toContainText('weather unavailable');
+	raining = true;
+	await page.clock.fastForward('15:01');
+	await expect(on).toBeVisible();
+	await expect(button(page, 'Rain sounds · Off')).toBeVisible();
+});

@@ -11,6 +11,7 @@
 	import RoomJoystick from './RoomJoystick.svelte';
 	import { Visit } from '#lib/world/visit.svelte.ts';
 	import { projects } from '#lib/data/projects.ts';
+	import { followRain } from '#lib/world/rain.ts';
 	import { rainSound } from '#lib/world/sound.ts';
 	import Viewfinder from './Viewfinder.svelte';
 	import Luggage from './Luggage.svelte';
@@ -122,6 +123,11 @@
 	}
 	$effect(() => {
 		if (hydrated) keepsakes.save();
+	});
+	$effect(() => {
+		if (status !== 'ready' || keepsakes.rainOverride !== null) return;
+		keepsakes.localRain = undefined;
+		return followRain((raining) => (keepsakes.localRain = raining));
 	});
 	$effect(() => {
 		room?.setRain(keepsakes.rain);

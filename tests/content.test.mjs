@@ -75,8 +75,14 @@ test('the shelf shows the books above the game cases and includes each local cov
 		games.map((game) => game.title)
 	);
 	for (const game of games) {
-		const cover = readFileSync('static' + gameCover(game.id), 'utf8');
-		assert.ok(cover.includes(game.platform.toUpperCase()), game.title);
+		const { width, height } = webpSize('static' + gameCover(game.id));
+		assert.ok(width >= 400 && height > width, game.title);
+		const item = rows[1].items.find((item) => item.title === game.title);
+		assert.equal(item.image, gameCover(game.id));
+		assert.equal(
+			item.text.split(' · ')[0],
+			game.id === 'breath-of-the-wild' ? 'Nintendo Switch' : 'PC'
+		);
 	}
 	assert.ok(
 		rows[1].items.some(
@@ -194,4 +200,40 @@ test('world.ts: the welcome links only to visible stations, once each', async ()
 	assert.equal(new Set(places).size, places.length, 'duplicate welcome place');
 	for (const id of places)
 		assert.ok(stationById[id], `welcome place "${id}" is not a visible station`);
+});
+
+test('Bengaluru rain shares the current reading, recognizes drizzle and recovers after outages', async () => {
+	const { createWeatherReader } = await import('../src/lib/server/weather.ts');
+	let time = 1_800_000_000_000;
+	let calls = 0;
+	const samples = [
+		{ precipitation: 0, weather_code: 2 },
+		{ precipitation: 0, weather_code: 51 },
+		{ precipitation: 0.3, weather_code: 3 },
+		{ precipitation: null, weather_code: 0 },
+		{ precipitation: 1, weather_code: 61, time: 1 },
+		null,
+		{ precipitation: 0, weather_code: 0 }
+	];
+	const weather = createWeatherReader(
+		async () => {
+			const reading = samples[calls++];
+			if (!reading) throw new Error('offline');
+			return Response.json({ current: { time: time / 1000, ...reading } });
+		},
+		() => time
+	);
+	const [first, second] = await Promise.all([weather(), weather()]);
+	assert.deepEqual(first, { raining: false, refreshIn: 900000 });
+	assert.deepEqual(first, second);
+	time += 60000;
+	assert.equal((await weather()).refreshIn, 840000);
+	assert.equal(calls, 1);
+	time += 840000;
+	for (const raining of [true, true, null, null, null, false]) {
+		const result = await weather();
+		assert.equal(result.raining, raining);
+		assert.equal(result.refreshIn, raining === null ? 120000 : 900000);
+		time += result.refreshIn;
+	}
 });

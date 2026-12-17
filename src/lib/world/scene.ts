@@ -79,6 +79,7 @@ import {
 	CURIOSITIES,
 	DESK,
 	FOOTPRINTS,
+	DOORWAY,
 	DOOR_HINGE,
 	DOOR_OPEN,
 	FLAG,
@@ -488,8 +489,11 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			stencilZPass: ReplaceStencilOp
 		})
 	);
-	const aperture = new Mesh(keep(new PlaneGeometry(0.8, 2.1)), apertureMaterial);
-	aperture.position.set(-3.58, 1.05, 2.5);
+	const aperture = new Mesh(
+		keep(new PlaneGeometry(DOORWAY.width, DOORWAY.height)),
+		apertureMaterial
+	);
+	aperture.position.set(-3.58, DOORWAY.height / 2, DOORWAY.z);
 	aperture.rotation.y = Math.PI / 2;
 	aperture.renderOrder = 1;
 	const hall = new Batch();

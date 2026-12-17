@@ -10,6 +10,7 @@ export interface Composition {
 	mm: number;
 	yaw: number;
 	pitch: number;
+	frameScale: number;
 }
 
 // The overview uses layer 0. The mirror isolates the character on layer 1.
@@ -37,6 +38,7 @@ export function viewfinder(renderer: WebGLRenderer, scene: Scene, lowPower: bool
 				buffer.height = height;
 				pixels = new Uint8Array(width * height * 4);
 			}
+			camera.zoom = frame.frameScale;
 			camera.fov = (2 * Math.atan(15.6 / (2 * frame.mm)) * 180) / Math.PI;
 			camera.rotation.set(frame.pitch, frame.yaw, 0, 'YXZ');
 			camera.updateProjectionMatrix();

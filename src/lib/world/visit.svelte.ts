@@ -8,7 +8,9 @@ export class Visit {
 	essay = $state(0);
 	project = $state(0);
 	city = $state(0);
-	rain = $state(false);
+	rainOverride = $state<boolean | null>(null);
+	localRain = $state<boolean | null>();
+	rain = $derived(this.rainOverride ?? this.localRain ?? false);
 	lastGame = $state('');
 	lastCard = $state('');
 
@@ -33,15 +35,28 @@ export class Visit {
 				if (typeof data[key] === 'string') this[key] = data[key];
 			if (typeof data.pin === 'string' && data.pin.startsWith('data:image/jpeg;base64,'))
 				this.pin = data.pin;
-			this.rain = data.rain === true;
+			this.rainOverride = typeof data.rainOverride === 'boolean' ? data.rainOverride : null;
 			this.prime = data.prime === true;
 		} catch {
 			/* Private browsing can block storage. */
 		}
 	}
 	save() {
-		const { pin, prime, zoom, yaw, pitch, essay, project, city, rain, lastGame, lastCard } = this;
-		const data = { pin, prime, zoom, yaw, pitch, essay, project, city, rain, lastGame, lastCard };
+		const { pin, prime, zoom, yaw, pitch, essay, project, city, rainOverride, lastGame, lastCard } =
+			this;
+		const data = {
+			pin,
+			prime,
+			zoom,
+			yaw,
+			pitch,
+			essay,
+			project,
+			city,
+			rainOverride,
+			lastGame,
+			lastCard
+		};
 		try {
 			sessionStorage.setItem('room-visit', JSON.stringify(data));
 		} catch {

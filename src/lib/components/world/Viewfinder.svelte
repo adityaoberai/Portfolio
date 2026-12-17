@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { FINDER_FRAME } from '#lib/world/layout.ts';
 	import type { RoomController } from '#lib/world/scene.ts';
 	import type { Visit } from '#lib/world/visit.svelte.ts';
 
@@ -39,7 +40,7 @@
 	let start: { x: number; y: number; yaw: number; pitch: number } | undefined;
 	function move(event: PointerEvent) {
 		if (!start || !screen.hasPointerCapture(event.pointerId) || shot) return;
-		const scale = 23.5 / mm / screen.clientWidth;
+		const scale = 23.4 / mm / (screen.clientWidth * FINDER_FRAME);
 		aim(
 			start.yaw + (event.clientX - start.x) * scale,
 			start.pitch + (event.clientY - start.y) * scale
@@ -49,9 +50,9 @@
 		visit.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
 		visit.pitch = clamp(pitch, -0.72, 0.16);
 	}
-	function render(canvas: HTMLCanvasElement) {
+	function render(canvas: HTMLCanvasElement, frameScale: number) {
 		try {
-			room.compose(canvas, { mm, yaw: visit.yaw, pitch: visit.pitch });
+			room.compose(canvas, { frameScale, mm, yaw: visit.yaw, pitch: visit.pitch });
 			failed = false;
 			return true;
 		} catch {
@@ -69,14 +70,14 @@
 		void mm;
 		void visit.yaw;
 		void visit.pitch;
-		const frame = requestAnimationFrame(() => render(screen));
+		const frame = requestAnimationFrame(() => render(screen, FINDER_FRAME));
 		return () => cancelAnimationFrame(frame);
 	});
 	function shutter() {
 		const photo = document.createElement('canvas');
 		photo.width = 1440;
 		photo.height = 960;
-		if (!render(photo)) return;
+		if (!render(photo, 1)) return;
 		shot = photo.toDataURL('image/jpeg', 0.92);
 	}
 </script>
@@ -103,7 +104,7 @@
 		{#if ongallery}<button onclick={ongallery}>Gallery</button>{/if}
 		<button onclick={exit}>Close ×</button>
 	</div>
-	{#if active}<div class="view" class:live={!shot}>
+	{#if active}<div class="view" style:--inset={((1 - FINDER_FRAME) / 2) * 100 + '%'}>
 			<canvas
 				bind:this={screen}
 				width="720"
@@ -116,7 +117,8 @@
 				onpointermove={move}
 				onlostpointercapture={() => (start = undefined)}
 			></canvas>
-			{#if shot}<img src={shot} alt="Your photograph of the room" />{/if}
+			{#if shot}<img src={shot} alt="Your photograph of the room" />
+			{:else}<div class="capture-frame" aria-hidden="true"></div>{/if}
 		</div>
 	{/if}
 	<div class="controls">
@@ -158,7 +160,7 @@
 						bind:value={visit.zoom}
 					/>55</label
 				>{/if}
-			<p>Drag to frame your shot</p>
+			<p>Drag to compose inside the frame</p>
 			<div class="tools">
 				<button aria-label="Pan left" onclick={() => aim(visit.yaw + 0.13, visit.pitch)}>←</button>
 				<button aria-label="Tilt up" onclick={() => aim(visit.yaw, visit.pitch + 0.08)}>↑</button>
@@ -244,11 +246,14 @@
 		overflow: hidden;
 		border-radius: 5px;
 	}
-	.view.live::after {
-		content: '';
+	.capture-frame {
 		position: absolute;
-		inset: 33.33%;
-		box-shadow: 0 0 0 1px #ffffff90;
+		inset: var(--inset);
+		box-shadow:
+			0 0 0 1px #fffbee,
+			0 0 0 100vmax rgb(6 12 14 / 64%);
+		outline: 1px solid rgb(15 22 20 / 60%);
+		outline-offset: 1px;
 		pointer-events: none;
 	}
 	canvas,

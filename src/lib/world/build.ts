@@ -24,6 +24,7 @@ import {
 	WALL_PRINTS,
 	WINDOW,
 	DESK,
+	DOORWAY,
 	FLAG,
 	BOARD,
 	FOOTPRINTS,
@@ -530,16 +531,26 @@ export function buildShell(lit: Batch) {
 	lit.wood('#b68055', [-0.075, -0.055, 0.025], [7.16, 0.04, 6.36]);
 	lit.add('box', '#ffffff', [0, -0.025, 0.1], [7, 0.06, 6.2], undefined, 'floor');
 	lit.add('box', '#f4ead6', [-0.075, 1.52, -3.075], [7.15, 3.1, 0.15], undefined, 'back');
-	// Left wall in three pieces around the doorway.
-	lit.add('box', '#a9bdb0', [-3.575, 1.52, -0.45], [0.15, 3.1, 5.1], undefined, 'left');
-	lit.add('box', '#a9bdb0', [-3.575, 1.52, 3.05], [0.15, 3.1, 0.3], undefined, 'left');
-	lit.add('box', '#a9bdb0', [-3.575, 2.585, 2.5], [0.15, 0.97, 0.8], undefined, 'left');
+	// The wall opening, frame, moving slab and hallway stencil share the same edges.
+	const { z: centre, width, height } = DOORWAY;
+	const above = 3.07 - height;
+	lit.add(
+		'box',
+		'#a9bdb0',
+		[-3.575, height + above / 2, centre],
+		[0.15, above, width],
+		undefined,
+		'left'
+	);
 	lit.wood('#966747', [0, 0.13, -2.98], [7, 0.22, 0.05]);
 	lit.wood('#c99b72', [0, 0.24, -2.97], [7, 0.035, 0.065]);
-	for (const [z, length] of [
-		[-0.45, 5.1],
-		[3.05, 0.3]
+	for (const [start, end] of [
+		[ROOM.minZ, centre - width / 2],
+		[centre + width / 2, ROOM.maxZ]
 	]) {
+		const z = (start + end) / 2;
+		const length = end - start;
+		lit.add('box', '#a9bdb0', [-3.575, 1.52, z], [0.15, 3.1, length], undefined, 'left');
 		lit.wood('#916347', [-3.48, 0.13, z], [0.05, 0.22, length]);
 		lit.wood('#c99b72', [-3.47, 0.24, z], [0.065, 0.035, length]);
 	}
@@ -846,7 +857,7 @@ export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 			// One front cover at each end, with a row of PC spines between them.
 			const inside = width - 0.12;
 			const pc = 0.22;
-			const handheld = 0.18;
+			const handheld = 0.166;
 			const display = (game: (typeof games)[number], z: number, w: number, h: number) => {
 				const y = row(0) + h / 2;
 				lit.box(game.spine, [0.234, y, z], [0.032, h, w]);
@@ -1117,9 +1128,14 @@ function pinned(lit: Batch) {
 }
 
 export function buildDoorFrame(lit: Batch) {
-	for (const z of [2.06, 2.94]) lit.box('#6f4f37', [-3.46, 1.1, z], [0.07, 2.2, 0.07]);
-	lit.box('#6f4f37', [-3.46, 2.22, 2.5], [0.07, 0.07, 0.95]);
-	lit.wood('#8f6a4c', [-3.575, -0.01, 2.5], [0.15, 0.03, 0.8]);
+	const { z, width, height, clearance } = DOORWAY;
+	const trim = 0.07;
+	const x = ROOM.minX + trim / 2;
+	for (const side of [-1, 1]) {
+		lit.box('#6f4f37', [x, height / 2, z + (side * (width + trim)) / 2], [trim, height, trim]);
+	}
+	lit.box('#6f4f37', [x, height + trim / 2, z], [trim, trim, width + 2 * trim]);
+	lit.wood('#8f6a4c', [ROOM.minX - 0.045, clearance / 2, z], [0.21, clearance, width]);
 	// A coir doormat inside the door, with a darker border.
 	lit.box('#7d6145', [-3.2, 0.008, 2.5], [0.5, 0.012, 0.72]);
 	lit.box('#b0906a', [-3.2, 0.015, 2.5], [0.42, 0.004, 0.62]);
@@ -1155,7 +1171,8 @@ export function buildHallway(lit: Batch) {
 // Door slab in hinge-local coordinates: the hinge is the origin, the slab extends along +z.
 export function buildDoorSlab(b: Batch) {
 	// A little clearance under the slab, so it swings over the doormat.
-	b.box('#9a6f4b', [0, 1.06, 0.4], [0.05, 2.08, 0.8]);
+	const { width, height, clearance } = DOORWAY;
+	b.box('#9a6f4b', [0, (height + clearance) / 2, width / 2], [0.05, height - clearance, width]);
 	for (const y of [0.55, 1.5]) b.box('#a97c56', [0.028, y, 0.4], [0.01, 0.7, 0.55]);
 	b.add('sphere', '#c9a24a', [0.05, 1.02, 0.7], [0.035, 0.035, 0.035]);
 }

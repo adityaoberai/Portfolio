@@ -96,4 +96,4 @@ export const games = [
 ];
 
 export const gameSpines = games.slice(1, -1);
-export const gameCover = (id: string) => `/games/${id}.svg`;
+export const gameCover = (id: string) => `/games/${id}.webp`;

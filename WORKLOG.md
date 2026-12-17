@@ -15,6 +15,9 @@
 
 ## 17 December 2026 – A visit to the room
 
+- Connected the window to current Bengaluru precipitation via a shared Open-Meteo lookup. Verified a live response in the production build. Tested simulated rain changes, offline recovery, manual override and opt-in sound.
+- Matched the JPEG to the bright frame in the finder, leaving the dim margins outside the shot. Compared the pixels on emulated phones in both orientations. Aligned the door and frame to a shared opening.
+- Replaced the 13 illustrated game fronts with local PC and Switch box scans. Recorded the source of each edition in [game-covers.md](docs/game-covers.md).
 - Hid the name during mobile follow and the return zoom. The header keeps its height so the room and controls stay in place. Added checks for automatic and manual follow, Overview and reduced motion.
 - Made the welcome share the screen with the room. Added portrait follow and overview controls and touch actions that change with the nearby object. On paper retains its own route and loading path.
 - Added an in-room X-T30 II viewfinder with the 18–55 mm zoom and fixed 35 mm lens. Visitors can save a JPEG or pin one photo to the 3D corkboard for this tab.

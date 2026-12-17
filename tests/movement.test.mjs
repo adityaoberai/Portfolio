@@ -397,3 +397,24 @@ test('the viewfinder sees the two cutaway walls and ceiling from inside the room
 		assert.ok(Math.abs(ray.intersectObject(interior)[0].point[axis] - bound) < 1e-5);
 	}
 });
+
+test('the closed door meets the lintel and both jambs without exposed plaster', async () => {
+	const { Mesh, Raycaster, Vector3 } = await import('three');
+	const { DOORWAY, DOOR_HINGE } = await import('../src/lib/world/layout.ts');
+	const { Batch, buildDoorFrame, buildDoorSlab } = await import('../src/lib/world/build.ts');
+	const batch = new Batch();
+	buildDoorFrame(batch);
+	batch.group(DOOR_HINGE, 0, () => buildDoorSlab(batch));
+	const mesh = new Mesh(batch.build());
+	const { z, height, width } = DOORWAY;
+	for (const [y, along] of [
+		[height - 0.001, z],
+		[height + 0.001, z],
+		[1, z - width / 2 - 0.001],
+		[1, z + width / 2 + 0.001],
+		[0.01, z]
+	]) {
+		const ray = new Raycaster(new Vector3(-2, y, along), new Vector3(-1, 0, 0));
+		assert.ok(ray.intersectObject(mesh).length, 'gap at ' + [y, along].join(', '));
+	}
+});

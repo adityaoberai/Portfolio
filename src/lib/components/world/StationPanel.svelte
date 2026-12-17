@@ -74,7 +74,24 @@
 		<Viewfinder {room} {visit} />
 	{:else if id === 'window' && room}
 		<div class="weather">
-			<button aria-pressed={visit.rain} onclick={() => (visit.rain = !visit.rain)}
+			{#if visit.rainOverride === null}
+				<p class="conditions" role="status">
+					{#if visit.localRain === undefined}Checking Bengaluru weather…
+					{:else if visit.localRain === null}Bengaluru weather unavailable. You can still set the
+						rain.
+					{:else}
+						{visit.localRain ? 'Rain' : 'No rain'} in Bengaluru ·
+						<a href="https://open-meteo.com/" {...externalLinkAttrs('https://open-meteo.com/')}
+							>Open-Meteo</a
+						>
+					{/if}
+				</p>
+			{:else}
+				<button class="automatic" onclick={() => (visit.rainOverride = null)}
+					>Use Bengaluru weather</button
+				>
+			{/if}
+			<button aria-pressed={visit.rain} onclick={() => (visit.rainOverride = !visit.rain)}
 				>Rain on the glass · {visit.rain ? 'On' : 'Off'}</button
 			>
 			<button aria-pressed={sound} onclick={toggleSound}
@@ -388,6 +405,25 @@
 		padding: 6px 12px;
 		border: 1px solid #8c9a90;
 		border-radius: 10px;
+	}
+	.weather .conditions,
+	.weather .automatic {
+		min-height: 44px;
+		align-content: center;
+		width: 100%;
+		color: var(--color-secondary);
+		line-height: 1.5;
+	}
+	.weather .conditions a,
+	.weather .automatic {
+		color: var(--color-accent);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.weather .automatic {
+		justify-items: start;
+		border: none;
+		padding: 0;
 	}
 	.weather button[aria-pressed='true'] {
 		background: var(--color-accent);
@@ -806,6 +842,8 @@
 		border-radius: 2px;
 	}
 	.covers.games img {
+		aspect-ratio: auto 7 / 10;
+		object-fit: contain;
 		border-radius: 4px;
 		box-shadow:
 			-2px 1px 0 #292c32,
