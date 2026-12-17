@@ -1,4 +1,4 @@
-import { mountPrint, viewfinder, type Composition } from './camera';
+import { INTERIOR_LAYER, mountPrint, viewfinder, type Composition } from './camera';
 import { rainTexture } from './weather';
 import { focusViewport, type PanelBounds } from './viewport';
 import type { RoomPosition } from './journey';
@@ -60,6 +60,7 @@ import {
 	buildDoorSlab,
 	buildGramophone,
 	buildHallway,
+	buildInterior,
 	buildLanyards,
 	buildLeg,
 	buildMirror,
@@ -232,6 +233,12 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	};
 	roomRoot.add(litMesh);
 
+	const interior = new Batch('surfaces');
+	buildInterior(interior);
+	const enclosure = new Mesh(keep(interior.build()), roomMaterial);
+	enclosure.layers.set(INTERIOR_LAYER);
+	roomRoot.add(enclosure);
+
 	const plane = keep(new PlaneGeometry());
 	function contact(width: number, depth: number, opacity: number) {
 		const mesh = new Mesh(
@@ -267,6 +274,13 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	sunlight.rotation.x = -Math.PI / 2;
 	sunlight.position.set(WINDOW.x + 0.95, 0.049, -1.17);
 	roomRoot.add(sunlight);
+	// A softer, oblique patch of window light on the wall opposite the window.
+	const wallLight = new Mesh(plane, own(sunlight.material.clone()));
+	wallLight.layers.set(INTERIOR_LAYER);
+	wallLight.position.set(WINDOW.x + 1.6, 1.35, ROOM.maxZ - 0.004);
+	wallLight.scale.set(3.1, 2.25, 1);
+	wallLight.rotation.y = Math.PI;
+	roomRoot.add(wallLight);
 
 	const unit = keep(new BoxGeometry(1, 1, 1));
 	const displayMaterial = own(new MeshBasicMaterial({ color: '#acc4a2' }));
@@ -419,6 +433,9 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		shelfLight.intensity = evening ? 0.48 : 0.08;
 		sunlight.material.color.set(golden ? '#ffbe64' : '#fff6cd');
 		sunlight.material.opacity = golden ? 0.27 : 0.175;
+		wallLight.visible = sunlight.visible;
+		wallLight.material.color.copy(sunlight.material.color);
+		wallLight.material.opacity = golden ? 0.18 : 0.09;
 		lamp.intensity = evening ? 0.22 : golden ? 0.11 : 0.025;
 	}
 	applySky();
@@ -780,6 +797,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	// The station whose seat the character is sitting in, if any.
 	let seated: StationLayout | null = null;
 	let pointerStart: { x: number; y: number; id: number } | null = null;
+	let tap: PointerEvent | null = null;
 
 	// Camera framing tween: target point and zoom.
 	const view = {
@@ -896,6 +914,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		if (focused?.id === 'window') zoom = fit(2.4, 2.05, 2.6);
 		if (focused?.id === 'shelf') zoom = fit(2.5, 3.2, 2.55);
 		if (focused?.id === 'camera') zoom = fit(2.25, 1.95, 3.3);
+		if (mobile && (focused?.id === 'desk' || focused?.id === 'notebook'))
+			zoom = fit(2.6, 1.95, 2.1);
 		if (mobile && focused?.id === 'mirror') zoom = fit(2.1, 2.3, 2.1);
 		if (mobile && seated?.id === 'corkboard' && seated.seat) {
 			// The board is above the sofa. Frame the sitter and cushion together on phones.
@@ -1201,6 +1221,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	}
 	function pointerDown(event: PointerEvent) {
 		if (!event.isPrimary || event.button !== 0) return;
+		tap = null;
 		pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
 	}
 	function pointerUp(event: PointerEvent) {
@@ -1213,6 +1234,14 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			paused
 		)
 			return;
+		tap = event;
+	}
+	// Keep the precise coordinates of the release, but wait for the browser's
+	// click. Opening a panel on pointerup can send that click to a new button.
+	function activate() {
+		const event = tap;
+		tap = null;
+		if (!event || paused || disposed) return;
 		canvas.focus({ preventScroll: true });
 		const picked = pick(event);
 		if (picked?.kind === 'print') return options.onPrint(picked.id);
@@ -1349,6 +1378,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	observer.observe(canvas);
 	canvas.addEventListener('pointerdown', pointerDown);
 	canvas.addEventListener('pointerup', pointerUp);
+	canvas.addEventListener('click', activate);
 	canvas.addEventListener('pointermove', pointerMove);
 	canvas.addEventListener('pointerleave', pointerLeave);
 	canvas.addEventListener('keydown', keyDown);
@@ -1527,6 +1557,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			observer.disconnect();
 			canvas.removeEventListener('pointerdown', pointerDown);
 			canvas.removeEventListener('pointerup', pointerUp);
+			canvas.removeEventListener('click', activate);
 			canvas.removeEventListener('pointermove', pointerMove);
 			canvas.removeEventListener('pointerleave', pointerLeave);
 			canvas.removeEventListener('keydown', keyDown);

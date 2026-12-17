@@ -1,8 +1,34 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { RoomController } from '#lib/world/scene.ts';
 	import type { Visit } from '#lib/world/visit.svelte.ts';
 
-	let { room, visit }: { room: RoomController; visit: Visit } = $props();
+	let {
+		room,
+		visit,
+		direct = false,
+		onexit,
+		ongallery
+	}: {
+		room: RoomController;
+		visit: Visit;
+		direct?: boolean;
+		onexit?: () => void;
+		ongallery?: () => void;
+	} = $props();
+	onMount(() => {
+		if (direct) launch();
+	});
+	function launch() {
+		shot = '';
+		failed = false;
+		active = true;
+		dialog.showModal();
+	}
+	function exit() {
+		if (onexit) onexit();
+		else dialog.close();
+	}
 	let dialog: HTMLDialogElement;
 	let screen = $state<HTMLCanvasElement>(null!);
 	let active = $state(false);
@@ -20,7 +46,7 @@
 		);
 	}
 	function aim(yaw: number, pitch: number) {
-		visit.yaw = clamp(yaw, -0.27, 1.73);
+		visit.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
 		visit.pitch = clamp(pitch, -0.72, 0.16);
 	}
 	function render(canvas: HTMLCanvasElement) {
@@ -55,16 +81,15 @@
 	}
 </script>
 
-<button
-	class="launch"
-	onclick={() => {
-		shot = '';
-		failed = false;
-		active = true;
-		dialog.showModal();
-	}}>Take a photo in the room <span aria-hidden="true">↗</span></button
->
+{#if !direct}<button class="launch" onclick={launch}
+		>Take a photo in the room <span aria-hidden="true">↗</span></button
+	>{/if}
 <dialog
+	class:direct
+	oncancel={(event) => {
+		event.preventDefault();
+		exit();
+	}}
 	bind:this={dialog}
 	aria-label="Camera viewfinder"
 	onclose={() => {
@@ -74,9 +99,9 @@
 	}}
 >
 	<div class="bar">
-		<strong>X-T30 II</strong><span>{mm} mm</span><button onclick={() => dialog.close()}
-			>Close ×</button
-		>
+		<strong>X-T30 II</strong><span>{mm} mm</span>
+		{#if ongallery}<button onclick={ongallery}>Gallery</button>{/if}
+		<button onclick={exit}>Close ×</button>
 	</div>
 	{#if active}<div class="view" class:live={!shot}>
 			<canvas
@@ -93,49 +118,56 @@
 			></canvas>
 			{#if shot}<img src={shot} alt="Your photograph of the room" />{/if}
 		</div>
-	{/if}{#if failed}<p role="alert">
-			The viewfinder couldn’t render. Close it to return to the photo gallery.
-		</p>
-	{:else if shot}
-		<p role="status">
-			{visit.pin === shot
-				? 'Pinned to the corkboard for this tab.'
-				: 'Your photo stays in this tab unless you download it.'}
-		</p>
-		<div class="tools">
-			<button onclick={() => (shot = '')}>Retake</button>
-			<button class="light" onclick={() => (visit.pin = shot)} disabled={visit.pin === shot}
-				>{visit.pin === shot ? 'Pinned' : visit.pin ? 'Replace pin' : 'Pin to corkboard'}</button
-			>
-			<a href={shot} download="adityas-room-{mm}mm.jpg">Download</a>
-		</div>
-	{:else}
-		<div class="tools">
-			<button aria-pressed={!visit.prime} onclick={() => (visit.prime = false)}
-				>Fuji 18–55 mm</button
-			>
-			<button aria-pressed={visit.prime} onclick={() => (visit.prime = true)}>Viltrox 35 mm</button>
-		</div>
-		{#if visit.prime}<p>35 mm · f/1.7 · Fixed focal length</p>
-		{:else}<label
-				>18<input
-					type="range"
-					aria-label="Focal length in millimetres"
-					min="18"
-					max="55"
-					step="1"
-					bind:value={visit.zoom}
-				/>55</label
-			>{/if}
-		<p>Drag to frame your shot</p>
-		<div class="tools">
-			<button aria-label="Pan left" onclick={() => aim(visit.yaw + 0.13, visit.pitch)}>←</button>
-			<button aria-label="Tilt up" onclick={() => aim(visit.yaw, visit.pitch + 0.08)}>↑</button>
-			<button class="shutter" aria-label="Take photo" onclick={shutter}></button>
-			<button aria-label="Tilt down" onclick={() => aim(visit.yaw, visit.pitch - 0.08)}>↓</button>
-			<button aria-label="Pan right" onclick={() => aim(visit.yaw - 0.13, visit.pitch)}>→</button>
-		</div>
 	{/if}
+	<div class="controls">
+		{#if failed}<p role="alert">
+				The viewfinder couldn’t render. {direct
+					? 'Choose Gallery to see photographs.'
+					: 'Close it to return to the photo gallery.'}
+			</p>
+		{:else if shot}
+			<p role="status">
+				{visit.pin === shot
+					? 'Pinned to the corkboard for this tab.'
+					: 'Your photo stays in this tab unless you download it.'}
+			</p>
+			<div class="tools">
+				<button onclick={() => (shot = '')}>Retake</button>
+				<button class="light" onclick={() => (visit.pin = shot)} disabled={visit.pin === shot}
+					>{visit.pin === shot ? 'Pinned' : visit.pin ? 'Replace pin' : 'Pin to corkboard'}</button
+				>
+				<a href={shot} download="adityas-room-{mm}mm.jpg">Download</a>
+			</div>
+		{:else}
+			<div class="tools">
+				<button aria-pressed={!visit.prime} onclick={() => (visit.prime = false)}
+					>Fuji 18–55 mm</button
+				>
+				<button aria-pressed={visit.prime} onclick={() => (visit.prime = true)}
+					>Viltrox 35 mm</button
+				>
+			</div>
+			{#if visit.prime}<p>35 mm · f/1.7 · Fixed focal length</p>
+			{:else}<label
+					>18<input
+						type="range"
+						aria-label="Focal length in millimetres"
+						min="18"
+						max="55"
+						step="1"
+						bind:value={visit.zoom}
+					/>55</label
+				>{/if}
+			<p>Drag to frame your shot</p>
+			<div class="tools">
+				<button aria-label="Pan left" onclick={() => aim(visit.yaw + 0.13, visit.pitch)}>←</button>
+				<button aria-label="Tilt up" onclick={() => aim(visit.yaw, visit.pitch + 0.08)}>↑</button>
+				<button class="shutter" aria-label="Take photo" onclick={shutter}></button>
+				<button aria-label="Tilt down" onclick={() => aim(visit.yaw, visit.pitch - 0.08)}>↓</button>
+				<button aria-label="Pan right" onclick={() => aim(visit.yaw - 0.13, visit.pitch)}>→</button>
+			</div>
+		{/if}
+	</div>
 </dialog>
 
 <style>
@@ -259,6 +291,68 @@
 		button,
 		a {
 			padding-inline: 7px;
+		}
+	}
+
+	dialog.direct[open] {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		align-items: center;
+		grid-template-rows: auto 1fr auto;
+		gap: 10px;
+		width: 100%;
+		height: 100dvh;
+		max-width: none;
+		max-height: none;
+		border: 0;
+		border-radius: 0;
+		margin: 0;
+		padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+			max(14px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+	}
+	.direct .bar {
+		justify-content: flex-end;
+		gap: 10px;
+		flex-wrap: nowrap;
+		padding: 0;
+		letter-spacing: 0;
+	}
+	.direct .bar strong {
+		margin-right: auto;
+	}
+	.direct .view {
+		margin: 0 auto;
+		width: 100%;
+		max-width: min(100%, calc((100dvh - 310px) * 1.5));
+	}
+	.direct .controls {
+		width: 100%;
+		max-width: 580px;
+		justify-self: center;
+	}
+	@media (orientation: landscape) {
+		dialog.direct[open] {
+			grid-template-columns: 1fr clamp(275px, 38%, 375px);
+			grid-template-rows: auto 1fr;
+		}
+		.direct .bar {
+			grid-column: 1/-1;
+		}
+		.direct .view {
+			max-width: min(100%, calc((100dvh - 88px) * 1.5));
+		}
+		.direct .controls {
+			font-size: 0.82rem;
+		}
+		.direct .controls button {
+			padding-inline: 7px;
+		}
+	}
+	@media (max-height: 400px) {
+		.direct p,
+		.direct label {
+			margin: 4px auto;
 		}
 	}
 </style>

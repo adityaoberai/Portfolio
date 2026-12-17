@@ -31,6 +31,7 @@ import {
 	LANYARDS,
 	LAPTOP,
 	MIRROR,
+	ROOM,
 	RUG,
 	SHELF,
 	SIDE_TABLE,
@@ -565,6 +566,25 @@ export function buildShell(lit: Batch) {
 	}
 }
 
+// Complete the cutaway for eye-level photographs only. Group each wall in
+// its own frame with +z facing into the room, like the existing back wall.
+export function buildInterior(lit: Batch) {
+	const { minX, maxX, minZ, maxZ, wallHeight: h } = ROOM;
+	const x = (maxX + minX) / 2;
+	const z = (maxZ + minZ) / 2;
+	const width = maxX - minX;
+	const depth = maxZ - minZ;
+	function wall(span: number, color: string) {
+		lit.add('plane', color, [0, h / 2, 0], [span, h, 1], undefined, 'plaster');
+		lit.wood('#966747', [0, 0.13, 0.02], [span, 0.22, 0.05]);
+		lit.wood('#c99b72', [0, 0.24, 0.03], [span, 0.035, 0.065]);
+		lit.wood('#936344', [0, h, 0], [span, 0.1, 0.06]);
+	}
+	lit.group([maxX, 0, z], -Math.PI / 2, () => wall(depth, '#a9bdb0'));
+	lit.group([x, 0, maxZ], Math.PI, () => wall(width, '#f4ead6'));
+	lit.add('plane', '#fff8e8', [x, h, z], [width, depth, 1], [Math.PI / 2, 0, 0], 'plaster');
+}
+
 // Asus ROG Zephyrus G15, open, local +z towards whoever sits at it: an Eclipse
 // Gray chassis, a black keyboard with white backlit rows, a touchpad, ROG's vent
 // strip along the hinge, and the lid leaning back. The screen's panels sit in
@@ -758,9 +778,16 @@ export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 	const place: [Vec3, number] = [[SHELF.x, 0, SHELF.z], SHELF.angle];
 	lit.group(...place, () =>
 		faces.group(...place, () => {
-			lit.box('#e9e0c8', [-0.265, 1.15, 0], [0.02, 2.3, width]);
-			for (const z of [-edge, edge]) lit.wood('#8f6a4c', [0, 1.15, z], [0.55, 2.3, 0.04]);
-			for (const y of boards) lit.wood('#9f7753', [0, y, 0], [0.55, 0.05, width]);
+			// Fit the backing and boards between the uprights. Overlapping their
+			// outer faces caused the wood and backing to flicker during a zoom.
+			const innerWidth = width - 0.08;
+			const cap = boards[boards.length - 1];
+			const height = cap - 0.025;
+			lit.box('#e9e0c8', [-0.265, height / 2, 0], [0.02, height, innerWidth]);
+			for (const z of [-edge, edge]) lit.wood('#8f6a4c', [0, height / 2, z], [0.55, height, 0.04]);
+			for (const y of boards.slice(0, -1))
+				lit.wood('#9f7753', [0.01, y, 0], [0.53, 0.05, innerWidth]);
+			lit.wood('#9f7753', [0, cap, 0], [0.55, 0.05, width]);
 
 			// Graded slabs: clear case, card, red label. The card's picture sits just in
 			// front of its yellow face, which shows until the atlas has loaded.

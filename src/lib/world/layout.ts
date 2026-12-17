@@ -83,7 +83,7 @@ export const WINDOW = { x: -1.37, y: 1.95, width: 1.26, height: 1.16 };
 export const SHELF = {
 	x: 0.35,
 	width: 1.2,
-	z: -2.725,
+	z: ROOM.minZ + 0.07 + 0.275, // Clear the wall skirting behind the games.
 	angle: -Math.PI / 2,
 	boards: [0.05, 0.45, 0.93, 1.7, 2.28],
 	// The camera looks from the +x side, so the tall cowl stands left of the low car.

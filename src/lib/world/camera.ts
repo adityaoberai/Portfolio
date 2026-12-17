@@ -12,10 +12,14 @@ export interface Composition {
 	pitch: number;
 }
 
-// A 3:2 crop from a virtual APS-C camera looking across the open side of the room.
+// The overview uses layer 0. The mirror isolates the character on layer 1.
+export const INTERIOR_LAYER = 2;
+
+// A 3:2 crop from a virtual APS-C camera inside the room.
 // Reuse the room's renderer, lights and meshes. Read back only on a change of composition.
 export function viewfinder(renderer: WebGLRenderer, scene: Scene, lowPower: boolean) {
 	const camera = new PerspectiveCamera(45, 1.5, 0.03, 30);
+	camera.layers.enable(INTERIOR_LAYER);
 	camera.position.set(1.55, 1.56, 1.38);
 	const target = new WebGLRenderTarget(1, 1, {
 		colorSpace: SRGBColorSpace,

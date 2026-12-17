@@ -22,6 +22,7 @@ import {
 	FOOTPRINTS,
 	GRAMOPHONE,
 	MIRROR,
+	ROOM,
 	SHELF,
 	SIDE_TABLE,
 	START,
@@ -339,5 +340,60 @@ test('the hairline, camera plates and cabinet top each have a single visible sur
 	check(cabinet, 'cabinet edge outside the mat', [x + 0.49, 2, z + 0.22], [0, -1, 0]);
 	for (const y of [0.035, 0.273]) {
 		check(cabinet, 'camera plate', [x + 0.08, height + y, z + 1], [0, 0, -1]);
+	}
+});
+
+test('the shelf edges have one visible face and the backing clears the skirting', async () => {
+	const { Mesh, Raycaster, Vector3 } = await import('three');
+	const { Batch, buildCollection } = await import('../src/lib/world/build.ts');
+	const { x, z, width, boards } = SHELF;
+	const wood = new Batch();
+	buildCollection(wood, new Batch(), 4);
+	const shelf = new Mesh(wood.build());
+	shelf.geometry.computeBoundingBox();
+	assert.ok(shelf.geometry.boundingBox.min.z > ROOM.minZ + 0.0625);
+	const outer = x + width / 2;
+	for (const y of boards) {
+		for (const [origin, direction] of [
+			[
+				[outer - 0.013, y, z + 1],
+				[0, 0, -1]
+			],
+			[
+				[outer + 1, y, z + 0.11],
+				[-1, 0, 0]
+			],
+			[
+				[outer + 1, y - 0.01, z - 0.266],
+				[-1, 0, 0]
+			]
+		]) {
+			const ray = new Raycaster(new Vector3(...origin), new Vector3(...direction));
+			const [first, next] = ray.intersectObject(shelf);
+			assert.ok(first && (!next || next.distance - first.distance > 0.0001), origin.join(', '));
+		}
+	}
+});
+
+test('the viewfinder sees the two cutaway walls and ceiling from inside the room', async () => {
+	const { Mesh, Raycaster, Vector3 } = await import('three');
+	const { Batch, buildInterior } = await import('../src/lib/world/build.ts');
+	const { INTERIOR_LAYER } = await import('../src/lib/world/camera.ts');
+	const walls = new Batch('surfaces');
+	buildInterior(walls);
+	const interior = new Mesh(walls.build());
+	interior.layers.set(INTERIOR_LAYER);
+	const eye = new Vector3(1.55, 1.56, 1.38);
+	for (const [axis, bound] of [
+		['x', ROOM.maxX],
+		['z', ROOM.maxZ],
+		['y', ROOM.wallHeight]
+	]) {
+		const direction = new Vector3();
+		direction[axis] = 1;
+		const ray = new Raycaster(eye, direction);
+		assert.equal(ray.intersectObject(interior).length, 0);
+		ray.layers.enable(INTERIOR_LAYER);
+		assert.ok(Math.abs(ray.intersectObject(interior)[0].point[axis] - bound) < 1e-5);
 	}
 });

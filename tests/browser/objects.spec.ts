@@ -128,3 +128,67 @@ test('a portrait walk follows the character until overview is selected', async (
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await expect(button(page, 'Follow')).toBeHidden();
 });
+
+test('mobile Shoot opens a full-screen camera directly, with one step to the room or gallery', async ({
+	page
+}) => {
+	await page.goto('/world#camera');
+	await close(page);
+	const shoot = button(page, 'Shoot · Photography');
+	await shoot.tap();
+	const camera = page.getByRole('dialog', { name: 'Camera viewfinder' });
+	await expect(camera).toBeVisible();
+	await expect(page.locator('dialog.sheet[open]')).toHaveCount(0);
+	await expect(button(page, 'Take photo')).toBeInViewport({ ratio: 1 });
+	expect((await camera.boundingBox())?.height).toBe(844);
+	await button(page, 'Take photo').tap();
+	await expect(camera.getByRole('img')).toHaveJSProperty('naturalWidth', 1440);
+	await button(page, 'Close ×').tap();
+	await expect(page.locator('dialog[open]')).toHaveCount(0);
+	await expect(shoot).toBeVisible();
+	await shoot.tap();
+	await expect(camera).toBeVisible();
+	await page.goBack();
+	await expect(shoot).toBeVisible();
+	await page.goForward();
+	await expect(camera).toBeVisible();
+	for (const [width, height] of [
+		[320, 568],
+		[844, 390]
+	]) {
+		await page.setViewportSize({ width, height });
+		await expect(button(page, 'Take photo')).toBeInViewport({ ratio: 1 });
+		await expect(button(page, 'Gallery')).toBeInViewport({ ratio: 1 });
+	}
+	await button(page, 'Gallery').tap();
+	await expect(camera).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'Fujifilm X-T30 II' })).toBeVisible();
+	await close(page);
+	await expect(shoot).toBeVisible();
+});
+
+test('a mobile reader can reveal the room or expand without reopening or losing its place', async ({
+	page
+}) => {
+	await page.goto('/world#corkboard');
+	const sheet = page.locator('dialog.sheet[open]');
+	await expect(sheet).toBeVisible();
+	const height = async () => (await sheet.boundingBox())!.height;
+	const initial = await height();
+	await sheet.evaluate((el) => (el.scrollTop = 180));
+	const up = button(page, 'Show more text');
+	const down = button(page, 'Show more of the room');
+	await down.tap();
+	await expect.poll(height).toBeLessThan(320);
+	await expect(down).toBeDisabled();
+	await up.tap();
+	await expect.poll(height).toBeCloseTo(initial, 0);
+	await up.tap();
+	await expect.poll(height).toBeGreaterThan(800);
+	await expect(up).toBeDisabled();
+	await expect(sheet).toHaveJSProperty('scrollTop', 180);
+	await close(page);
+	await station(page, 'Community & speaking');
+	await expect.poll(height).toBeCloseTo(initial, 0);
+	await expect(sheet).toHaveJSProperty('scrollTop', 180);
+});

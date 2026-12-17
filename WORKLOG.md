@@ -17,6 +17,8 @@
 
 - Made the welcome share the screen with the room. Added portrait follow and overview controls and touch actions that change with the nearby object. On paper retains its own route and loading path.
 - Added an in-room X-T30 II viewfinder with the 18–55 mm zoom and fixed 35 mm lens. Visitors can save a JPEG or pin one photo to the 3D corkboard for this tab.
+- Made Shoot open the full-screen camera in one tap. Added a Gallery shortcut and 360-degree panning with a camera-only ceiling and two walls. Rebuilt the shelf joints to remove overlapping faces and moved the backing clear of the skirting.
+- Added three mobile reader heights with header swipes and accessible resize buttons. Verified the sofa, shelf and reading position with touch emulation. Added geometry checks for the shelf and interior.
 - Connected the laptop screen to the project list, added page turns for essays, close inspection for cards and game cases, and four luggage tags with existing photos and talks. Case notes describe the games without attributing memories to Aditya.
 - Added simulated rain, independently controlled rain audio, shifting curtains, occasional glances and a laptop cursor. Reduced motion and low power suppress these visual effects.
 - Verified a production build in Chromium with touch emulation, including short-screen framing, keyboard controls, pin persistence and removals, desk switching, and opt-in audio controls. Physical phone performance and audio quality remain unverified.

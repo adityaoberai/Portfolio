@@ -21,7 +21,11 @@ export class Visit {
 			for (const key of ['zoom', 'yaw', 'pitch'] as const) {
 				if (
 					Number.isFinite(data[key]) &&
-					(key === 'zoom' ? data[key] >= 18 && data[key] <= 55 : Math.abs(data[key]) < 3)
+					(key === 'zoom'
+						? data[key] >= 18 && data[key] <= 55
+						: key === 'yaw'
+							? Math.abs(data[key]) <= Math.PI
+							: data[key] >= -0.72 && data[key] <= 0.16)
 				)
 					this[key] = data[key];
 			}

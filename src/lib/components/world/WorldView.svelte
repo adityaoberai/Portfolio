@@ -12,6 +12,7 @@
 	import { Visit } from '#lib/world/visit.svelte.ts';
 	import { projects } from '#lib/data/projects.ts';
 	import { rainSound } from '#lib/world/sound.ts';
+	import Viewfinder from './Viewfinder.svelte';
 	import Luggage from './Luggage.svelte';
 	import WelcomeDialog from './WelcomeDialog.svelte';
 	import { curiosities, panels, page as copy, stationById, stations } from '#lib/data/room.ts';
@@ -28,6 +29,7 @@
 		panels.camera?.blocks.flatMap((block) =>
 			block.type === 'items' && block.style === 'photos' ? block.artifacts : []
 		) ?? [];
+	const shooting = $derived(route.state.shooting === true);
 	const viewingPrint = $derived(route.state.photo?.scope === 'room-prints');
 	let canvas: HTMLCanvasElement;
 	let frameEl = $state<HTMLElement>(null!);
@@ -40,6 +42,41 @@
 	let menuOpen = $state(false);
 	let dialog: HTMLDialogElement;
 	let poemDialog: HTMLDialogElement;
+	// Change the reading area without replacing the dialog, scroll position or history entry.
+	let panelSize = $state(0);
+	function resizePanel(direction: number) {
+		panelSize = Math.max(-1, Math.min(1, panelSize + direction));
+	}
+	function swipeHeader(header: HTMLElement) {
+		let start: { id: number; y: number } | null = null;
+		function down(event: PointerEvent) {
+			if (!event.isPrimary || event.button !== 0 || !narrow) return;
+			start = { id: event.pointerId, y: event.clientY };
+		}
+		function move(event: PointerEvent) {
+			if (event.pointerId !== start?.id || Math.abs(event.clientY - start.y) < 24) return;
+			// Capture on the header only after a swipe so a release cannot activate
+			// the tab or Close button that the gesture started on.
+			header.setPointerCapture(event.pointerId);
+			resizePanel(event.clientY < start.y ? 1 : -1);
+			start = null;
+		}
+		function end() {
+			start = null;
+		}
+		header.addEventListener('pointerdown', down);
+		header.addEventListener('pointermove', move);
+		header.addEventListener('pointerup', end);
+		header.addEventListener('pointercancel', end);
+		return {
+			destroy() {
+				header.removeEventListener('pointerdown', down);
+				header.removeEventListener('pointermove', move);
+				header.removeEventListener('pointerup', end);
+				header.removeEventListener('pointercancel', end);
+			}
+		};
+	}
 	let room = $state.raw<RoomController>();
 	const keepsakes = new Visit();
 	let hydrated = $state(false);
@@ -154,7 +191,7 @@
 	const touchControls = $derived(narrow || coarse);
 	const playerRowOpen = $derived(touchControls && musicOn && playerExpanded && !open && !poemOf);
 	const joystickAvailable = $derived(
-		status === 'ready' && touchControls && !open && !poemOf && !playerRowOpen
+		status === 'ready' && touchControls && !open && !poemOf && !shooting && !playerRowOpen
 	);
 	const compactPlayer = $derived(joystickAvailable && musicOn && !playerExpanded);
 	async function togglePlayer(value: boolean) {
@@ -168,14 +205,38 @@
 	}
 	$effect(() => {
 		if (status === 'ready' && !open && !poemOf)
-			room?.setPaused(playerRowOpen || viewingPrint || luggage);
+			room?.setPaused(playerRowOpen || viewingPrint || luggage || shooting);
 	});
 	function moveWithJoystick(direction: { x: number; y: number }) {
 		room?.setMovement(direction);
 	}
 	function enterNearby() {
-		room?.interact();
+		if (near?.id !== 'camera' || !room) return room?.interact();
+		// Shoot is a tool, independent of the Photography reader opened by the menu.
+		room.cancelVisit();
+		hover = null;
+		lastStation = 'camera';
+		setPanelEntry('#camera', false, {
+			...panelEntry().state,
+			roomPanel: 'camera',
+			roomPanelEntry: true,
+			shooting: true
+		});
 	}
+	function showGallery() {
+		setPanelEntry('#camera', true, { ...panelEntry().state, shooting: false });
+	}
+	$effect(() => {
+		if (!shooting || status !== 'ready') return;
+		trackEvent('room_station_opened', { station: 'camera' });
+		trackEvent('room_station_viewed', { station: 'camera' });
+		return () => {
+			if (!disposed && !open)
+				void tick().then(() => {
+					if (!disposed && !open && !shooting && !sheetOpen()) backToRoom();
+				});
+		};
+	});
 
 	function remember() {
 		if (disposed) return;
@@ -225,7 +286,7 @@
 	}
 	function closePanelEntry() {
 		const { state } = panelEntry();
-		setPanelEntry('', true, { ...state, roomPanel: null, roomPanelEntry: false });
+		setPanelEntry('', true, { ...state, roomPanel: null, roomPanelEntry: false, shooting: false });
 	}
 	function selectStation(id: StationId) {
 		lastStation = id;
@@ -254,6 +315,7 @@
 		returnFocus ??= focused && focused !== document.body ? focused : null;
 		selectStation(id);
 		const restore = restoring && saved?.panel === id;
+		if (!open) panelSize = 0;
 		open = id;
 		pending = null;
 		hover = null;
@@ -322,7 +384,7 @@
 			route.state.roomPanel === undefined
 				? stationId(route.url.hash.slice(1))
 				: stationId(route.state.roomPanel);
-		if (status === 'loading' || panelEntries) return;
+		if (status === 'loading' || panelEntries || (shooting && status === 'ready')) return;
 		if (id) {
 			if (id === open || id === pending) return;
 			pending = id;
@@ -483,6 +545,7 @@
 		}
 		window.clearTimeout(noteTimer);
 		note = null;
+		panelSize = 0;
 		poemOf = id;
 		room?.look(id);
 		hover = null;
@@ -745,7 +808,7 @@
 	class="world"
 	class:arriving={welcoming}
 	class:row-panel={playerRowOpen}
-	class:inspecting={Boolean(open || poemOf || luggage)}
+	class:inspecting={Boolean(open || poemOf || luggage || shooting)}
 	aria-labelledby={welcoming ? undefined : 'world-title'}
 	bind:this={frameEl}
 >
@@ -906,6 +969,9 @@
 	<p class="sr-only" aria-live="polite">{musicNews}</p>
 </section>
 
+{#if shooting && room && status === 'ready'}
+	<Viewfinder {room} visit={keepsakes} direct onexit={dismissStation} ongallery={showGallery} />
+{/if}
 {#if luggage}<Luggage
 		visit={keepsakes}
 		close={() => {
@@ -917,9 +983,35 @@
 	<PhotoGallery photos={prints} scope="room-prints" viewerOnly />
 {/if}
 
+{#snippet panelTools(close: () => void)}
+	<div class="panel-tools">
+		<button
+			class="resize"
+			aria-label="Show more text"
+			aria-disabled={panelSize === 1}
+			onclick={() => resizePanel(1)}
+		>
+			<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg>
+		</button>
+		<button
+			class="resize"
+			aria-label="Show more of the room"
+			aria-disabled={panelSize === -1}
+			onclick={() => resizePanel(-1)}
+		>
+			<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+		</button>
+		<button class="close" onclick={close} aria-label="Close and return to the room">
+			<span>Close ×</span>
+			<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6" /></svg>
+		</button>
+	</div>
+{/snippet}
 <dialog
 	bind:this={dialog}
 	class="sheet"
+	class:compact={panelSize === -1}
+	class:expanded={panelSize === 1}
 	class:framed={open === 'corkboard' || open === 'shelf' || open === 'window'}
 	data-contact-section={open === 'door' ? 'room' : undefined}
 	data-analytics-section={open ? `room_${open}` : undefined}
@@ -932,7 +1024,7 @@
 	aria-modal="true"
 	tabindex="-1"
 >
-	{#if open}<div class="sheet-top">
+	{#if open}<div class="sheet-top" use:swipeHeader>
 			{#if open === 'shelf'}
 				<nav aria-label="On the shelf">
 					<button onclick={() => (dialog.scrollTop = 0)}>Shelf</button>
@@ -948,9 +1040,7 @@
 					>
 				</nav>
 			{:else}<span class="sheet-context">{stationById[open]?.area ?? 'In the room'}</span>{/if}
-			<button class="close" onclick={dismissStation} aria-label="Close and return to the room"
-				>Close ×</button
-			>
+			{@render panelTools(dismissStation)}
 		</div>
 		<div class="sheet-content">
 			<StationPanel
@@ -970,19 +1060,17 @@
 <dialog
 	bind:this={poemDialog}
 	class="sheet poem"
+	class:compact={panelSize === -1}
+	class:expanded={panelSize === 1}
 	onclose={poemClosed}
 	onkeydown={sheetKeys}
 	aria-labelledby="poem-title"
 	aria-modal="true"
 	tabindex="-1"
 >
-	{#if poemOf && poem}<div class="sheet-top">
+	{#if poemOf && poem}<div class="sheet-top" use:swipeHeader>
 			<span class="sheet-context">{poem.author}</span>
-			<button
-				class="close"
-				onclick={() => poemDialog.close()}
-				aria-label="Close and return to the room">Close ×</button
-			>
+			{@render panelTools(() => poemDialog.close())}
 		</div>
 		<div class="sheet-content">
 			<h2 id="poem-title">{poem.title}</h2>
@@ -1031,9 +1119,9 @@
 		cursor: pointer;
 		font: 500 0.875rem var(--font-ui);
 	}
-	@media (max-width: 365px) {
+	@media (max-width: 380px) {
 		.sheet-top nav.desk-tabs button {
-			padding-inline: 4px;
+			padding-inline: 3px;
 			font-size: 0.8125rem;
 		}
 	}
@@ -1341,6 +1429,12 @@
 		border-bottom: 1px solid var(--color-hairline);
 		font: 0.875rem/1.4 var(--font-ui);
 	}
+	.panel-tools {
+		display: flex;
+	}
+	.panel-tools svg {
+		display: none;
+	}
 	.sheet-top nav {
 		display: flex;
 		flex-wrap: wrap;
@@ -1398,6 +1492,9 @@
 		}
 	}
 	@media (min-width: 821px) {
+		.panel-tools .resize {
+			display: none;
+		}
 		.top :global(.identity) {
 			font-size: 1.875rem;
 		}
@@ -1474,7 +1571,7 @@
 		.sheet {
 			inset: auto 0 0;
 			width: 100%;
-			height: 75dvh;
+			height: clamp(50dvh, 100dvh - 164px, 75dvh);
 			max-height: 75dvh;
 			border-left: 0;
 			border-top: 1px solid #b7bda5;
@@ -1485,9 +1582,67 @@
 			/* Leave the seated character in view, including on short landscape screens. */
 			height: clamp(50dvh, 100dvh - 164px, 66dvh);
 		}
+		.sheet.compact {
+			height: clamp(172px, 34dvh, 320px);
+		}
+		.sheet.expanded {
+			height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+			max-height: 100dvh;
+		}
 		.sheet-top {
 			min-height: 64px;
-			padding: 8px 16px;
+			padding: 12px 8px 6px 14px;
+			gap: 4px;
+			touch-action: none;
+			user-select: none;
+		}
+		.sheet-top::before {
+			content: '';
+			position: absolute;
+			top: 7px;
+			left: 50%;
+			transform: translateX(-50%);
+			width: 38px;
+			height: 4px;
+			border-radius: 4px;
+			background: #b7bda5;
+		}
+		.panel-tools button {
+			display: grid;
+			place-items: center;
+			width: 44px;
+		}
+		.panel-tools button[aria-disabled='true'] {
+			opacity: 0.35;
+		}
+		.panel-tools svg {
+			display: block;
+			width: 21px;
+			height: 21px;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 1.8;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+		}
+		.panel-tools .close span {
+			display: none;
+		}
+		.panel-tools .close svg {
+			box-sizing: content-box;
+			background: #e9ebdf;
+			border-radius: 50%;
+			padding: 5px;
+			width: 18px;
+			height: 18px;
+		}
+		@media (max-width: 380px) {
+			.sheet-top {
+				padding-inline: 6px 2px;
+			}
+			.sheet-top nav button {
+				padding-inline: 5px;
+			}
 		}
 		.sheet-content {
 			container-type: inline-size;
