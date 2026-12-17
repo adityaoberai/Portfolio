@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360" viewBox="0 0 240 360" font-family="Arial, sans-serif" font-weight="bold" text-anchor="middle">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#f2f5e7"/>
+      <stop offset="1" stop-color="#7bb19f"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h240v360H0z"/>
+  <path fill="#197254" d="M0 100l240 102v158H0z"/>
+  <path fill="#134539" d="M0 187l240 74v44L0 243zm0 106l240 51v16H0z"/>
+  <path stroke="white" stroke-width="3" fill="none" d="M0 340l240-56m-64-5l-45 81"/>
+  <circle cx="112" cy="219" r="75" fill="#fffce7"/>
+  <path fill="#183448" d="M88 205l36-21 29 27-19 37-39-4zM82 151l37-7 15 14-21 9-25-5zm-44 62l12-37 7 30-14 31zm128-45l19 33-14 10-13-27zM59 272l37 4 10 17-23-4zm80 14l10-24 26-3-15 18z"/>
+  <path stroke="#183448" stroke-width="3" fill="none" d="M113 162l11 22m-70 22h34m65 5h18m-37 37l15 14m-54-18l-7 36"/>
+  <path fill="#191d23" d="M0 0h240v26H0z"/>
+  <text x="120" y="19" fill="white" font-size="15" letter-spacing="3">PC</text>
+  <text x="120" y="92" font-size="59" textLength="193" lengthAdjust="spacingAndGlyphs" fill="#132c41" font-style="italic">FIFA 14</text>
+</svg>

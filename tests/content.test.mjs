@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { artifacts, worldLabels } from '../src/lib/data/artifacts.ts';
 import { sections } from '../src/lib/data/sections.ts';
-import { stations } from '../src/lib/data/room.ts';
+import { stations, panels } from '../src/lib/data/room.ts';
+import { games, gameCover } from '../src/lib/data/games.ts';
 import { FLAG, STATIONS } from '../src/lib/world/layout.ts';
 import { workThemes } from '../src/lib/data/work.ts';
 import { projects } from '../src/lib/data/projects.ts';
@@ -60,6 +61,28 @@ test('every favourite card has its images; the shelf texture matches the card li
 		width: SHELF_CELL.width * shelfCards.length,
 		height: SHELF_CELL.height
 	});
+});
+
+test('the shelf shows the books above the game cases and includes each local cover', () => {
+	const rows = panels.shelf.blocks.filter((block) => block.row);
+	assert.deepEqual(
+		rows.map((block) => block.row),
+		['books', 'games']
+	);
+	assert.equal(new Set(games.map((game) => game.id)).size, games.length);
+	assert.deepEqual(
+		rows[1].items.map((item) => item.title),
+		games.map((game) => game.title)
+	);
+	for (const game of games) {
+		const cover = readFileSync('static' + gameCover(game.id), 'utf8');
+		assert.ok(cover.includes(game.platform.toUpperCase()), game.title);
+	}
+	assert.ok(
+		rows[1].items.some(
+			(item) => item.title === 'Need for Speed: Most Wanted' && item.text === 'PC · 2005'
+		)
+	);
 });
 
 test('every source record becomes exactly one artifact with a unique id', () => {

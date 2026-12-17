@@ -17,6 +17,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapFinish, type Finish } from './surfaces';
 import { books } from '../data/books';
+import { games, gameCover, gameSpines } from '../data/games';
 import {
 	BED,
 	CABINET,
@@ -751,6 +752,7 @@ export function buildPhotography(lit: Batch) {
 // abstract.
 export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 	const { boards, width } = SHELF;
+	const covers: { url: string; geometry: BufferGeometry }[] = [];
 	const edge = width / 2 - 0.02;
 	const row = (board: number) => boards[board] + 0.025;
 	const place: [Vec3, number] = [[SHELF.x, 0, SHELF.z], SHELF.angle];
@@ -814,18 +816,45 @@ export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 				z -= gap;
 			}
 
-			// Bottom row: binders and sealed boxes.
-			lit.box('#355a8a', [0.025, row(0) + 0.165, 0.5], [0.34, 0.33, 0.07]);
-			lit.box('#e8e0c8', [0.205, row(0) + 0.2, 0.5], [0.01, 0.12, 0.05]);
-			lit.box('#8c3f36', [0.025, row(0) + 0.155, 0.42], [0.34, 0.31, 0.07]);
-			lit.box('#c24a3a', [0.025, row(0) + 0.13, 0.18], [0.4, 0.26, 0.3]);
-			lit.box('#3d6f9e', [0.025, row(0) + 0.11, -0.14], [0.4, 0.22, 0.3]);
-			lit.box('#e2c35a', [0.025, row(0) + 0.09, -0.42], [0.4, 0.18, 0.22]);
+			// One front cover at each end, with a row of PC spines between them.
+			const inside = width - 0.12;
+			const pc = 0.22;
+			const handheld = 0.18;
+			const display = (game: (typeof games)[number], z: number, w: number, h: number) => {
+				const y = row(0) + h / 2;
+				lit.box(game.spine, [0.234, y, z], [0.032, h, w]);
+				const cover = new Batch();
+				cover.group(...place, () =>
+					cover.picture([0.251, y, z], w - 0.008, h - 0.012, [0, Math.PI / 2, 0], [0, 0, 1, 1])
+				);
+				covers.push({ url: gameCover(game.id), geometry: cover.build() });
+			};
+			display(games[0], (inside - pc) / 2, pc, 0.32);
+			display(games[games.length - 1], -(inside - handheld) / 2, handheld, 0.27);
+
+			// Print all the spine labels together in the existing surface atlas.
+			const spanOfGames = inside - pc - handheld - 0.04;
+			const spacing = spanOfGames / gameSpines.length;
+			const middle = (handheld - pc) / 2;
+			const y = row(0) + 0.16;
+			gameSpines.forEach((game, i) => {
+				const z = middle + spanOfGames / 2 - (i + 0.5) * spacing;
+				lit.box(game.spine, [0.111, y, z], [0.23, 0.32, spacing - 0.005]);
+			});
+			lit.add(
+				'plane',
+				'#ffffff',
+				[0.227, y, middle],
+				[spanOfGames, 0.32, 1],
+				[0, Math.PI / 2, 0],
+				'games'
+			);
 
 			// Pride of place: Blastoise on top, facing the room.
 			lit.group([0.045, 2.305, 0], Math.PI / 2, () => blastoise(lit));
 		})
 	);
+	return covers;
 }
 
 export function buildBedroom(lit: Batch) {

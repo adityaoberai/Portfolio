@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360" viewBox="0 0 240 360" font-family="Arial, sans-serif" font-weight="bold" text-anchor="middle">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#2c2b2f"/>
+      <stop offset="1" stop-color="#989599"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h240v360H0z"/>
+  <circle cx="149" cy="202" r="85" fill="#da2a38"/>
+  <path fill="#151519" d="M150 112l-5 68-8 40h-7v7h5l-11 31h-7v7h4l-26 48h22q33-66 66 0h22l-26-48h4v-7h-7l-11-31h5v-7h-7l-8-40zm0 93l11 53h-22z" fill-rule="evenodd"/>
+  <path fill="#19191d" d="M0 216l44 14v-15h11v19l41 12v21l17 9v84H0zm155 103l85-54v95h-85z"/>
+  <path fill="#fff" d="M0 259l111 39-111-26zm195 59l45-23v6z"/>
+  <path fill="#c61b28" d="M0 323l240 24H0z"/>
+  <path fill="#191d23" d="M0 0h240v26H0z"/>
+  <text x="120" y="19" fill="white" font-size="15" letter-spacing="3">PC</text>
+  <text x="120" y="63" font-size="22" textLength="73" lengthAdjust="spacingAndGlyphs" fill="#fff">THE</text>
+  <text x="120" y="107" font-size="38" textLength="212" lengthAdjust="spacingAndGlyphs" fill="#fff" font-style="italic">SABOTEUR</text>
+</svg>

@@ -4,6 +4,7 @@ import {
 	CAMERA_OFFSET,
 	PORTRAIT_CAMERA_OFFSET,
 	STATIONS,
+	shelfRowHit,
 	WALL_PRINTS,
 	CURIOSITIES,
 	type Vec3
@@ -142,6 +143,39 @@ test('walking up to a station and pressing E inspects it', async ({ page }) => {
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await page.getByRole('button', { name: 'Back to the room' }).click();
 	await expect(canvas).toBeFocused();
+});
+
+test('tapping a shelf row opens its collection above the fold on a small phone', async ({
+	browser
+}) => {
+	const context = await browser.newContext({
+		viewport: { width: 320, height: 568 },
+		isMobile: true,
+		hasTouch: true,
+		reducedMotion: 'reduce'
+	});
+	const page = await context.newPage();
+	await openRoom(page);
+	const project = (row: 'books' | 'games') =>
+		page.evaluate(
+			(point) =>
+				(window as unknown as { __room: { project(p: number[]): Anchor } }).__room.project(point),
+			shelfRowHit(row).center
+		);
+	const sheet = page.locator('dialog.sheet[open]');
+	for (const row of ['games', 'books'] as const) {
+		await settle(page);
+		const target = await project(row);
+		await page.touchscreen.tap(target.x, target.y);
+		await expect(sheet.locator(`[data-row="${row}"]`)).toBeInViewport({ ratio: 1 });
+		await settle(page);
+		const lower = await project('games');
+		expect(lower.y).toBeGreaterThan(12);
+		expect(lower.y).toBeLessThan((await sheet.boundingBox())!.y - 8);
+		await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
+		await expect(sheet).toHaveCount(0);
+	}
+	await context.close();
 });
 
 test('mobile Enter keeps the seated character visible above the sofa reader', async ({

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360" viewBox="0 0 240 360" font-family="Arial, sans-serif" font-weight="bold" text-anchor="middle">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0c152e"/>
+      <stop offset="1" stop-color="#87465a"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h240v360H0z"/>
+  <circle cx="118" cy="213" r="81" fill="#ffad68"/>
+  <path fill="#ffe7a9" opacity=".45" d="M24 288L235 117l-24-31zm158 2L9 95l-19 71z"/>
+  <path fill="#171729" d="M0 205h29v33h18v-20h17v48h20v-67h9v-20h10v-26h5v-20h5v20h6v26h11v20h8v54h14v-28h24v17h14v-52h24v97h26v73H0z"/>
+  <path stroke="#f2bc74" stroke-width="4" stroke-dasharray="7 6" d="M107 190v82m12-82v98m80-82v55M8 230v40"/>
+  <path fill="#f9e2ac" d="M9 321l117-23 105 23-105-14z"/>
+  <path fill="#191d23" d="M0 0h240v26H0z"/>
+  <text x="120" y="19" fill="white" font-size="15" letter-spacing="3">PC</text>
+  <text x="120" y="72" font-size="39" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ffd591" font-family="Georgia, serif">L.A.</text>
+  <text x="120" y="122" font-size="49" textLength="194" lengthAdjust="spacingAndGlyphs" fill="#ffd591" font-family="Georgia, serif">NOIRE</text>
+</svg>

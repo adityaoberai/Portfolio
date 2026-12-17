@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360" viewBox="0 0 240 360" font-family="Arial, sans-serif" font-weight="bold" text-anchor="middle">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#eeeeeb"/>
+      <stop offset="1" stop-color="#ad9c86"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h240v360H0z"/>
+  <path fill="#eee7d4" d="M0 260l67-38 102 16 71-36v158H0z"/>
+  <path fill="#882d2d" d="M51 250Q52 196 111 168q56 22 60 82zM105 169v-18l6-13 7 13v18z"/>
+  <path stroke="#ebdac5" stroke-width="4" fill="none" d="M74 251q4-53 37-83 31 33 37 83m-37-82v81"/>
+  <path fill="#473437" d="M44 248h133v12h-8v63H52v-63h-8zM179 196h34v121h-34zM175 196l21-26 21 26z"/>
+  <path fill="#211d25" d="M0 256l83 32v-9l68 31 89-39v89H0z"/>
+  <path stroke="#e1c69b" stroke-width="12" stroke-dasharray="5 6" d="M184 217h26m-26 21h26M70 269h85"/>
+  <path fill="#191d23" d="M0 0h240v26H0z"/>
+  <text x="120" y="19" fill="white" font-size="15" letter-spacing="3">PC</text>
+  <text x="120" y="75" font-size="35" textLength="196" lengthAdjust="spacingAndGlyphs" fill="#262735" font-family="Georgia, serif">ASSASSIN’S</text>
+  <text x="120" y="118" font-size="33" textLength="151" lengthAdjust="spacingAndGlyphs" fill="#ae2c2c" font-family="Georgia, serif">CREED II</text>
+</svg>

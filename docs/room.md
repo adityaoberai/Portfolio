@@ -17,6 +17,7 @@ How the 3D room (`/world`, and `/` for most visitors) is built, the rules that k
 - `src/lib/world/scene.ts` manages the renderer, lighting, camera, input, movement and mirror.
 - `src/lib/components/world/WorldView.svelte`: room state, navigation history, dialogs, and scene lifecycle. `RoomMenu.svelte` owns the guide and settings UI; `MusicDock.svelte` owns the music controls and their responsive layout. `RecordPlayer.svelte` loads SoundCloud's hosted playlist widget only on request. The API has a ten-second readiness limit; the playlist gets thirty seconds, with a loading message, retry, and fallback link. Errors on an individual track keep the loaded playlist available so the visitor can choose another. Audio is hosted by SoundCloud; the site does not store music files or implement its own audio player.
 - `src/lib/world/time.ts`: the window's Bengaluru time of day.
+- Games occupy the bottom row below the books. The first and last items in `src/lib/data/games.ts` face out, with the PC case on the left and Switch case on the right. The middle spines share the room texture. Each case uses local artwork at `static/games/<id>.svg`. The Games and Books buttons in Collectibles reach the same sections as tapping the corresponding row.
 - Cards: the favourite Pokémon cards are listed in `src/lib/data/collection.ts`, with originals in `assets/cards/<id>.png`. `npm run images` derives the 400px WebPs and the shelf's texture atlas. List order is shelf order, and a unit test fails if an image is missing or the atlas is stale.
 - Flag: `npm run images` also renders `static/room/flag.webp` from `assets/flag/manutd-crest.png`; its size and position are `FLAG` in `layout.ts`.
 
@@ -24,10 +25,10 @@ How the 3D room (`/world`, and `/` for most visitors) is built, the rules that k
 
 | Measure                     | Budget    | Last measured                                                       |
 | --------------------------- | --------- | ------------------------------------------------------------------- |
-| Draw calls                  | < 150     | 25 in the daytime overview, plus a separate mirror pass when needed |
-| Triangles                   | < 15k     | 14,762 in the evening overview                                      |
+| Draw calls                  | < 150     | 27 in the daytime overview, plus a separate mirror pass when needed |
+| Triangles                   | < 15k     | 14,852 in the evening overview                                      |
 | Lazy scene JavaScript, gzip | < 200 KB  | 155 KB                                                              |
-| Textures                    | As needed | 8 downloaded and 3 generated locally                                |
+| Textures                    | As needed | 10 downloaded and 3 generated locally                               |
 
 `npm run perf` measures a proxy: headless Chromium, software WebGL, and a phone-sized viewport with a 4× CPU throttle. It can't measure GPU cost or heat, so it doesn't replace the phone test below.
 
@@ -54,7 +55,7 @@ To stay inside the budget:
 - Keyboard movement belongs to a focused room. The room takes focus on arrival unless the visitor has already focused something or a `/world#station` link opened a station. Behind the welcome dialog, it ignores movement keys and takes focus once the visitor enters. Tab always leaves the room, so it never traps the keyboard.
 - WASD and the arrow keys move relative to the screen, with diagonals normalized. E or Enter opens the nearest station within a generous radius, and E closes it again (key repeat is ignored). Escape also closes. An open sheet takes focus, so Space, the arrows, Page Up/Down, and the mouse wheel scroll it. Closing the menu, a station, or the poem gives the keyboard back to the room.
 - Tapping or clicking the floor walks there; tapping an object walks to its approach point and opens it. Furniture is solid: keyboard movement slides along the nearest edge, and a click walks around it by the shortest route.
-- Stations and the bed open directly into their readers on every screen. On phones the reader usually takes the lower 75% of the screen. Community & speaking takes up to 66% so the camera can frame the seated character and sofa above it. Close returns to the room. Forward restores the station and its scroll position.
+- Stations and the bed open directly into their readers on every screen. On phones the reader usually takes the lower 75% of the screen. Community & speaking and Collectibles use up to 66% so the seated character or the full shelf stays visible. Close returns to the room. Forward restores the station and its scroll position.
 - On touch and narrow screens, a joystick sits at the bottom left, with Enter above Menu at the bottom right; tap-to-walk still works. Movement stops on release, cancellation, blur, resize, a hidden tab, menus, and reading sheets.
 - Switching music on opens its player on every screen size. Playback starts, pauses, and track changes leave that choice unchanged. The visible Hide button uses a minus icon; Show player reopens it without reloading the iframe or interrupting the music. On phones and touch screens the widget is 166px tall, leaving more of the room visible; the hidden player becomes the gramophone button between the movement controls. Other room readers temporarily cover the music card, which returns in its previous state when they close.
 - The room menu is a native `popover` in the server-rendered HTML. Every station is a link in it, so it works without JavaScript. It also lists the curiosities with their notes, and the room settings.

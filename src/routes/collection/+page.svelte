@@ -23,7 +23,7 @@
 	<PageIntro title="{collection.favourite} gets the top shelf." station="shelf">
 		<p>
 			I collect {collection.subject}. {collection.favourite} is my favourite Pokémon, so it gets pride
-			of place. The shelf in my room holds a few graded slabs, a couple of binders, and some sealed boxes.
+			of place. My graded cards sit above the books and video games on the shelf in my room.
 		</p>
 	</PageIntro>
 

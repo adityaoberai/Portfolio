@@ -181,15 +181,25 @@
 				{#each block.tags as tag (tag)}<span>{tag}</span>{/each}
 			</p>
 		{:else if block.type === 'list'}
-			{#if block.heading}<h3 class="subhead">{block.heading}</h3>{/if}
+			{#if block.heading}<h3 class="subhead" data-row={block.row} tabindex="-1">
+					{block.heading}
+				</h3>{/if}
 			{#if block.items.every((item) => item.image)}
-				<ul class="cards covers" class:objects={block.images === 'objects'}>
+				<ul
+					class="cards covers"
+					class:games={block.row === 'games'}
+					class:objects={block.images === 'objects'}
+				>
 					{#each block.items as item (item.title)}
 						<li>
 							<figure>
 								<img
 									src={item.image}
-									alt={block.images === 'objects' ? item.title : `Cover of ${item.title}`}
+									alt={block.row === 'games'
+										? ''
+										: block.images === 'objects'
+											? item.title
+											: `Cover of ${item.title}`}
 									loading="lazy"
 								/>
 								<figcaption><strong>{item.title}</strong><span>{item.text}</span></figcaption>
@@ -602,6 +612,12 @@
 	.covers:not(.objects) img {
 		aspect-ratio: 2 / 3;
 		border-radius: 2px;
+	}
+	.covers.games img {
+		border-radius: 4px;
+		box-shadow:
+			-2px 1px 0 #292c32,
+			0 5px 10px #2a3f3a29;
 	}
 	.links {
 		display: flex;

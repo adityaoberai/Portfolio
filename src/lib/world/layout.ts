@@ -77,7 +77,7 @@ export const WINDOW = { x: -1.37, y: 1.95, width: 1.26, height: 1.16 };
 // The Pokémon shelf stands against the back wall, between the window and the
 // mirror, its front (its own +x) turned to face the room. Top to bottom: Blastoise
 // on top, the favourite cards in a row, the Batman cowl and LEGO DeLorean, books,
-// then binders and sealed boxes. `boards` are the centres of the five boards
+// then PC and Nintendo Switch cases. `boards` are the centres of the five boards
 // (0.05 thick); each row stands on the board below it. The cowl and DeLorean are
 // placed in the shelf's own frame (+z is screen-left once it stands there).
 export const SHELF = {
@@ -90,6 +90,19 @@ export const SHELF = {
 	cowl: { x: 0.025, z: 0.3, angle: Math.PI / 2 + 0.15, scale: 2.5 },
 	delorean: { x: 0.075, z: -0.22, angle: Math.PI / 2 - 0.3, scale: 1.2 }
 };
+
+export type ShelfRow = 'books' | 'games';
+
+// Thin targets at the open front of the shelf keep taps off adjacent rows.
+export function shelfRowHit(row: ShelfRow): Box {
+	const i = row === 'games' ? 0 : 1;
+	const lower = SHELF.boards[i];
+	const upper = SHELF.boards[i + 1];
+	return {
+		center: [SHELF.x, (lower + upper) / 2, SHELF.z + 0.24],
+		size: [SHELF.width - 0.06, upper - lower, 0.04]
+	};
+}
 
 // A point in the shelf's frame, in the room.
 export function onShelf(x: number, z: number): Point {
@@ -280,7 +293,8 @@ export const STATIONS: StationLayout[] = [
 	},
 	{
 		id: 'shelf',
-		approach: { x: SHELF.x, z: -1.95 },
+		// Stand to one side so the character leaves the bottom two rows visible.
+		approach: { x: SHELF.x - 0.5, z: -1.75 },
 		hit: { center: [SHELF.x, 1.25, SHELF.z], size: [SHELF.width + 0.2, 2.6, 0.75] },
 		focus: [SHELF.x, 1.35, -2.65],
 		priority: 0

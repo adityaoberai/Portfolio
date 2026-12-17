@@ -13,6 +13,13 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 17 December 2026 – Games on the bottom shelf
+
+- Kept the six books on the third row. Replaced the decorative boxes below them with 12 PC cases and one Nintendo Switch case. Vice City and Breath of the Wild face outwards. The spines use the room’s existing surface texture.
+- Added original vector covers and titles to Collectibles. Selecting the game or book row goes straight to that section. The sticky header also provides shortcuts for touch and keyboard use.
+- Moved the character to one side when visiting the shelf and adjusted phone framing to keep the bottom row visible. Refreshed the room still and link preview.
+- Checked the games and books in Chromium at 320 × 568, 390 × 844 and 1440 × 1000. Unit tests check local artwork, platform labels and row order. Physical phone performance remains unverified.
+
 ## 15 December 2026 – Mirror spacing and desk lighting
 
 - Moved the shelf closer to the window and shifted the window and desk prints slightly left. Centred the mirror between the shelf and photography cabinet and lined up the print above it.

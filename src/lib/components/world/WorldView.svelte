@@ -12,7 +12,7 @@
 	import WelcomeDialog from './WelcomeDialog.svelte';
 	import { curiosities, panels, page as copy, stationById, stations } from '#lib/data/room.ts';
 	import type { Curiosity } from '#lib/data/world.ts';
-	import type { CuriosityId, StationId } from '#lib/world/layout.ts';
+	import type { CuriosityId, StationId, ShelfRow } from '#lib/world/layout.ts';
 	import { readJourney, rememberJourney, stationId, type RoomJourney } from '#lib/world/journey.ts';
 	import type { HoverTarget, RoomController, RoomState } from '#lib/world/scene.ts';
 
@@ -155,7 +155,15 @@
 		}
 		remember();
 	}
-	async function showStation(id: StationId) {
+	function jumpToRow(row: ShelfRow) {
+		const heading = dialog.querySelector<HTMLElement>(`[data-row="${row}"]`);
+		const bar = dialog.querySelector('.sheet-top');
+		if (!heading || !bar) return;
+		dialog.scrollTop +=
+			heading.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 16;
+		heading.focus(quietFocus);
+	}
+	async function showStation(id: StationId, row?: ShelfRow) {
 		if (poemOf) {
 			poemOf = null;
 			poemDialog.close();
@@ -177,7 +185,8 @@
 		if (id === 'door') trackEvent('contact_section_viewed', { section: 'room' });
 		measureLayout();
 		if (restore) scrollPositions.set(id, saved!.scroll);
-		dialog.scrollTop = scrollPositions.get(id) ?? 0;
+		if (row) jumpToRow(row);
+		else dialog.scrollTop = scrollPositions.get(id) ?? 0;
 		restoring = false;
 		remember();
 	}
@@ -459,7 +468,11 @@
 		hover = {
 			label:
 				target.kind === 'station'
-					? `${stationById[target.id]?.area} · ${stationById[target.id]?.short}`
+					? target.row === 'games'
+						? 'Video games'
+						: target.row === 'books'
+							? 'Books'
+							: `${stationById[target.id]?.area} · ${stationById[target.id]?.short}`
 					: target.kind === 'print'
 						? (prints.find((photo) => photo.id === 'photo-' + target.id)?.title ??
 							'View photograph')
@@ -561,7 +574,7 @@
 					reducedMotion,
 					lowQuality,
 					onSelect: selectStation,
-					onInspect: (id) => void showStation(id),
+					onInspect: (id, row) => void showStation(id, row),
 					onPrint: showPrint,
 					onCuriosity: showCuriosity,
 					onHover,
@@ -779,7 +792,7 @@
 <dialog
 	bind:this={dialog}
 	class="sheet"
-	class:sofa={open === 'corkboard'}
+	class:framed={open === 'corkboard' || open === 'shelf'}
 	data-contact-section={open === 'door' ? 'room' : undefined}
 	data-analytics-section={open ? `room_${open}` : undefined}
 	oncancel={(event) => {
@@ -792,7 +805,15 @@
 	tabindex="-1"
 >
 	{#if open}<div class="sheet-top">
-			<span class="sheet-context">{stationById[open]?.area ?? 'In the room'}</span>
+			{#if open === 'shelf'}
+				<nav aria-label="On the shelf">
+					<button onclick={() => (dialog.scrollTop = 0)}>Shelf</button>
+					<button onclick={() => jumpToRow('books')}>Books</button>
+					<button onclick={() => jumpToRow('games')}>Games</button>
+				</nav>
+			{:else}
+				<span class="sheet-context">{stationById[open]?.area ?? 'In the room'}</span>
+			{/if}
 			<button class="close" onclick={dismissStation} aria-label="Close and return to the room"
 				>Close ×</button
 			>
@@ -1127,6 +1148,14 @@
 		border-bottom: 1px solid var(--color-hairline);
 		font: 0.875rem/1.4 var(--font-ui);
 	}
+	.sheet-top nav {
+		display: flex;
+		flex-wrap: wrap;
+	}
+	.sheet-top nav button {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
 	.sheet-context {
 		color: var(--color-secondary);
 	}
@@ -1259,7 +1288,7 @@
 			border-radius: 18px 18px 0 0;
 			box-shadow: 0 -16px 48px #25352926;
 		}
-		.sheet.sofa {
+		.sheet.framed {
 			/* Leave the seated character in view, including on short landscape screens. */
 			height: clamp(50dvh, 100dvh - 164px, 66dvh);
 		}

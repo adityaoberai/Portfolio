@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360" viewBox="0 0 240 360" font-family="Arial, sans-serif" font-weight="bold" text-anchor="middle">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0a2533"/>
+      <stop offset="1" stop-color="#246f7a"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h240v360H0z"/>
+  <g fill="none" stroke="#72e1df"><circle cx="121" cy="223" r="80" stroke-width="5"/><circle cx="121" cy="223" r="65" stroke-dasharray="2 8" stroke-width="11"/></g>
+  <path stroke="white" fill="none" stroke-width="4" d="M164 199l-43 24-6-56"/>
+  <path fill="#0f2a3a" d="M32 132l89 91L0 186v-51zM143 100l-21 123 39-40zM121 223l97 93 22-52z"/>
+  <path fill="#e1fcff" d="M54 224l-24 54 10-39zM162 240l40-15 2 21zM159 147l36-29-10 26zM104 279l6-51-32 88z"/>
+  <path fill="#191d23" d="M0 0h240v26H0z"/>
+  <text x="120" y="19" fill="white" font-size="15" letter-spacing="3">PC</text>
+  <text x="120" y="76" font-size="31" textLength="191" lengthAdjust="spacingAndGlyphs" fill="#fff7e1">QUANTUM</text>
+  <text x="120" y="112" font-size="32" textLength="163" lengthAdjust="spacingAndGlyphs" fill="#74ebec">BREAK</text>
+</svg>

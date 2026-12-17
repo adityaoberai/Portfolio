@@ -85,6 +85,8 @@ import {
 	RUG,
 	SIDE_TABLE,
 	SHELF,
+	shelfRowHit,
+	type ShelfRow,
 	START,
 	STATIONS,
 	WALL_PRINTS,
@@ -123,14 +125,14 @@ export interface RoomState {
 }
 
 export type HoverTarget =
-	| { kind: 'station'; id: StationId }
+	| { kind: 'station'; id: StationId; row?: ShelfRow }
 	| { kind: 'print'; id: string }
 	| { kind: 'curiosity'; id: CuriosityId };
 
 interface Options {
 	/** Stations switched on in world.ts; hidden ones stay as decor only. */
 	stations: StationId[];
-	onInspect: (id: StationId) => void;
+	onInspect: (id: StationId, row?: ShelfRow) => void;
 	onSelect?: (id: StationId) => void;
 	onPrint: (id: string) => void;
 	onCuriosity: (id: CuriosityId) => void;
@@ -198,7 +200,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		buildShell(lit);
 		buildDesk(lit);
 		const prints = buildPhotography(lit);
-		buildCollection(lit, faces, shelfCards.length);
+		const covers = buildCollection(lit, faces, shelfCards.length);
 		buildBedroom(lit);
 		buildWindow(lit);
 		buildLanyards(lit);
@@ -208,6 +210,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		buildGramophone(lit);
 		buildDecor(lit, flag);
 		return {
+			covers: covers.map(({ url, geometry }) => ({ url, geometry: keep(geometry) })),
 			prints: prints.map(({ id, geometry }) => ({ id, geometry: keep(geometry) })),
 			lit: keep(lit.build()),
 			faces: keep(faces.build()),
@@ -355,6 +358,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		});
 	}
 	pictures(geometry.faces, SHELF_ATLAS);
+	for (const cover of geometry.covers) pictures(cover.geometry, cover.url);
 	pictures(geometry.flag, FLAG.texture);
 	for (const print of geometry.prints) pictures(print.geometry, printSrc(print.id));
 
@@ -582,6 +586,10 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const stationHits = [...active]
 		.sort((a, b) => b.priority - a.priority)
 		.map((station) => ({ station, mesh: hitbox(station.hit.center, station.hit.size) }));
+	const shelfHits = (['books', 'games'] as const).map((row) => {
+		const { center, size } = shelfRowHit(row);
+		return { row, mesh: hitbox(center, size) };
+	});
 	const printHits = options.stations.includes('camera')
 		? WALL_PRINTS.map(({ id, center, size }) => ({ id, mesh: hitbox(center, size) }))
 		: [];
@@ -747,6 +755,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 				(area.height * (camera.top - camera.bottom)) / canvas.clientHeight / height,
 				(area.width * (camera.right - camera.left)) / canvas.clientWidth / width
 			);
+		if (focused?.id === 'shelf') zoom = fit(2.5, 3.2, 2.55);
 		if (focused?.id === 'camera') zoom = fit(2.25, 1.95, 3.3);
 		if (mobile && focused?.id === 'mirror') zoom = fit(2.1, 2.3, 2.1);
 		if (mobile && seated?.id === 'corkboard' && seated.seat) {
@@ -785,14 +794,14 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		}
 		requestFrame();
 	}
-	function inspect(station: StationLayout) {
+	function inspect(station: StationLayout, row?: ShelfRow) {
 		stopMovement();
 		standUp();
 		if (station.seat) sit(station);
 		else face(station.focus);
 		focused = station;
 		frameTo({ focus: station.focus, door: station.id === 'door' ? DOOR_OPEN : 0 });
-		options.onInspect(station.id);
+		options.onInspect(station.id, row);
 	}
 	function advance(direction: Point, directMoving: boolean, delta: number) {
 		if (directMoving) {
@@ -939,17 +948,17 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		}
 		requestFrame();
 	}
-	function visit(id: StationId) {
+	function visit(id: StationId, row?: ShelfRow) {
 		const station = active.find((item) => item.id === id);
 		if (!station || paused || disposed) return;
 		options.onSelect?.(id);
 		const here = position();
 		if (
 			Math.hypot(here.x - station.approach.x, here.z - station.approach.z) <
-			(id === 'camera' || id === 'mirror' ? 0.06 : 0.35)
+			(id === 'camera' || id === 'mirror' || id === 'shelf' ? 0.06 : 0.35)
 		)
-			inspect(station);
-		else moveTo(station.approach, () => inspect(station));
+			inspect(station, row);
+		else moveTo(station.approach, () => inspect(station, row));
 	}
 	// Walk up to a little thing (the bed, the gramophone): look at it, then turn as
 	// it says (away from the bed), if at all, and use it. Walking off before the turn
@@ -974,7 +983,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		if (Math.hypot(here.x - at.x, here.z - at.z) < 0.35) use(item);
 		else moveTo(at, () => use(item));
 	}
-	function pick(event: PointerEvent) {
+	function pick(event: PointerEvent): HoverTarget | null {
 		const rect = canvas.getBoundingClientRect();
 		raycaster.setFromCamera(
 			new Vector2(
@@ -1007,6 +1016,10 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			)
 				best = { id: station.id, priority: station.priority, distance: hit.distance };
 		}
+		if (best?.id === 'shelf') {
+			const row = shelfHits.find(({ mesh }) => raycaster.intersectObject(mesh).length)?.row;
+			return { kind: 'station', id: best.id, row } as const;
+		}
 		if (best) return { kind: 'station', id: best.id } as const;
 		return null;
 	}
@@ -1027,7 +1040,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		canvas.focus({ preventScroll: true });
 		const picked = pick(event);
 		if (picked?.kind === 'print') return options.onPrint(picked.id);
-		if (picked?.kind === 'station') return visit(picked.id);
+		if (picked?.kind === 'station') return visit(picked.id, picked.row);
 		if (picked?.kind === 'curiosity') {
 			const item = CURIOSITIES.find((entry) => entry.id === picked.id);
 			return item?.approach ? walkUp(item) : options.onCuriosity(picked.id);
