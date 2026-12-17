@@ -15,6 +15,9 @@ import {
 	Color,
 	PointLight,
 	SpotLight,
+	SphereGeometry,
+	Sprite,
+	SpriteMaterial,
 	PCFShadowMap,
 	CustomBlending,
 	DirectionalLight,
@@ -70,7 +73,7 @@ import {
 	buildTonearm,
 	buildWindow
 } from './build';
-import { roomSurfaces, softShadow, windowPattern } from './surfaces';
+import { lampGlow, roomSurfaces, softShadow, windowPattern } from './surfaces';
 import { bengaluruHour, skyAt } from './time';
 import {
 	WINDOW,
@@ -331,10 +334,23 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	cursor.position.set(-0.196, 0.074, 0.007);
 	cursor.scale.set(0.006, 0.025, 1);
 	lid.add(cursor);
-	const lamp = new SpotLight('#ffcb88', 0, 1.1, Math.PI / 3.6, 0.65);
+	// Keep the bulb luminous when the room darkens. The broad beam covers both pages.
+	const bulb = new Mesh(
+		keep(new SphereGeometry(0.045, 10, 6)),
+		own(new MeshBasicMaterial({ color: '#fff1bf' }))
+	);
+	bulb.position.copy(DESK_LAMP.bulb);
+	const glow = lampGlow();
+	textures.push(glow);
+	const halo = new Sprite(
+		own(new SpriteMaterial({ map: glow, blending: AdditiveBlending, depthWrite: false }))
+	);
+	halo.scale.setScalar(0.37);
+	bulb.add(halo);
+	const lamp = new SpotLight('#ffd08c', 0, 0.95, Math.PI / 3, 0.59);
 	lamp.position.copy(DESK_LAMP.bulb);
 	lamp.target.position.copy(DESK_LAMP.pages);
-	desk.add(lamp, lamp.target);
+	desk.add(bulb, lamp, lamp.target);
 	const windowLight = new PointLight('#fff1d6', 0, 5);
 	windowLight.position.set(WINDOW.x, WINDOW.y, -2.16);
 	roomRoot.add(windowLight);
@@ -438,7 +454,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		wallLight.visible = sunlight.visible;
 		wallLight.material.color.copy(sunlight.material.color);
 		wallLight.material.opacity = golden ? 0.18 : 0.09;
-		lamp.intensity = evening ? 0.22 : golden ? 0.11 : 0.025;
+		lamp.intensity = evening ? 0.68 : golden || rain.visible ? 0.44 : 0.21;
+		halo.material.opacity = evening ? 0.72 : 0.38;
 	}
 	applySky();
 

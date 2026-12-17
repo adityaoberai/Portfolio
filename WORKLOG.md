@@ -13,6 +13,11 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 18 December 2026 – Switch cases and desk lighting
+
+- Replaced the standalone PC edition of Assassin’s Creed II with Assassin’s Creed: The Ezio Collection for Switch. Both Switch covers face out on the right. Verified the full cover and reverse in a 390 px mobile viewport.
+- Raised the desk lamp and spread the warm light over both notebook pages. Compared the desk in daylight and at night in Chromium. Verified the production build, Svelte checks and 44 unit tests.
+
 ## 17 December 2026 – A visit to the room
 
 - Connected the window to current Bengaluru precipitation via a shared Open-Meteo lookup. Verified a live response in the production build. Tested simulated rain changes, offline recovery, manual override and opt-in sound.

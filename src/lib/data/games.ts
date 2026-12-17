@@ -1,5 +1,4 @@
-// The two end cases face outwards. The titles between them are spine-out.
-// All editions are for PC except Breath of the Wild on Nintendo Switch.
+// The first PC case and the Switch cases face out. The remaining PC games show their spines.
 export const games = [
 	{
 		id: 'vice-city',
@@ -59,13 +58,6 @@ export const games = [
 		platform: 'PC'
 	},
 	{
-		id: 'assassins-creed-2',
-		note: 'Climb above Florence and the rooftops become another street map. A short trip across town can turn into a tour of the Renaissance.',
-		title: 'Assassin’s Creed II',
-		spine: '#94302f',
-		platform: 'PC'
-	},
-	{
 		id: 'fifa-14',
 		note: 'Momentum matters. A heavy touch or a badly timed turn can give the defence just enough time to catch up.',
 		title: 'FIFA 14',
@@ -87,6 +79,13 @@ export const games = [
 		platform: 'PC'
 	},
 	{
+		id: 'ezio-collection',
+		note: 'Follow Ezio from Florence to Rome and Constantinople through Assassin’s Creed II, Brotherhood and Revelations.',
+		title: 'Assassin’s Creed: The Ezio Collection',
+		spine: '#d91f29',
+		platform: 'Nintendo Switch'
+	},
+	{
 		id: 'breath-of-the-wild',
 		note: 'Pick a peak on the horizon and set out for it. Weather, stamina and whatever you find along the way shape the journey.',
 		title: 'The Legend of Zelda: Breath of the Wild',
@@ -95,5 +94,6 @@ export const games = [
 	}
 ];
 
-export const gameSpines = games.slice(1, -1);
+export const gameSpines = games.slice(1).filter((game) => game.platform === 'PC');
+export const switchCases = games.filter((game) => game.platform === 'Nintendo Switch');
 export const gameCover = (id: string) => `/games/${id}.webp`;

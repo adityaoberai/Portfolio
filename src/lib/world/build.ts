@@ -17,7 +17,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapFinish, type Finish } from './surfaces';
 import { books } from '../data/books';
-import { games, gameCover, gameSpines } from '../data/games';
+import { games, gameCover, gameSpines, switchCases } from '../data/games';
 import {
 	BED,
 	CABINET,
@@ -621,9 +621,9 @@ export function zephyrusG15(b: Batch) {
 // In the desk's frame, the shade and the real light share the same aim.
 const notebook = new Vector3(-0.49, DESK.height, 0.1);
 const pages = notebook.clone().add(new Vector3(0, 0.034, 0));
-const neck = notebook.clone().add(new Vector3(-0.12, 0.46, -0.22));
+const neck = notebook.clone().add(new Vector3(-0.055, 0.51, -0.18));
 const beam = pages.clone().sub(neck).normalize();
-export const DESK_LAMP = { bulb: neck.clone().addScaledVector(beam, 0.12), pages };
+export const DESK_LAMP = { bulb: neck.clone().addScaledVector(beam, 0.145), pages };
 
 function buildDeskLamp(lit: Batch) {
 	const metal = '#2f3133';
@@ -648,7 +648,6 @@ function buildDeskLamp(lit: Batch) {
 		lit.add('cone', metal, [0, -0.06, 0], [0.085, 0.12, 0.085]);
 		lit.cylinder('#c49a60', [0, -0.12, 0], 0.086, 0.009);
 	});
-	lit.add('sphere', '#ffe9b8', DESK_LAMP.bulb.toArray(), [0.035, 0.035, 0.035]);
 }
 
 // The desk in the back-left corner, with the chair in the room's frame.
@@ -854,7 +853,7 @@ export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 				z -= gap;
 			}
 
-			// One front cover at each end, with a row of PC spines between them.
+			// Group the smaller Switch covers on the right of the PC spines.
 			const inside = width - 0.12;
 			const pc = 0.22;
 			const handheld = 0.166;
@@ -868,12 +867,16 @@ export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 				covers.push({ url: gameCover(game.id), geometry: cover.build() });
 			};
 			display(games[0], (inside - pc) / 2, pc, 0.32);
-			display(games[games.length - 1], -(inside - handheld) / 2, handheld, 0.27);
+			const step = handheld + 0.008;
+			const switchSpan = handheld + (switchCases.length - 1) * step;
+			switchCases.forEach((game, i) => {
+				display(game, -inside / 2 + switchSpan - handheld / 2 - i * step, handheld, 0.27);
+			});
 
 			// Print all the spine labels together in the existing surface atlas.
-			const spanOfGames = inside - pc - handheld - 0.04;
+			const spanOfGames = inside - pc - switchSpan - 0.04;
 			const spacing = spanOfGames / gameSpines.length;
-			const middle = (handheld - pc) / 2;
+			const middle = (switchSpan - pc) / 2;
 			const y = row(0) + 0.16;
 			gameSpines.forEach((game, i) => {
 				const z = middle + spanOfGames / 2 - (i + 0.5) * spacing;

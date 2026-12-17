@@ -12,8 +12,8 @@ These reduced front covers identify the editions on Aditya’s shelf. The origin
 | Life is Strange (Limited Edition)            | PC              | [Front cover](https://gamefaqs.gamespot.com/pc/827471-life-is-strange/boxes/605333)                            |
 | Batman: Arkham City                          | PC              | [Front cover](https://gamefaqs.gamespot.com/pc/982135-batman-arkham-city/boxes/150833)                         |
 | Quantum Break (Timeless Collector's Edition) | PC              | [Front cover](https://gamefaqs.gamespot.com/pc/186592-quantum-break/boxes/623411)                              |
-| Assassin's Creed II                          | PC              | [Front cover](https://gamefaqs.gamespot.com/pc/956857-assassins-creed-ii/boxes/118382)                         |
 | FIFA 14                                      | PC              | [Front cover](https://gamefaqs.gamespot.com/pc/711403-fifa-14/boxes/340728)                                    |
 | L.A. Noire: The Complete Edition             | PC              | [Front cover](https://gamefaqs.gamespot.com/pc/634844-la-noire-the-complete-edition/boxes/217412)              |
 | The Saboteur                                 | PC              | [Front cover](https://gamefaqs.gamespot.com/pc/955009-the-saboteur/boxes/115189)                               |
+| Assassin's Creed: The Ezio Collection        | Nintendo Switch | [Front cover](https://gamefaqs.gamespot.com/switch/350471-assassins-creed-the-ezio-collection/boxes/859636)    |
 | The Legend of Zelda: Breath of the Wild      | Nintendo Switch | [Front cover](https://gamefaqs.gamespot.com/switch/189707-the-legend-of-zelda-breath-of-the-wild/boxes/616394) |

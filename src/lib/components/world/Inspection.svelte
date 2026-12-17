@@ -23,6 +23,7 @@
 	{#if item.game && game}
 		<button
 			class="jacket"
+			class:handheld={game.platform === 'Nintendo Switch'}
 			class:back
 			aria-label={back ? 'Show front cover' : 'Show back cover'}
 			onclick={() => (back = !back)}
@@ -79,6 +80,9 @@
 		background: #212624;
 		overflow: hidden;
 	}
+	.jacket.handheld {
+		aspect-ratio: 8 / 13;
+	}
 	.jacket span {
 		display: flex;
 		flex-direction: column;
@@ -95,6 +99,7 @@
 			serif;
 	}
 	.jacket img {
+		min-height: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: contain;

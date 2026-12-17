@@ -271,6 +271,17 @@ export function roomSurfaces() {
 	return texture(atlas);
 }
 
+export function lampGlow() {
+	const c = paint(64, 64);
+	const fade = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+	fade.addColorStop(0, '#ffe9bb');
+	fade.addColorStop(0.35, '#ffbd6240');
+	fade.addColorStop(1, '#ffad4700');
+	c.fillStyle = fade;
+	c.fillRect(0, 0, 64, 64);
+	return texture(c);
+}
+
 export function softShadow() {
 	const c = paint(128, 128);
 	const fade = c.createRadialGradient(64, 64, 0, 64, 64, 64);

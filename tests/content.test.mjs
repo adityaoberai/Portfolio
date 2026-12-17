@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { artifacts, worldLabels } from '../src/lib/data/artifacts.ts';
 import { sections } from '../src/lib/data/sections.ts';
 import { stations, panels } from '../src/lib/data/room.ts';
-import { games, gameCover } from '../src/lib/data/games.ts';
+import { games, gameCover, gameSpines, switchCases } from '../src/lib/data/games.ts';
 import { FLAG, STATIONS } from '../src/lib/world/layout.ts';
 import { workThemes } from '../src/lib/data/work.ts';
 import { projects } from '../src/lib/data/projects.ts';
@@ -69,7 +69,12 @@ test('the shelf shows the books above the game cases and includes each local cov
 		rows.map((block) => block.row),
 		['books', 'games']
 	);
-	assert.equal(new Set(games.map((game) => game.id)).size, games.length);
+	assert.equal(new Set(games.map((game) => game.id)).size, 13);
+	assert.deepEqual(
+		switchCases.map((game) => game.id),
+		['ezio-collection', 'breath-of-the-wild']
+	);
+	assert.deepEqual([games[0], ...gameSpines, ...switchCases], games);
 	assert.deepEqual(
 		rows[1].items.map((item) => item.title),
 		games.map((game) => game.title)
@@ -79,10 +84,7 @@ test('the shelf shows the books above the game cases and includes each local cov
 		assert.ok(width >= 400 && height > width, game.title);
 		const item = rows[1].items.find((item) => item.title === game.title);
 		assert.equal(item.image, gameCover(game.id));
-		assert.equal(
-			item.text.split(' · ')[0],
-			game.id === 'breath-of-the-wild' ? 'Nintendo Switch' : 'PC'
-		);
+		assert.equal(item.text.split(' · ')[0], switchCases.includes(game) ? 'Nintendo Switch' : 'PC');
 	}
 	assert.ok(
 		rows[1].items.some(
