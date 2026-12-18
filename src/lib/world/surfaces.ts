@@ -13,7 +13,8 @@ const tiles = {
 	rug: [656, 0, 368, 280],
 	wood: [656, 296, 368, 216],
 	linen: [656, 528, 368, 192],
-	games: [656, 736, 352, 192]
+	games: [656, 736, 352, 192],
+	plaster: [656, 944, 304, 72]
 } as const;
 export type Finish = keyof typeof tiles;
 
@@ -219,6 +220,14 @@ export function roomSurfaces() {
 	});
 	tile('back', (c) => wall(c, true));
 	tile('left', (c) => wall(c, false));
+	// Gentle light falloff at the corners without the furniture shadows
+	// painted into the other walls.
+	tile('plaster', (c) => {
+		const { width: w, height: h } = c.canvas;
+		for (const x of [-8, w]) shade(c, x, 0, 8, h, 22, 0.52);
+		shade(c, 0, -8, w, 8, 12, 0.34);
+		shade(c, 0, h, w, 12, 26, 0.46);
+	});
 	tile('wood', (c) => {
 		c.rotate(-Math.PI / 2);
 		c.translate(-216, 0);
@@ -260,6 +269,17 @@ export function roomSurfaces() {
 		}
 	});
 	return texture(atlas);
+}
+
+export function lampGlow() {
+	const c = paint(64, 64);
+	const fade = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+	fade.addColorStop(0, '#ffe9bb');
+	fade.addColorStop(0.35, '#ffbd6240');
+	fade.addColorStop(1, '#ffad4700');
+	c.fillStyle = fade;
+	c.fillRect(0, 0, 64, 64);
+	return texture(c);
 }
 
 export function softShadow() {
