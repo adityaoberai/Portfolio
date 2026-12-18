@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { artifacts, worldLabels } from '../src/lib/data/artifacts.ts';
 import { sections } from '../src/lib/data/sections.ts';
-import { stations } from '../src/lib/data/room.ts';
+import { stations, panels } from '../src/lib/data/room.ts';
+import { games, gameCover, gameSpines, switchCases } from '../src/lib/data/games.ts';
 import { FLAG, STATIONS } from '../src/lib/world/layout.ts';
 import { workThemes } from '../src/lib/data/work.ts';
 import { projects } from '../src/lib/data/projects.ts';
@@ -60,6 +61,37 @@ test('every favourite card has its images; the shelf texture matches the card li
 		width: SHELF_CELL.width * shelfCards.length,
 		height: SHELF_CELL.height
 	});
+});
+
+test('the shelf shows the books above the game cases and includes each local cover', () => {
+	const rows = panels.shelf.blocks.filter((block) => block.row);
+	assert.deepEqual(
+		rows.map((block) => block.row),
+		['books', 'games']
+	);
+	assert.equal(games.length, 13);
+	assert.equal(new Set(games.map((game) => game.id)).size, games.length);
+	assert.deepEqual(
+		switchCases.map((game) => game.id),
+		['ezio-collection', 'breath-of-the-wild']
+	);
+	assert.deepEqual([games[0], ...gameSpines, ...switchCases], games);
+	assert.deepEqual(
+		rows[1].items.map((item) => item.title),
+		games.map((game) => game.title)
+	);
+	for (const game of games) {
+		const { width, height } = webpSize('static' + gameCover(game.id));
+		assert.ok(width >= 400 && height > width, game.title);
+		const item = rows[1].items.find((item) => item.title === game.title);
+		assert.equal(item.image, gameCover(game.id));
+		assert.equal(item.text.split(' · ')[0], switchCases.includes(game) ? 'Nintendo Switch' : 'PC');
+	}
+	assert.ok(
+		rows[1].items.some(
+			(item) => item.title === 'Need for Speed: Most Wanted' && item.text === 'PC · 2005'
+		)
+	);
 });
 
 test('every source record becomes exactly one artifact with a unique id', () => {
@@ -171,4 +203,40 @@ test('world.ts: the welcome links only to visible stations, once each', async ()
 	assert.equal(new Set(places).size, places.length, 'duplicate welcome place');
 	for (const id of places)
 		assert.ok(stationById[id], `welcome place "${id}" is not a visible station`);
+});
+
+test('Bengaluru rain shares the current reading, recognizes drizzle and recovers after outages', async () => {
+	const { createWeatherReader } = await import('../src/lib/server/weather.ts');
+	let time = 1_800_000_000_000;
+	let calls = 0;
+	const samples = [
+		{ precipitation: 0, weather_code: 2 },
+		{ precipitation: 0, weather_code: 51 },
+		{ precipitation: 0.3, weather_code: 3 },
+		{ precipitation: null, weather_code: 0 },
+		{ precipitation: 1, weather_code: 61, time: 1 },
+		null,
+		{ precipitation: 0, weather_code: 0 }
+	];
+	const weather = createWeatherReader(
+		async () => {
+			const reading = samples[calls++];
+			if (!reading) throw new Error('offline');
+			return Response.json({ current: { time: time / 1000, ...reading } });
+		},
+		() => time
+	);
+	const [first, second] = await Promise.all([weather(), weather()]);
+	assert.deepEqual(first, { raining: false, refreshIn: 900000 });
+	assert.deepEqual(first, second);
+	time += 60000;
+	assert.equal((await weather()).refreshIn, 840000);
+	assert.equal(calls, 1);
+	time += 840000;
+	for (const raining of [true, true, null, null, null, false]) {
+		const result = await weather();
+		assert.equal(result.raining, raining);
+		assert.equal(result.refreshIn, raining === null ? 120000 : 900000);
+		time += result.refreshIn;
+	}
 });

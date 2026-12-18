@@ -26,7 +26,7 @@ export default defineConfig({
 		trace: 'retain-on-failure'
 	},
 	webServer: {
-		command: 'npm run start',
+		command: 'node --import ./tests/browser/helpers/weather.mjs build',
 		env: { HOST: '127.0.0.1', PORT: '4173', ORIGIN: 'http://127.0.0.1:4173' },
 		url: 'http://127.0.0.1:4173/world',
 		reuseExistingServer: false

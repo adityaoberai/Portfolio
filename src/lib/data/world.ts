@@ -43,6 +43,7 @@ import type { SectionId } from './sections';
 import type { CuriosityId, StationId } from '../world/layout';
 import { about } from './about';
 import { books } from './books';
+import { games, gameCover } from './games';
 import { collection } from './collection';
 import { socialLinks, sponsorLink } from './links';
 import { now } from './now';
@@ -110,6 +111,7 @@ export type Block =
 			 * objects (square, whole image on a light ground). */
 			items: { title: string; text: string; image?: string }[];
 			images?: 'covers' | 'objects';
+			row?: 'books' | 'games';
 	  }
 	| { type: 'facts'; heading?: string; rows: { label: string; text: string; href?: string }[] }
 	| { type: 'contact'; email?: string; places: { label: string; detail: string; href: string }[] }
@@ -335,11 +337,11 @@ export const world: WorldConfig = {
 			short: 'shelf',
 			area: 'Collectibles',
 			world: 'collect',
-			summary: `Pokémon cards, Batman, Back to the Future, books, and ${collection.favourite} on top.`,
+			summary: `Pokémon cards, Batman, Back to the Future, books, video games, and ${collection.favourite} on top.`,
 			section: 'collection',
 			panel: {
 				title: `${collection.favourite} gets the top shelf.`,
-				lead: 'The shelf is where the things I love live: Pokémon cards, Batman, Back to the Future, and a row of favourite books. Blastoise is my favourite Pokémon, so it gets pride of place; the whole card collection is catalogued on Collectr.',
+				lead: 'Blastoise is my favourite Pokémon, so it gets pride of place. Below the cards are my Batman cowl, the DeLorean, a row of books and some of my favourite video games.',
 				blocks: [
 					{
 						type: 'items',
@@ -371,10 +373,21 @@ export const world: WorldConfig = {
 					{
 						type: 'list',
 						heading: 'Books on the shelf',
+						row: 'books',
 						items: books.map((book) => ({
 							title: book.title,
 							text: book.author,
 							image: book.cover
+						}))
+					},
+					{
+						type: 'list',
+						heading: 'Favourite video games',
+						row: 'games',
+						items: games.map((game) => ({
+							title: game.title,
+							text: game.edition ? `${game.platform} · ${game.edition}` : game.platform,
+							image: gameCover(game.id)
 						}))
 					}
 				],

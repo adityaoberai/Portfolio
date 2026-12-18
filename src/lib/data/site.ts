@@ -11,7 +11,7 @@ export const site = {
 	description:
 		'Aditya Oberai leads Developer Relations at Appwrite. Explore his work in developer education, technical writing, open source, and community building.',
 	url: 'https://adityaoberai.com',
-	ogImage: 'https://adityaoberai.com/og.png?v=world-20261215',
+	ogImage: 'https://adityaoberai.com/og.png?v=world-20261218',
 	email: 'aditya@oberai.dev',
 	twitterHandle: '@adityaoberai',
 	portrait: '/aditya.jpg',

@@ -8,6 +8,7 @@ declare global {
 		interface PageState {
 			roomPanel?: import('#lib/world/layout.ts').StationId | null;
 			roomPanelEntry?: boolean;
+			shooting?: boolean;
 			photo?: { scope: string; id: string };
 		}
 		// interface Platform {}

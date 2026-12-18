@@ -13,6 +13,10 @@ export interface Box {
 	size: Vec3;
 }
 
+// The central 600 × 400 pixels of the 720 × 480 finder show the full lens
+// field. The extra border lets you see what is just outside the photograph.
+export const FINDER_FRAME = 5 / 6;
+
 // Floor extents. The back wall sits at z = ROOM.minZ, the left wall at x = ROOM.minX.
 export const ROOM = { minX: -3.5, maxX: 3.5, minZ: -3, maxZ: 3.2, wallHeight: 3.1 };
 
@@ -77,19 +81,32 @@ export const WINDOW = { x: -1.37, y: 1.95, width: 1.26, height: 1.16 };
 // The Pokémon shelf stands against the back wall, between the window and the
 // mirror, its front (its own +x) turned to face the room. Top to bottom: Blastoise
 // on top, the favourite cards in a row, the Batman cowl and LEGO DeLorean, books,
-// then binders and sealed boxes. `boards` are the centres of the five boards
+// then PC and Nintendo Switch cases. `boards` are the centres of the five boards
 // (0.05 thick); each row stands on the board below it. The cowl and DeLorean are
 // placed in the shelf's own frame (+z is screen-left once it stands there).
 export const SHELF = {
 	x: 0.35,
 	width: 1.2,
-	z: -2.725,
+	z: ROOM.minZ + 0.07 + 0.275, // Clear the wall skirting behind the games.
 	angle: -Math.PI / 2,
 	boards: [0.05, 0.45, 0.93, 1.7, 2.28],
 	// The camera looks from the +x side, so the tall cowl stands left of the low car.
 	cowl: { x: 0.025, z: 0.3, angle: Math.PI / 2 + 0.15, scale: 2.5 },
 	delorean: { x: 0.075, z: -0.22, angle: Math.PI / 2 - 0.3, scale: 1.2 }
 };
+
+export type ShelfRow = 'books' | 'games';
+
+// Thin targets at the open front of the shelf keep taps off adjacent rows.
+export function shelfRowHit(row: ShelfRow): Box {
+	const i = row === 'games' ? 0 : 1;
+	const lower = SHELF.boards[i];
+	const upper = SHELF.boards[i + 1];
+	return {
+		center: [SHELF.x, (lower + upper) / 2, SHELF.z + 0.24],
+		size: [SHELF.width - 0.06, upper - lower, 0.04]
+	};
+}
 
 // A point in the shelf's frame, in the room.
 export function onShelf(x: number, z: number): Point {
@@ -280,7 +297,8 @@ export const STATIONS: StationLayout[] = [
 	},
 	{
 		id: 'shelf',
-		approach: { x: SHELF.x, z: -1.95 },
+		// Stand to one side so the character leaves the bottom two rows visible.
+		approach: { x: SHELF.x - 0.5, z: -1.75 },
 		hit: { center: [SHELF.x, 1.25, SHELF.z], size: [SHELF.width + 0.2, 2.6, 0.75] },
 		focus: [SHELF.x, 1.35, -2.65],
 		priority: 0
@@ -423,7 +441,8 @@ export const CURIOSITIES: CuriosityLayout[] = [
 ];
 
 // The door swings open while its station is focused.
-export const DOOR_HINGE: Vec3 = [-3.47, 0, 2.1];
+export const DOORWAY = { z: 2.5, width: 0.8, height: 2.1, clearance: 0.02 };
+export const DOOR_HINGE: Vec3 = [ROOM.minX + 0.03, 0, DOORWAY.z - DOORWAY.width / 2];
 export const DOOR_OPEN = 0.6;
 
 // Generous: the character only needs to be roughly in front of an object.

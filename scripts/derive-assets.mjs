@@ -17,6 +17,10 @@ async function captureRoom(scale, path, quality) {
 		deviceScaleFactor: scale
 	});
 	await page.clock.setFixedTime(daytime);
+	// Keep generated stills consistent even when it is raining in Bengaluru.
+	await page.route('**/world/weather', (route) =>
+		route.fulfill({ json: { raining: false, refreshIn: 900000 } })
+	);
 	await page.goto(`${base}/world`);
 	await page.locator('canvas.loaded').waitFor();
 	await page.addStyleTag({

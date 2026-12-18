@@ -11,7 +11,32 @@
 	import Slab from './Slab.svelte';
 	import Portrait from '#lib/components/Portrait.svelte';
 
-	let { id }: { id: StationId } = $props();
+	import type { RoomController } from '#lib/world/scene.ts';
+	import type { Visit } from '#lib/world/visit.svelte.ts';
+	import Viewfinder from './Viewfinder.svelte';
+	import Laptop from './Laptop.svelte';
+	import Inspection from './Inspection.svelte';
+	let {
+		id,
+		room,
+		visit,
+		reduced,
+		sound,
+		toggleSound
+	}: {
+		id: StationId;
+		room?: RoomController;
+		visit: Visit;
+		reduced: boolean;
+		sound: boolean;
+		toggleSound: () => void;
+	} = $props();
+	let inspecting = $state<{ title: string; caption: string; image: string; game: boolean }>();
+	function inspect(title: string, image: string, caption: string, game = false) {
+		if (game) visit.lastGame = title;
+		else visit.lastCard = title;
+		inspecting = { title, image, caption, game };
+	}
 	const station = $derived(stationById[id]);
 	const panel = $derived(panels[id]);
 	const blocks = $derived(panel?.blocks ?? []);
@@ -45,6 +70,49 @@
 			{@render fill(panel.lead)}
 		</p>{/if}
 
+	{#if id === 'camera' && room}
+		<Viewfinder {room} {visit} />
+	{:else if id === 'window' && room}
+		<div class="weather">
+			{#if visit.rainOverride === null}
+				<p class="conditions" role="status">
+					{#if visit.localRain === undefined}Checking Bengaluru weather…
+					{:else if visit.localRain === null}Bengaluru weather unavailable. You can still set the
+						rain.
+					{:else}
+						{visit.localRain ? 'Rain' : 'No rain'} in Bengaluru ·
+						<a href="https://open-meteo.com/" {...externalLinkAttrs('https://open-meteo.com/')}
+							>Open-Meteo</a
+						>
+					{/if}
+				</p>
+			{:else}
+				<button class="automatic" onclick={() => (visit.rainOverride = null)}
+					>Use Bengaluru weather</button
+				>
+			{/if}
+			<button aria-pressed={visit.rain} onclick={() => (visit.rainOverride = !visit.rain)}
+				>Rain on the glass · {visit.rain ? 'On' : 'Off'}</button
+			>
+			<button aria-pressed={sound} onclick={toggleSound}
+				>Rain sounds · {sound ? 'On' : 'Off'}</button
+			>
+		</div>
+	{:else if id === 'corkboard' && visit.pin}
+		<figure class="postcard">
+			<img alt="Your photograph of the room" src={visit.pin} />
+			<figcaption>
+				Your pinned photo
+				<a href={visit.pin} download="adityas-room.jpg">Download</a>
+				<button onclick={() => (visit.pin = '')}>Unpin</button>
+			</figcaption>
+		</figure>
+	{/if}
+	{#if inspecting}<Inspection
+			item={inspecting}
+			{reduced}
+			close={() => (inspecting = undefined)}
+		/>{/if}
 	{#each blocks as block, b (b)}
 		{#if block.type === 'items'}
 			{#if block.heading}<h3 class="subhead">{block.heading}</h3>{/if}
@@ -64,19 +132,45 @@
 					{/each}
 				</ul>
 			{:else if block.style === 'pages'}
-				<ol class="pages">
-					{#each block.artifacts as item (item.id)}
-						<li data-content-type={item.type} data-content-id={item.id}>
-							{#if block.show.date && item.date}<span class="date">{item.date}</span>{/if}
-							{#if block.show.link && item.link}<a
-									href={item.link}
-									{...externalLinkAttrs(item.link)}><h3>{item.title}</h3></a
-								>{:else}<h3>{item.title}</h3>{/if}
-							{#if block.show.context && item.context}<p class="kicker">{item.context}</p>{/if}
-							{#if block.show.description && item.description}<p>{item.description}</p>{/if}
-						</li>
-					{/each}
-				</ol>
+				{#if block.artifacts[0]?.type === 'essay'}
+					{@const count = block.artifacts.length}
+					{@const index = visit.essay % count}
+					{@const entry = block.artifacts[index]}
+					<div class="notebook" class:still={reduced}>
+						<div class="turn">
+							<button
+								aria-label="Previous essay"
+								onclick={() => (visit.essay = (index + count - 1) % count)}>←</button
+							>
+							<span>Essay {index + 1} / {count}</span>
+							<button aria-label="Next essay" onclick={() => (visit.essay = (index + 1) % count)}
+								>→</button
+							>
+						</div>
+						<div aria-live="polite">
+							{#key entry.id}
+								<div class="leaf" data-content-type={entry.type} data-content-id={entry.id}>
+									<span class="date">{entry.date}</span>
+									<h3>{entry.title}</h3>
+									<p>{entry.description}</p>
+									{@render itemLink(entry.link, 'Read essay')}
+								</div>
+							{/key}
+						</div>
+					</div>
+				{:else}<ol class="pages">
+						{#each block.artifacts as item (item.id)}
+							<li data-content-type={item.type} data-content-id={item.id}>
+								{#if block.show.date && item.date}<span class="date">{item.date}</span>{/if}
+								{#if block.show.link && item.link}<a
+										href={item.link}
+										{...externalLinkAttrs(item.link)}><h3>{item.title}</h3></a
+									>{:else}<h3>{item.title}</h3>{/if}
+								{#if block.show.context && item.context}<p class="kicker">{item.context}</p>{/if}
+								{#if block.show.description && item.description}<p>{item.description}</p>{/if}
+							</li>
+						{/each}
+					</ol>{/if}
 			{:else if block.style === 'pins'}
 				<ul class="pins">
 					{#each block.artifacts as item (item.id)}
@@ -119,10 +213,16 @@
 					{#each block.artifacts as card (card.id)}
 						<li data-content-type={card.type} data-content-id={card.id}>
 							<figure>
-								{#if block.show.link && card.link}<a
-										href={card.link}
-										{...externalLinkAttrs(card.link)}>{@render cardImage(card)}</a
-									>{:else}{@render cardImage(card)}{/if}
+								{#if card.image}
+									<button
+										class="pick"
+										class:last={visit.lastCard === card.title}
+										aria-label={'Inspect ' + card.title}
+										onclick={() => inspect(card.title, card.image!, card.context ?? card.title)}
+									>
+										{@render cardImage(card)}
+									</button>
+								{:else}{@render cardImage(card)}{/if}
 								<figcaption>
 									<strong>{card.title}</strong>
 									{#if block.show.context && card.context}<span>{card.context}</span>{/if}
@@ -135,7 +235,9 @@
 				</ul>
 			{/if}
 		{:else if block.type === 'feature'}
-			{#if block.style === 'aside'}
+			{#if id === 'desk' && block.artifact.type === 'project'}
+				<Laptop {visit} />
+			{:else if block.style === 'aside'}
 				<p
 					class="aside"
 					data-content-type={block.artifact.type}
@@ -181,17 +283,34 @@
 				{#each block.tags as tag (tag)}<span>{tag}</span>{/each}
 			</p>
 		{:else if block.type === 'list'}
-			{#if block.heading}<h3 class="subhead">{block.heading}</h3>{/if}
+			{#if block.heading}<h3 class="subhead" data-row={block.row} tabindex="-1">
+					{block.heading}
+				</h3>{/if}
 			{#if block.items.every((item) => item.image)}
-				<ul class="cards covers" class:objects={block.images === 'objects'}>
+				<ul
+					class="cards covers"
+					class:games={block.row === 'games'}
+					class:objects={block.images === 'objects'}
+				>
 					{#each block.items as item (item.title)}
 						<li>
 							<figure>
-								<img
-									src={item.image}
-									alt={block.images === 'objects' ? item.title : `Cover of ${item.title}`}
-									loading="lazy"
-								/>
+								{#if block.row === 'games'}
+									<button
+										class="pick"
+										class:last={visit.lastGame === item.title}
+										aria-label={'Inspect ' + item.title}
+										onclick={() => inspect(item.title, item.image!, item.text, true)}
+									>
+										<img src={item.image} alt="" loading="lazy" />
+									</button>
+								{:else}
+									<img
+										src={item.image}
+										alt={block.images === 'objects' ? item.title : 'Cover of ' + item.title}
+										loading="lazy"
+									/>
+								{/if}
 								<figcaption><strong>{item.title}</strong><span>{item.text}</span></figcaption>
 							</figure>
 						</li>
@@ -257,6 +376,125 @@
 {/if}
 
 <style>
+	.weather,
+	.turn,
+	.postcard figcaption {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 8px;
+		font: 500 0.92rem var(--font-ui);
+	}
+	.weather {
+		margin-top: 18px;
+		justify-content: start;
+	}
+	.weather button,
+	.turn button,
+	.postcard button,
+	.postcard a {
+		display: inline-grid;
+		place-items: center;
+		min-height: 44px;
+		min-width: 44px;
+		cursor: pointer;
+		color: var(--color-accent);
+	}
+	.weather button {
+		padding: 6px 12px;
+		border: 1px solid #8c9a90;
+		border-radius: 10px;
+	}
+	.weather .conditions,
+	.weather .automatic {
+		min-height: 44px;
+		align-content: center;
+		width: 100%;
+		color: var(--color-secondary);
+		line-height: 1.5;
+	}
+	.weather .conditions a,
+	.weather .automatic {
+		color: var(--color-accent);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.weather .automatic {
+		justify-items: start;
+		border: none;
+		padding: 0;
+	}
+	.weather button[aria-pressed='true'] {
+		background: var(--color-accent);
+		color: white;
+	}
+	.postcard {
+		background: #fffdf6;
+		padding: 12px;
+		margin: 24px 2px 12px;
+		box-shadow: 0 5px 18px #3b301d29;
+		transform: rotate(-1deg);
+	}
+	.postcard img {
+		width: 100%;
+		aspect-ratio: 3/2;
+	}
+	.notebook {
+		margin-top: 20px;
+		background:
+			linear-gradient(90deg, #bd745d80 1px, transparent 1px) 16px 0/100% 100% no-repeat,
+			repeating-linear-gradient(#fffdf5 0 27px, #c8d6ce 27px 28px);
+		border-radius: 2px 8px 8px 2px;
+		border-left: 5px solid #3d6959;
+		box-shadow:
+			0 3px #e0d9c4,
+			0 5px #f6f3de,
+			0 10px 20px #32250a21;
+		padding: 6px 14px 16px 28px;
+	}
+	.turn button {
+		font-size: 1.35rem;
+	}
+	.leaf {
+		padding-top: 10px;
+		transform-origin: left;
+	}
+	.leaf h3 {
+		font-size: 1.45rem;
+		margin: 4px 0 0;
+		line-height: 28px;
+	}
+	.leaf p {
+		line-height: 28px;
+		margin-top: 0;
+	}
+	.pick {
+		display: block;
+		width: 100%;
+		cursor: zoom-in;
+		border-radius: 5px;
+	}
+	.pick.last {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 3px;
+	}
+	.pick:focus-visible {
+		outline: 3px solid #9d3930;
+		outline-offset: 4px;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.notebook:not(.still) .leaf {
+			animation: turn 0.3s ease-out;
+		}
+	}
+	@keyframes turn {
+		from {
+			transform: perspective(640px) rotateY(-32deg);
+			opacity: 0.2;
+		}
+	}
+
 	h2 {
 		margin-top: 0;
 		font-size: var(--type-panel);
@@ -602,6 +840,14 @@
 	.covers:not(.objects) img {
 		aspect-ratio: 2 / 3;
 		border-radius: 2px;
+	}
+	.covers.games img {
+		aspect-ratio: auto 7 / 10;
+		object-fit: contain;
+		border-radius: 4px;
+		box-shadow:
+			-2px 1px 0 #292c32,
+			0 5px 10px #2a3f3a29;
 	}
 	.links {
 		display: flex;

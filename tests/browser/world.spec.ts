@@ -4,6 +4,7 @@ import {
 	CAMERA_OFFSET,
 	PORTRAIT_CAMERA_OFFSET,
 	STATIONS,
+	shelfRowHit,
 	WALL_PRINTS,
 	CURIOSITIES,
 	type Vec3
@@ -144,6 +145,49 @@ test('walking up to a station and pressing E inspects it', async ({ page }) => {
 	await expect(canvas).toBeFocused();
 });
 
+test('tapping a shelf row opens its collection above the fold on a small phone', async ({
+	browser
+}) => {
+	const context = await browser.newContext({
+		viewport: { width: 320, height: 568 },
+		isMobile: true,
+		hasTouch: true,
+		reducedMotion: 'reduce'
+	});
+	const page = await context.newPage();
+	await openRoom(page);
+	const project = (row: 'books' | 'games') =>
+		page.evaluate(
+			(point) =>
+				(window as unknown as { __room: { project(p: number[]): Anchor } }).__room.project(point),
+			shelfRowHit(row).center
+		);
+	const sheet = page.locator('dialog.sheet[open]');
+	for (const row of ['games', 'books'] as const) {
+		await settle(page);
+		const target = await project(row);
+		await page.touchscreen.tap(target.x, target.y);
+		await expect(sheet.locator(`[data-row="${row}"]`)).toBeInViewport({ ratio: 1 });
+		await settle(page);
+		const lower = await project('games');
+		expect(lower.y).toBeGreaterThan(12);
+		expect(lower.y).toBeLessThan((await sheet.boundingBox())!.y - 8);
+		const shortcuts = sheet.getByRole('navigation', { name: 'On the shelf' });
+		const other = row === 'games' ? 'Books' : 'Games';
+		await shortcuts.getByRole('button', { name: other }).press('Enter');
+		const heading = sheet.locator(`[data-row="${other.toLowerCase()}"]`);
+		await expect(heading).toBeFocused();
+		await expect(heading).toBeInViewport({ ratio: 1 });
+		const bar = (await shortcuts.boundingBox())!;
+		expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+		await shortcuts.getByRole('button', { name: 'Shelf' }).tap();
+		await expect(sheet).toHaveJSProperty('scrollTop', 0);
+		await sheet.getByRole('button', { name: 'Close and return to the room' }).tap();
+		await expect(sheet).toHaveCount(0);
+	}
+	await context.close();
+});
+
 test('mobile Enter keeps the seated character visible above the sofa reader', async ({
 	browser
 }) => {
@@ -158,7 +202,7 @@ test('mobile Enter keeps the seated character visible above the sofa reader', as
 	const board = STATIONS.find((s) => s.id === 'corkboard')!;
 	const target = await floor(page, board.approach.x, board.approach.z);
 	await page.touchscreen.tap(target.x, target.y);
-	const enter = page.getByRole('button', { name: 'Explore Community & speaking', exact: true });
+	const enter = page.getByRole('button', { name: 'Sit · Community & speaking', exact: true });
 	await expect(enter).toBeEnabled();
 	await enter.tap();
 	const sheet = page.locator('dialog.sheet[open]');
@@ -973,9 +1017,9 @@ test('mobile joystick stops on release, cancellation, blur and menus; Enter open
 	await expect(stick).toHaveCount(0);
 	await page.getByRole('button', { name: 'Close and return to the room' }).tap();
 	await expect(
-		page.getByRole('button', { name: 'Explore Work & build', exact: true })
+		page.getByRole('button', { name: 'Work · Work & build', exact: true })
 	).toBeEnabled();
-	await page.getByRole('button', { name: 'Explore Work & build', exact: true }).tap();
+	await page.getByRole('button', { name: 'Work · Work & build', exact: true }).tap();
 	await expect(
 		page.getByRole('heading', { name: 'Developer Relations Lead at Appwrite' })
 	).toBeVisible();

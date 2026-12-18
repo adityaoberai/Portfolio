@@ -13,6 +13,32 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 18 December 2026 – Switch cases and desk lighting
+
+- Replaced the standalone PC edition of Assassin’s Creed II with Assassin’s Creed: The Ezio Collection for Switch. Both Switch covers face out on the right. Verified the full cover and reverse in a 390 px mobile viewport.
+- Raised the desk lamp and spread the warm light over both notebook pages. Compared the desk in daylight and at night in Chromium. Verified the production build, Svelte checks and 44 unit tests.
+
+## 17 December 2026 – A visit to the room
+
+- Connected the window to current Bengaluru precipitation via a shared Open-Meteo lookup. Verified a live response in the production build. Tested simulated rain changes, offline recovery, manual override and opt-in sound.
+- Matched the JPEG to the bright frame in the finder, leaving the dim margins outside the shot. Compared the pixels on emulated phones in both orientations. Aligned the door and frame to a shared opening.
+- Replaced the 13 illustrated game fronts with local PC and Switch box scans. Recorded the source of each edition in [game-covers.md](docs/game-covers.md).
+- Hid the name during mobile follow and the return zoom. The header keeps its height so the room and controls stay in place. Added checks for automatic and manual follow, Overview and reduced motion.
+- Made the welcome share the screen with the room. Added portrait follow and overview controls and touch actions that change with the nearby object. On paper retains its own route and loading path.
+- Added an in-room X-T30 II viewfinder with the 18–55 mm zoom and fixed 35 mm lens. Visitors can save a JPEG or pin one photo to the 3D corkboard for this tab.
+- Made Shoot open the full-screen camera in one tap. Added a Gallery shortcut and 360-degree panning with a camera-only ceiling and two walls. Rebuilt the shelf joints to remove overlapping faces and moved the backing clear of the skirting.
+- Added three mobile reader heights with header swipes and accessible resize buttons. Verified the sofa, shelf and reading position with touch emulation. Added geometry checks for the shelf and interior.
+- Connected the laptop screen to the project list, added page turns for essays, close inspection for cards and game cases, and four luggage tags with existing photos and talks. Case notes describe the games without attributing memories to Aditya.
+- Added simulated rain, independently controlled rain audio, shifting curtains, occasional glances and a laptop cursor. Reduced motion and low power suppress these visual effects.
+- Verified a production build in Chromium with touch emulation, including short-screen framing, keyboard controls, pin persistence and removals, desk switching, and opt-in audio controls. Physical phone performance and audio quality remain unverified.
+
+## 17 December 2026 – Games on the bottom shelf
+
+- Kept the six books on the third row. Replaced the decorative boxes below them with 12 PC cases and one Nintendo Switch case. Vice City and Breath of the Wild face outwards. The spines use the room’s existing surface texture.
+- Added original vector covers and titles to Collectibles. Selecting the game or book row goes straight to that section. The sticky header also provides shortcuts for touch and keyboard use.
+- Moved the character to one side when visiting the shelf and adjusted phone framing to keep the bottom row visible. Refreshed the room still and link preview.
+- Checked the games and books in Chromium at 320 × 568, 390 × 844 and 1440 × 1000. Unit tests check local artwork, platform labels and row order. Physical phone performance remains unverified.
+
 ## 15 December 2026 – Mirror spacing and desk lighting
 
 - Moved the shelf closer to the window and shifted the window and desk prints slightly left. Centred the mirror between the shelf and photography cabinet and lined up the print above it.
