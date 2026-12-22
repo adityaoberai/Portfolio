@@ -103,4 +103,7 @@ export const games = [
 
 export const gameSpines = games.slice(1).filter((game) => game.platform === 'PC');
 export const switchCases = games.filter((game) => game.platform === 'Nintendo Switch');
-export const gameCover = (id: string) => `/games/${id}.webp`;
+export const gameCover = (id: string) =>
+	id === 'pokemon-legends-arceus'
+		? 'https://cdn11.bigcommerce.com/s-ymgqt/images/stencil/1000w/products/50913/52668/arceus-3__55361.1683216270.jpg?c=2'
+		: `/games/${id}.webp`;
