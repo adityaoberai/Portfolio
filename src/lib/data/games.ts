@@ -105,5 +105,5 @@ export const gameSpines = games.slice(1).filter((game) => game.platform === 'PC'
 export const switchCases = games.filter((game) => game.platform === 'Nintendo Switch');
 export const gameCover = (id: string) =>
 	id === 'pokemon-legends-arceus'
-		? 'https://cdn11.bigcommerce.com/s-ymgqt/images/stencil/1000w/products/50913/52668/arceus-3__55361.1683216270.jpg?c=2'
+		? 'https://media.gamestop.com/i/gamestop/11120694/Pokemon-Legends-Arceus---Nintendo-Switch?fmt=auto&h=768&w=472'
 		: `/games/${id}.webp`;
