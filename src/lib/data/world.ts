@@ -349,6 +349,10 @@ export const world: WorldConfig = {
 						items: ['collectible-blastoise', { type: 'collectible', featured: false }]
 					},
 					{
+						type: 'links',
+						links: [{ label: 'Open the binder on Collectr', href: collection.showcaseUrl }]
+					},
+					{
 						type: 'list',
 						heading: 'Other favourites',
 						images: 'objects',
@@ -391,7 +395,6 @@ export const world: WorldConfig = {
 						}))
 					}
 				],
-				links: [{ label: 'Open the binder on Collectr', href: collection.showcaseUrl }]
 			}
 		},
 		{
