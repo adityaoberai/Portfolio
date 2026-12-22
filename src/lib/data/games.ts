@@ -91,6 +91,13 @@ export const games = [
 		title: 'The Legend of Zelda: Breath of the Wild',
 		spine: '#d91f29',
 		platform: 'Nintendo Switch'
+	},
+	{
+		id: 'pokemon-legends-arceus',
+		note: 'Explore the Hisui region, study wild Pokémon and help build the first Pokédex in a much earlier era.',
+		title: 'Pokémon Legends: Arceus',
+		spine: '#9d302c',
+		platform: 'Nintendo Switch'
 	}
 ];
 
