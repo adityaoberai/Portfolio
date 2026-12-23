@@ -69,7 +69,7 @@ export const books: Book[] = [
 	},
 	{
 		title: "Kill Shot",
-		cover: "https://covers.openlibrary.org/b/isbn/9781416586618-L.jpg",
+		cover: "https://covers.openlibrary.org/b/isbn/9780857208682-L.jpg",
 		author: "Vince Flynn",
 		spine: '#343b3d',
 		band: '#d7c7a4',
@@ -105,7 +105,7 @@ export const books: Book[] = [
 	},
 	{
 		title: "Goosebumps: Escape from HorrorLand",
-		cover: "https://covers.openlibrary.org/b/isbn/9780590494497-L.jpg",
+		cover: "https://covers.openlibrary.org/b/isbn/9780439918794-L.jpg",
 		author: "R. L. Stine",
 		spine: '#31643b',
 		band: '#f2b33a',
@@ -123,7 +123,7 @@ export const books: Book[] = [
 	},
 	{
 		title: "Kidnapped",
-		cover: "https://covers.openlibrary.org/b/isbn/9780140433327-L.jpg",
+		cover: "https://covers.openlibrary.org/b/isbn/9780099573739-L.jpg",
 		author: "Robert Louis Stevenson",
 		spine: '#775b3e',
 		band: '#e5d4ae',
