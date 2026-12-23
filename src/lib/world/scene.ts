@@ -471,6 +471,21 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			if (disposed) return texture.dispose();
 			texture.colorSpace = SRGBColorSpace;
 			texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+			// Some retailer product images are square even though the physical Switch
+			// case is portrait. Crop the Arceus source to the same case window instead
+			// of stretching the image across the cover geometry.
+			if (url.includes('pokemon-legends-arceus') || url.includes('Pokemon-Legends-Arceus')) {
+				const image = texture.image as HTMLImageElement;
+				const imageAspect = image.width / image.height;
+				const caseAspect = 0.158 / 0.258;
+				if (imageAspect > caseAspect) {
+					texture.repeat.x = caseAspect / imageAspect;
+					texture.offset.x = (1 - texture.repeat.x) / 2;
+				} else {
+					texture.repeat.y = imageAspect / caseAspect;
+					texture.offset.y = (1 - texture.repeat.y) / 2;
+				}
+			}
 			textures.push(texture);
 			material.map = texture;
 			material.needsUpdate = true;

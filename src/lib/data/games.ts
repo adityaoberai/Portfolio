@@ -91,9 +91,19 @@ export const games = [
 		title: 'The Legend of Zelda: Breath of the Wild',
 		spine: '#d91f29',
 		platform: 'Nintendo Switch'
+	},
+	{
+		id: 'pokemon-legends-arceus',
+		note: 'Explore the Hisui region, study wild Pokémon and help build the first Pokédex in a much earlier era.',
+		title: 'Pokémon Legends: Arceus',
+		spine: '#9d302c',
+		platform: 'Nintendo Switch'
 	}
 ];
 
 export const gameSpines = games.slice(1).filter((game) => game.platform === 'PC');
 export const switchCases = games.filter((game) => game.platform === 'Nintendo Switch');
-export const gameCover = (id: string) => `/games/${id}.webp`;
+export const gameCover = (id: string) =>
+	id === 'pokemon-legends-arceus'
+		? 'https://media.gamestop.com/i/gamestop/11120694/Pokemon-Legends-Arceus---Nintendo-Switch?fmt=auto&h=768&w=472'
+		: `/games/${id}.webp`;

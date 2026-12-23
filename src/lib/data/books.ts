@@ -66,5 +66,86 @@ export const books: Book[] = [
 		band: '#7ab648',
 		height: 0.41,
 		thickness: 0.025
+	},
+	{
+		title: "Kill Shot",
+		cover: "https://covers.openlibrary.org/b/isbn/9780857208682-L.jpg",
+		author: "Vince Flynn",
+		spine: '#343b3d',
+		band: '#d7c7a4',
+		height: 0.37,
+		thickness: 0.055
+	},
+	{
+		title: "Killing Floor",
+		cover: "https://covers.openlibrary.org/b/isbn/9780515141429-L.jpg",
+		author: "Lee Child",
+		spine: '#272b2e',
+		band: '#c5bda7',
+		height: 0.36,
+		thickness: 0.055
+	},
+	{
+		title: "The Time Machine",
+		cover: "https://covers.openlibrary.org/b/isbn/9780141439976-L.jpg",
+		author: "H. G. Wells",
+		spine: '#705b43',
+		band: '#e6d6b4',
+		height: 0.33,
+		thickness: 0.04
+	},
+	{
+		title: "I, Robot",
+		cover: "https://covers.openlibrary.org/b/isbn/9780553294385-L.jpg",
+		author: "Isaac Asimov",
+		spine: '#344d67',
+		band: '#d7dce2',
+		height: 0.35,
+		thickness: 0.05
+	},
+	{
+		title: "Goosebumps: Escape from HorrorLand",
+		cover: "https://covers.openlibrary.org/b/isbn/9780439918794-L.jpg",
+		author: "R. L. Stine",
+		spine: '#31643b',
+		band: '#f2b33a',
+		height: 0.34,
+		thickness: 0.045
+	},
+	{
+		title: "Charlie and the Chocolate Factory",
+		cover: "https://covers.openlibrary.org/b/isbn/9780141311906-L.jpg",
+		author: "Roald Dahl",
+		spine: '#744a82',
+		band: '#f2d75d',
+		height: 0.36,
+		thickness: 0.045
+	},
+	{
+		title: "Kidnapped",
+		cover: "https://covers.openlibrary.org/b/isbn/9780099573739-L.jpg",
+		author: "Robert Louis Stevenson",
+		spine: '#775b3e',
+		band: '#e5d4ae',
+		height: 0.34,
+		thickness: 0.045
+	},
+	{
+		title: "The Five People You Meet in Heaven",
+		cover: "https://covers.openlibrary.org/b/isbn/9780786868711-L.jpg",
+		author: "Mitch Albom",
+		spine: '#6d7770',
+		band: '#e6e1d4',
+		height: 0.35,
+		thickness: 0.05
+	},
+	{
+		title: "Percy Jackson and the Lightning Thief",
+		cover: "https://covers.openlibrary.org/b/isbn/9780786838653-L.jpg",
+		author: "Rick Riordan",
+		spine: '#245d83',
+		band: '#e7d6a2',
+		height: 0.37,
+		thickness: 0.05
 	}
 ];
