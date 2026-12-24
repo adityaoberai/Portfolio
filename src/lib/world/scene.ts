@@ -257,7 +257,12 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const baseShadow = contact(13.2, 11.4, 0.7);
 	baseShadow.position.set(0, -0.38, 0.15);
 	roomRoot.add(baseShadow);
-	for (const item of [FOOTPRINTS.sofa, FOOTPRINTS.deskChair, FOOTPRINTS.desk]) {
+	for (const item of [
+		FOOTPRINTS.sofa,
+		FOOTPRINTS.deskChair,
+		FOOTPRINTS.desk,
+		FOOTPRINTS.gameTable
+	]) {
 		const shade = contact(item.halfX * 3.5, item.halfZ * 3.5, 0.72);
 		shade.position.set(item.x, 0.041, item.z);
 		shade.rotation.order = 'YXZ';

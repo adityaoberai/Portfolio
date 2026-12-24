@@ -38,8 +38,9 @@ test('every piece of furniture is solid, including the chairs and the floor lamp
 	}
 });
 
-const walkUps = CURIOSITIES.filter((item) => item.approach);
-const spots = [START, ...STATIONS.map((s) => s.approach), ...walkUps.map((c) => c.approach)];
+const approaches = CURIOSITIES.filter((item) => item.approach);
+const walkUps = approaches.filter((item) => item.beside);
+const spots = [START, ...STATIONS.map((s) => s.approach), ...approaches.map((c) => c.approach)];
 
 test('walking into furniture slides along it: never inside, never a jump', () => {
 	const step = SPEED / 60;
@@ -63,7 +64,7 @@ test('walking into furniture slides along it: never inside, never a jump', () =>
 test('click-to-walk goes around furniture instead of through it', () => {
 	let detours = 0;
 	for (const from of spots)
-		for (const station of [...STATIONS, ...walkUps]) {
+		for (const station of [...STATIONS, ...approaches]) {
 			const path = route(from, station.approach);
 			assert.deepEqual(path.at(-1), station.approach);
 			// Where furniture is in the way, the walk turns at least once.
@@ -257,7 +258,7 @@ test('putting a record on: E reaches the gramophone beside it, and the stations 
 	assert.equal(reach(START, STATIONS, walkUps).thing, undefined);
 });
 
-test('anywhere beside the bed or the gramophone’s table, E reaches it', () => {
+test('E reaches the bed, Switch or gramophone from beside its furniture', () => {
 	const step = CHARACTER_RADIUS + 0.1;
 	for (const item of walkUps) {
 		const f = item.beside;
@@ -417,4 +418,53 @@ test('the closed door meets the lintel and both jambs without exposed plaster', 
 		const ray = new Raycaster(new Vector3(-2, y, along), new Vector3(-1, 0, 0));
 		assert.ok(ray.intersectObject(mesh).length, 'gap at ' + [y, along].join(', '));
 	}
+});
+
+test('all six photo walks can be finished with single jumps, with a checkpoint after each landing', async () => {
+	const { begin, step, walks } = await import('../src/lib/world/last-light.ts');
+	assert.equal(walks.length, 6);
+	assert.equal(new Set(walks.map((walk) => walk.photo)).size, walks.length);
+	let score = 0;
+	for (const [level, walk] of walks.entries()) {
+		const run = begin(level, score, 2);
+		let finished = false;
+		for (const [i, [left, , width]] of walk.roofs.entries()) {
+			if (i === walk.roofs.length - 1) break;
+			for (let tick = 0; tick < 150 && run.x < left + width - 24; tick++) step(run, 1, 1 / 120);
+			run.buffer = 0.14;
+			for (let tick = 0; tick < 130; tick++) {
+				const [x, , w] = walk.roofs[i + 1];
+				step(run, run.x < x + w / 2 ? 1 : 0, 1 / 120);
+				if (run.ground) break;
+			}
+			assert.equal(run.checkpoint, i + 1);
+			assert.ok(run.ground);
+		}
+		for (let tick = 0; tick < 80 && !finished; tick++) finished = step(run, 1, 1 / 120);
+		assert.ok(finished);
+		assert.equal(run.shots.size, Math.floor(walk.roofs.length / 2));
+		score += 300 + 100 * run.shots.size;
+		assert.equal(run.score, score);
+		assert.equal(run.lives, 3);
+		step(run, 1, 1 / 120);
+		assert.equal(run.score, score);
+	}
+});
+
+test('three falls end a run, retaining points until a fresh start', async () => {
+	const { begin, step } = await import('../src/lib/world/last-light.ts');
+	const run = begin(1, 500);
+	for (let lives = 2; lives >= 0; lives--) {
+		let ended = false;
+		for (let tick = 0; tick < 400 && run.lives > lives; tick++) ended = step(run, 1, 1 / 120);
+		assert.equal(run.lives, lives);
+		assert.equal(run.score, 500);
+		assert.equal(run.complete, false);
+		assert.equal(ended, lives === 0);
+		if (lives) assert.ok(run.respawn > 0);
+	}
+	assert.ok(step(run, 1, 1 / 120));
+	assert.equal(run.lives, 0);
+	assert.equal(begin(0).score, 0);
+	assert.equal(begin(0).lives, 3);
 });

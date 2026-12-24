@@ -163,6 +163,17 @@ export const LANYARDS = { x: -3.47, z: -0.65, angle: Math.PI / 2, drop: -0.12 };
 // (build.ts), where -z is the headboard end; `length` is the frame's.
 export const BED = { x: 2.8, z: 2.1, angle: Math.PI, length: 2.15 };
 
+// Leave the long side of the bed open. The Switch faces the room camera from a
+// separate table just beyond the foot of the bed.
+export const GAME_TABLE = {
+	x: BED.x + 0.1,
+	z: BED.z - BED.length / 2 - 1.06,
+	halfX: 0.48,
+	halfZ: 0.34,
+	angle: 0,
+	height: 0.74
+};
+
 // A round side table at the sofa's door end, and on it a gramophone turned towards
 // the room and the camera, its brass horn rising from the back. `y` is the table
 // top. In the gramophone's frame (+z to its front), `record` is the record's centre
@@ -204,6 +215,7 @@ export const FOOTPRINTS = {
 		halfZ: 0.41,
 		angle: MIRROR.angle
 	},
+	gameTable: GAME_TABLE,
 	bed: edges(BED.x - 0.7, BED.x + 0.7, BED.z - BED.length / 2, BED.z + BED.length / 2),
 	// Beside the head of the bed, near the front edge: the suitcase, turned a little
 	// towards the room, and the ball. Anywhere else near the bed, the bed hides them
@@ -362,6 +374,7 @@ export const FLAG = {
 };
 
 export type CuriosityId =
+	| 'switch'
 	| 'plush'
 	| 'cowl'
 	| 'delorean'
@@ -387,6 +400,16 @@ export interface CuriosityLayout {
 
 // Environmental details: a one-line note, not a navigation destination.
 export const CURIOSITIES: CuriosityLayout[] = [
+	// The tabletop, legs and console are one target, including on small screens.
+	{
+		id: 'switch',
+		hit: {
+			center: [GAME_TABLE.x, 0.56, GAME_TABLE.z],
+			size: [2 * GAME_TABLE.halfX, 1.12, 2 * GAME_TABLE.halfZ]
+		},
+		approach: { x: GAME_TABLE.x - GAME_TABLE.halfX - 0.45, z: GAME_TABLE.z },
+		beside: FOOTPRINTS.gameTable
+	},
 	// Just the plush, on the pillow, so clicks on the rest of the bed reach the bed.
 	{ id: 'plush', hit: { center: [BED.x + 0.18, 1.02, BED.z + 0.72], size: [0.3, 0.48, 0.3] } },
 	{
