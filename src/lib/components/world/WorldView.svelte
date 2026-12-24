@@ -304,7 +304,7 @@
 		}
 		remember();
 	}
-	function jumpToRow(row: ShelfRow | 'projects') {
+	function jumpToRow(row: ShelfRow | 'projects' | 'note') {
 		const heading = dialog.querySelector<HTMLElement>(`[data-row="${row}"]`);
 		const bar = dialog.querySelector('.sheet-top');
 		if (!heading || !bar) return;
@@ -413,6 +413,11 @@
 			focusRoom();
 	});
 	function sheetKeys(event: KeyboardEvent) {
+		if (
+			event.isComposing ||
+			(event.target as Element).closest('input, textarea, [contenteditable]')
+		)
+			return;
 		if (
 			(event.target as Element).closest('dialog') !== event.currentTarget ||
 			event.altKey ||
@@ -1044,6 +1049,11 @@
 					<button aria-pressed={open === 'notebook'} onclick={() => switchDesk('notebook')}
 						>Notebook</button
 					>
+					{#if open === 'notebook'}
+						<button aria-label="Leave a note" onclick={() => jumpToRow('note')} class="note-link"
+							><span>Leave a</span> note</button
+						>
+					{/if}
 				</nav>
 			{:else}<span class="sheet-context">{stationById[open]?.area ?? 'In the room'}</span>{/if}
 			{@render panelTools(dismissStation)}
@@ -1124,6 +1134,22 @@
 		text-underline-offset: 4px;
 		cursor: pointer;
 		font: 500 0.875rem var(--font-ui);
+	}
+	.sheet-top nav.desk-tabs .note-link {
+		font-weight: 600;
+	}
+	@media (max-width: 420px) {
+		.sheet-top nav.desk-tabs button {
+			padding-inline: 4px;
+		}
+	}
+	@media (max-width: 355px) {
+		.note-link span {
+			display: none;
+		}
+		.note-link {
+			text-transform: capitalize;
+		}
 	}
 	@media (max-width: 380px) {
 		.sheet-top nav.desk-tabs button {
