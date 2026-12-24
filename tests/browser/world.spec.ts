@@ -379,9 +379,11 @@ test('trying to sleep on the bed turns the character away, and Frost’s poem po
 		])
 	);
 	await page.mouse.click(bed.x, bed.y);
-	await expect(poem).toBeVisible();
+	// The turn and poem are scheduled only after the walk finishes. Check
+	// arrival first, so slow WebGL frames do not eat into the dialog wait.
 	await expect(canvas).toHaveAttribute('data-x', '1.600');
 	await expect(canvas).toHaveAttribute('data-z', '1.850');
+	await expect(poem).toBeVisible();
 	await page.getByRole('button', { name: 'Back to the room' }).click();
 	await expect(canvas).toBeFocused();
 });
