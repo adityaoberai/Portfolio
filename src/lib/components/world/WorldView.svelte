@@ -414,6 +414,11 @@
 	});
 	function sheetKeys(event: KeyboardEvent) {
 		if (
+			event.isComposing ||
+			(event.target as Element).closest('input, textarea, [contenteditable]')
+		)
+			return;
+		if (
 			(event.target as Element).closest('dialog') !== event.currentTarget ||
 			event.altKey ||
 			event.ctrlKey ||

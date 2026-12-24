@@ -15,6 +15,7 @@
 	import type { Visit } from '#lib/world/visit.svelte.ts';
 	import Viewfinder from './Viewfinder.svelte';
 	import Laptop from './Laptop.svelte';
+	import NotebookNote from './NotebookNote.svelte';
 	import Inspection from './Inspection.svelte';
 	let {
 		id,
@@ -157,6 +158,7 @@
 								</div>
 							{/key}
 						</div>
+						<NotebookNote />
 					</div>
 				{:else}<ol class="pages">
 						{#each block.artifacts as item (item.id)}
