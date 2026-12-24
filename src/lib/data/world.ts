@@ -540,8 +540,8 @@ export const world: WorldConfig = {
 		},
 		switch: {
 			label: 'Nintendo Switch OLED',
-			line: 'Play Last Light, a platformer about taking photos on the streets of Bengaluru.',
-			use: { title: 'Play Last Light?', keys: 'to play', touch: 'Tap the Switch to play' }
+			line: 'The Switch on the table by the bed plays Last Light, a photo walk through Bengaluru, Jaipur and Toronto.',
+			use: { title: 'Play Last Light?', keys: 'to play', touch: 'Tap the table to play' }
 		},
 		suitcase: {
 			label: 'Suitcase',

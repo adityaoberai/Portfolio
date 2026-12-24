@@ -1,14 +1,28 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { begin, draw, step, walks } from '#lib/world/last-light.ts';
+	import {
+		begin,
+		draw,
+		step,
+		walks,
+		FRAME_POINTS,
+		WALK_POINTS,
+		MAX_LIVES
+	} from '#lib/world/last-light.ts';
 	import { printSrc } from '#lib/data/photography.ts';
 	let { close }: { close: () => void } = $props();
 	let dialog: HTMLDialogElement;
 	let canvas: HTMLCanvasElement;
 	let ctx: CanvasRenderingContext2D;
 	let level = $state(0);
-	let mode = $state<'ready' | 'playing' | 'paused' | 'photo'>('ready');
+	let mode = $state<'ready' | 'playing' | 'paused' | 'photo' | 'over'>('ready');
 	let score = $state(0);
+	let lives = $state(MAX_LIVES);
+	let frames = $state(0);
+	let recovering = $state(false);
+	const frameCount = $derived(Math.floor(walks[level].roofs.length / 2));
+	const finalWalk = $derived(level === walks.length - 1);
+	const ended = $derived(mode === 'photo' || mode === 'over');
 	let run = begin(0);
 	let frame = 0;
 	let last = 0;
@@ -22,12 +36,16 @@
 			const dt = Math.min(elapsed, 1 / 120);
 			elapsed -= dt;
 			if (step(run, direction, dt)) {
-				mode = 'photo';
+				mode = run.complete ? 'photo' : 'over';
 				held.clear();
 				break;
 			}
 		}
-		score = run.shots.size;
+		score = run.score;
+		frames = run.shots.size;
+		lives = run.lives;
+		recovering = run.respawn > 0;
+		if (recovering) held.clear();
 		draw(ctx, run);
 		if (mode === 'playing') frame = requestAnimationFrame(loop);
 	}
@@ -38,10 +56,15 @@
 	}
 	function play() {
 		if (mode === 'playing') return;
-		if (mode === 'photo') {
-			level = (level + 1) % walks.length;
-			run = begin(level);
-			score = 0;
+		if (ended) {
+			const restart = mode === 'over' || finalWalk;
+			level = restart ? 0 : level + 1;
+			run = restart ? begin(0) : begin(level, score, lives);
+			score = run.score;
+			lives = run.lives;
+			frames = 0;
+			recovering = false;
+			draw(ctx, run);
 		}
 		mode = 'playing';
 		dialog.focus({ preventScroll: true });
@@ -49,7 +72,7 @@
 		frame = requestAnimationFrame(loop);
 	}
 	function press(id: string, dir: number) {
-		if (mode === 'photo') return;
+		if (ended || recovering) return;
 		if (mode !== 'playing') play();
 		if (!dir) run.buffer = 0.14;
 		else held.set(id, dir);
@@ -85,7 +108,7 @@
 		if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
 		e.preventDefault();
 		if (e.repeat) return;
-		if (mode === 'photo' && e.code === 'Space') play();
+		if (ended && e.code === 'Space') play();
 		else press(e.code, keys[e.code]);
 	}
 	onMount(() => {
@@ -114,13 +137,17 @@
 	<header>
 		<button onclick={() => dialog.close()}>← Room</button><strong>LAST LIGHT</strong>
 		<button
-			disabled={mode === 'ready' || mode === 'photo'}
+			disabled={mode === 'ready' || ended}
 			onclick={() => (mode === 'playing' ? pause() : play())}
 			>{mode === 'paused' ? 'Resume' : 'Pause'}</button
 		>
 	</header>
 	<div class="console">
-		<div class="grip left" aria-hidden="true"><i></i><b>✚</b></div>
+		<div class="grip left" aria-hidden="true">
+			<span class="minus"></span><i></i>
+			<div class="cluster arrows"><b></b><b></b><b></b><b></b></div>
+			<span class="capture"></span>
+		</div>
 		<div class="screen">
 			<canvas
 				width="384"
@@ -132,32 +159,52 @@
 				<section class="reward" aria-live="polite">
 					<img src={printSrc(walks[level].photo)} alt={walks[level].caption} />
 					<div>
-						<small>{level === 2 ? 'WALK COMPLETE' : 'PHOTO ' + (level + 1) + ' / 3'}</small>
+						<small
+							>{finalWalk ? 'WALKS COMPLETE' : 'PHOTO ' + (level + 1) + ' / ' + walks.length}</small
+						>
 						<h2>{walks[level].caption}</h2>
-						<button onclick={play}>{level === 2 ? 'Play again' : 'Next walk →'}</button>
+						<div class="tally">{score} pts · {frames}/{frameCount} frames</div>
+						<button onclick={play}>{finalWalk ? 'Play again' : 'Next walk →'}</button>
 					</div>
+				</section>
+			{:else if mode === 'over'}
+				<section class="title" aria-live="polite">
+					<small>WALK {level + 1} / {walks.length} · {score} POINTS</small>
+					<h2>Game over</h2>
+					<button onclick={play}>Restart from walk 1</button>
 				</section>
 			{:else if mode !== 'playing'}
 				<section class="title">
-					<small>BENGALURU &nbsp; / &nbsp; 3 PHOTO WALKS</small>
+					<small
+						>{mode === 'ready'
+							? walks.length + ' PHOTO WALKS · ' + MAX_LIVES + ' LIVES'
+							: walks[level].name.toUpperCase() + ' · ' + score + ' PTS'}</small
+					>
 					<h2>{mode === 'ready' ? 'Last Light' : 'Paused'}</h2>
 					<button onclick={play}>{mode === 'ready' ? 'Start walk →' : 'Resume walk'}</button>
 				</section>
 			{:else}
 				<div class="hud">
-					<span>0{level + 1} · {walks[level].name}</span><span
-						>▣ {score}/{Math.floor(walks[level].roofs.length / 2)}</span
+					<span>0{level + 1} · {walks[level].name}</span>
+					<span>{score} pts &nbsp; ▣ {frames}/{frameCount}</span>
+					<span aria-label={lives + ' lives'} class="lives"
+						>{'♥'.repeat(lives)}{'♡'.repeat(MAX_LIVES - lives)}</span
 					>
 				</div>
+				{#if recovering}<div class="lost" role="status">Life lost · {lives} left</div>{/if}
 			{/if}
 		</div>
-		<div class="grip right" aria-hidden="true"><b>✤</b><i></i></div>
+		<div class="grip right" aria-hidden="true">
+			<span class="plus"></span>
+			<div class="cluster"><b>X</b><b>Y</b><b>A</b><b>B</b></div>
+			<i></i><span class="home"></span>
+		</div>
 	</div>
 	<footer>
 		{#each controls as [symbol, label, dir] (label)}
 			<button
 				aria-label={label}
-				disabled={mode === 'photo'}
+				disabled={ended}
 				onpointerdown={(e) => {
 					e.preventDefault();
 					e.currentTarget.setPointerCapture(e.pointerId);
@@ -172,7 +219,14 @@
 			>
 		{/each}
 	</footer>
-	<p>Reach the camera sign. Gold frames are a bonus.</p>
+	<p>
+		{#if mode === 'photo'}{frames === frameCount
+				? 'All frames collected. ' + (lives === MAX_LIVES ? 'Full lives!' : 'One life restored!')
+				: 'Collect every frame in a walk to recover a life.'}
+		{:else if mode === 'over'}You finished {level} of {walks.length} walks.
+		{:else if mode === 'playing' && level >= 3}Time your jumps on the moving yellow platforms.
+		{:else}Reach the camera for {WALK_POINTS} pts. Each gold frame adds {FRAME_POINTS}.{/if}
+	</p>
 	<p class="keys">← → to move · Space to jump · P to pause</p>
 </dialog>
 
@@ -243,8 +297,10 @@
 		margin: -1.4% 0;
 		display: flex;
 		align-items: center;
+		position: relative;
 		justify-content: space-evenly;
 		flex-direction: column;
+		padding-block: 2% 5%;
 		color: #23232c;
 		font: 700 6cqw/1 system-ui;
 		box-shadow: inset 1px -5px 3px #0003;
@@ -257,8 +313,105 @@
 		background: linear-gradient(115deg, #ff6261, #ff4554 45%, #ec3145);
 		border-radius: 2% 50% 50% 2% / 2% 14% 14% 2%;
 	}
+	.cluster {
+		width: 81%;
+		aspect-ratio: 1;
+		position: relative;
+	}
+	.cluster b {
+		display: grid;
+		place-items: center;
+		position: absolute;
+		width: 34%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: linear-gradient(145deg, #45454b, #212126);
+		color: #f9f7f5;
+		border: 1px solid #15151b;
+		box-shadow:
+			inset 0 1px 1px #fff3,
+			0 0.25cqw 0.2cqw #0007;
+		font: 600 1.65cqw/1 system-ui;
+	}
+	.cluster b:first-child {
+		left: 33%;
+		top: 0;
+	}
+	.cluster b:nth-child(2) {
+		left: 0;
+		top: 33%;
+	}
+	.cluster b:nth-child(3) {
+		right: 0;
+		top: 33%;
+	}
+	.cluster b:last-child {
+		bottom: 0;
+		left: 33%;
+	}
+	.arrows b::before {
+		content: '';
+		width: 42%;
+		aspect-ratio: 1;
+		background: #b2b1b5;
+		clip-path: polygon(50% 8%, 100% 92%, 0 92%);
+	}
+	.arrows b:nth-child(2)::before {
+		transform: rotate(-90deg);
+	}
+	.arrows b:nth-child(3)::before {
+		transform: rotate(90deg);
+	}
+	.arrows b:last-child::before {
+		transform: rotate(180deg);
+	}
+	.grip span {
+		position: absolute;
+		background: #22222a;
+		box-shadow: 0 0.12cqw 0.15cqw #0005;
+	}
+	.minus,
+	.plus {
+		width: 19%;
+		height: 1.45%;
+		top: 7%;
+		right: 12%;
+		border-radius: 1px;
+	}
+	.plus {
+		left: 12%;
+	}
+	.plus::after {
+		content: '';
+		position: absolute;
+		background: inherit;
+		inset: 0;
+		transform: rotate(90deg);
+	}
+	.home,
+	.capture {
+		width: 21%;
+		aspect-ratio: 1;
+		bottom: 10%;
+	}
+	.home {
+		left: 16%;
+		border-radius: 50%;
+		border: 0.29cqw solid #808087;
+	}
+	.capture {
+		right: 16%;
+		border-radius: 15%;
+	}
+	.capture::after {
+		content: '';
+		position: absolute;
+		inset: 17%;
+		border-radius: 50%;
+		background: #121217;
+	}
 	i {
-		width: 59%;
+		width: 57%;
 		aspect-ratio: 1;
 		border-radius: 50%;
 		background: #303038;
@@ -325,8 +478,10 @@
 		text-align: left;
 	}
 	.reward img {
-		width: 49%;
+		max-width: 48%;
 		max-height: 94%;
+		width: auto;
+		height: auto;
 		object-fit: contain;
 		border: 1.3cqw solid #fffae3;
 		transform: rotate(-4deg);
@@ -335,7 +490,33 @@
 		font-size: 5cqw;
 		text-shadow: none;
 		letter-spacing: -0.025em;
-		margin: 2cqw 0 4cqw;
+		margin: 1.5cqw 0;
+	}
+	.reward > div {
+		width: 47%;
+	}
+	.tally {
+		font: 600 3.1cqw/1.4 monospace;
+		color: #ffdd8c;
+		margin-bottom: 2.3cqw;
+	}
+	.hud .lives {
+		color: #ff8886;
+		letter-spacing: 0.2em;
+		font-family: system-ui;
+		line-height: 1;
+	}
+	.lost {
+		position: absolute;
+		top: 40%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		font-size: 3.6cqw;
+		color: #fff6dd;
+		background: #251e35;
+		padding: 2% 4%;
+		border-radius: 5px;
+		white-space: nowrap;
 	}
 	.hud {
 		align-items: start;

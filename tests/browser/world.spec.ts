@@ -375,7 +375,7 @@ test('trying to sleep on the bed turns the character away, and Frost’s poem po
 	// The blanket near the foot: the plush sits over the middle of the bed on screen.
 	const bed = await page.evaluate(() =>
 		(window as unknown as { __room: { project: (p: number[]) => Anchor } }).__room.project([
-			3.26, 0.73, 1.27
+			2.8, 0.7, 1.4
 		])
 	);
 	await page.mouse.click(bed.x, bed.y);
@@ -398,7 +398,7 @@ for (const width of [320, 390, 430]) {
 		await openRoom(page);
 		const bed = await page.evaluate(() =>
 			(window as unknown as { __room: { project: (p: number[]) => Anchor } }).__room.project([
-				3.26, 0.73, 1.27
+				2.8, 0.7, 1.4
 			])
 		);
 		await page.touchscreen.tap(bed.x, bed.y);
@@ -1214,4 +1214,7 @@ test('the console opens Last Light, isolates game input and hands focus back', a
 	await page.keyboard.press('Escape');
 	await expect(game).toBeHidden();
 	await expect(room).toBeFocused();
+	await expect(page.locator('.room-hint')).toContainText('Press E to play');
+	await page.keyboard.press('e');
+	await expect(game).toBeVisible();
 });

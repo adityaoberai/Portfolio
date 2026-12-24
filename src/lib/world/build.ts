@@ -20,7 +20,7 @@ import { books } from '../data/books';
 import { games, gameCover, gameSpines, switchCases } from '../data/games';
 import {
 	BED,
-	HANDHELD,
+	GAME_TABLE,
 	CABINET,
 	WALL_PRINTS,
 	WINDOW,
@@ -900,18 +900,40 @@ export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 }
 
 export function buildBedroom(lit: Batch) {
-	// A handheld with neon Joy-Cons at a slight angle on the blanket. The screen echoes the sunset in Last Light.
-	lit.group(HANDHELD, 0.31, () => {
-		lit.box('#191a24', [0, 0, 0], [0.38, 0.043, 0.23]);
-		lit.box('#fb9873', [0, 0.023, 0], [0.345, 0.005, 0.191]);
-		lit.box('#78435f', [0, 0.027, 0.052], [0.345, 0.005, 0.088]);
-		lit.box('#ffec95', [0.077, 0.027, -0.033], [0.05, 0.005, 0.05]);
+	// A walnut side table with an open shelf and the console propped on its stand.
+	const { x, z, halfX, halfZ, height } = GAME_TABLE;
+	lit.group([x, 0, z], 0, () => {
+		lit.wood('#bc9067', [0, height - 0.04, 0], [halfX * 2, 0.08, halfZ * 2]);
 		for (const side of [-1, 1]) {
-			const x = side * 0.228;
-			lit.box(side < 0 ? '#00c3e3' : '#ff4554', [x, 0, 0], [0.076, 0.046, 0.23]);
-			lit.cylinder('#252633', [x, 0.033, side * 0.047], 0.023, 0.019);
-			lit.box('#303137', [x, 0.026, -side * 0.05], [0.028, 0.008, 0.028]);
+			lit.wood(
+				'#976b4d',
+				[side * (halfX - 0.085), (height - 0.08) / 2, 0],
+				[0.07, height - 0.08, halfZ * 2 - 0.1]
+			);
 		}
+		lit.wood('#ac8059', [0, 0.16, 0], [2 * halfX - 0.24, 0.06, halfZ * 2 - 0.11]);
+		lit.group([0, height, 0], 0.55, () => {
+			lit.box('#2b2830', [0, 0.07, -0.068], [0.3, 0.16, 0.021], [0.48, 0, 0]);
+			// The lit screen and controls are flat decals on the tilted shell.
+			lit.group(
+				[0, 0.15, 0],
+				[1.05, 0, 0],
+				() => {
+					lit.box('#191a24', [0, 0, 0], [0.38, 0.043, 0.23]);
+					const up: Vec3 = [-Math.PI / 2, 0, 0];
+					lit.add('plane', '#ffa673', [0, 0.023, 0], [0.345, 0.191, 1], up);
+					lit.add('plane', '#78435f', [0, 0.025, 0.052], [0.345, 0.088, 1], up);
+					lit.add('spot', '#ffec95', [0.077, 0.026, -0.033], [0.03, 0.03, 1], up);
+					for (const side of [-1, 1]) {
+						const grip = side * 0.228;
+						lit.box(side < 0 ? '#00c3e3' : '#ff4554', [grip, 0, 0], [0.076, 0.046, 0.23]);
+						lit.add('spot', '#252633', [grip, 0.026, side * 0.047], [0.023, 0.023, 1], up);
+						lit.add('plane', '#303137', [grip, 0.026, -side * 0.05], [0.027, 0.027, 1], up);
+					}
+				},
+				1.35
+			);
+		});
 	});
 
 	// The bed in the front-right corner (BED in layout.ts), in its own frame: -z is

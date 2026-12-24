@@ -1,5 +1,8 @@
-// Coordinates are logical pixels. Each roof is [left, top, width].
-type Roof = [number, number, number];
+// Each roof is [left, top, width, optional vertical lift amplitude] in logical pixels.
+type Roof = [number, number, number, number?];
+export const MAX_LIVES = 3;
+export const FRAME_POINTS = 100;
+export const WALK_POINTS = 300;
 export const walks: { name: string; photo: string; caption: string; roofs: Roof[] }[] = [
 	{
 		name: 'Side streets',
@@ -42,11 +45,71 @@ export const walks: { name: string; photo: string; caption: string; roofs: Roof[
 			[803, 136, 52],
 			[911, 165, 110]
 		]
+	},
+	{
+		name: 'Pink City',
+		photo: '30171014',
+		caption: 'Hawa Mahal in Jaipur',
+		roofs: [
+			[0, 175, 112],
+			[158, 146, 60, 13],
+			[265, 117, 58],
+			[385, 149, 62],
+			[497, 133, 53, 17],
+			[604, 115, 52],
+			[715, 156, 56],
+			[831, 137, 58, 12],
+			[946, 162, 114]
+		]
+	},
+	{
+		name: 'Glass towers',
+		photo: '38185278',
+		caption: 'Toronto architecture',
+		roofs: [
+			[0, 168, 103],
+			[157, 137, 57],
+			[267, 148, 50, 17],
+			[372, 119, 52],
+			[489, 151, 51, 16],
+			[601, 164, 46],
+			[700, 135, 53, 14],
+			[811, 112, 50],
+			[928, 145, 52, 18],
+			[1040, 171, 57],
+			[1150, 140, 118]
+		]
+	},
+	{
+		name: 'Skyline',
+		photo: '38499057',
+		caption: 'The CN Tower in Toronto',
+		roofs: [
+			[0, 175, 100],
+			[155, 147, 54, 15],
+			[261, 122, 50],
+			[378, 152, 50, 21],
+			[491, 166, 47],
+			[588, 134, 52, 16],
+			[691, 107, 50],
+			[809, 147, 46, 19],
+			[918, 160, 51],
+			[1019, 127, 54, 15],
+			[1134, 145, 52, 20],
+			[1248, 165, 47],
+			[1350, 135, 120]
+		]
 	}
 ];
-export function begin(level: number) {
+
+export function begin(level: number, score = 0, lives = MAX_LIVES) {
 	return {
 		level,
+		score,
+		lives,
+		time: 0,
+		respawn: 0,
+		complete: false,
 		x: 38,
 		y: walks[level].roofs[0][1],
 		vy: 0,
@@ -61,7 +124,18 @@ export function begin(level: number) {
 	};
 }
 type Run = ReturnType<typeof begin>;
+// Use the same clock for collision, the player's feet, pickups and drawing.
+function roofTop(roof: Roof, time: number) {
+	return roof[1] + (roof[3] ? roof[3] * Math.sin(time * 2.4 + roof[0]) : 0);
+}
 export function step(run: Run, direction: number, dt: number) {
+	if (run.complete || !run.lives) return true;
+	if (run.respawn > 0) {
+		run.respawn = Math.max(0, run.respawn - dt);
+		return false;
+	}
+	const previous = run.time;
+	run.time += dt;
 	const roofs = walks[run.level].roofs;
 	const last = roofs[roofs.length - 1];
 	if (direction) run.face = direction;
@@ -77,12 +151,15 @@ export function step(run: Run, direction: number, dt: number) {
 	run.x = Math.max(9, run.x + direction * 144 * dt);
 	if (run.ground) run.steps += Math.abs(direction) * dt;
 	const old = run.y;
+	if (run.ground) run.y = roofTop(roofs[run.checkpoint], run.time);
 	run.vy += 770 * dt;
 	run.y += run.vy * dt;
 	run.ground = false;
-	for (const [i, [x, y, w]] of roofs.entries()) {
+	for (const [i, roof] of roofs.entries()) {
+		const [x, , w] = roof;
 		if (run.x < x - 4 || run.x > x + w + 4) continue;
-		if (old <= y && run.y >= y && run.vy >= 0) {
+		const y = roofTop(roof, run.time);
+		if (old <= roofTop(roof, previous) && run.y >= y && run.vy >= 0) {
 			run.y = y;
 			run.vy = 0;
 			run.ground = true;
@@ -95,24 +172,38 @@ export function step(run: Run, direction: number, dt: number) {
 			!run.shots.has(i)
 		) {
 			run.shots.add(i);
+			run.score += FRAME_POINTS;
 			run.spark = 0.25;
 		}
 	}
 	if (run.y > 247) {
-		const [x, y, w] = roofs[run.checkpoint];
+		run.lives--;
+		if (!run.lives) return true;
+		const [x, , w] = roofs[run.checkpoint];
 		run.x = x + w / 2;
-		run.y = y;
+		run.y = roofTop(roofs[run.checkpoint], run.time);
+		run.respawn = 0.75;
+		run.grace = 0;
 		run.vy = 0;
 		run.ground = true;
 		run.buffer = 0;
 	}
-	return run.x >= last[0] + last[2] - 48 && run.ground;
+	if (run.x >= last[0] + last[2] - 48 && run.ground) {
+		run.complete = true;
+		run.score += WALK_POINTS;
+		if (run.shots.size === Math.floor(roofs.length / 2))
+			run.lives = Math.min(MAX_LIVES, run.lives + 1);
+	}
+	return run.complete;
 }
 
 const skies = [
 	['#58b6c1', '#ffe4a8', '#fff1bf', '#859d99', '#496f73'],
 	['#aa718f', '#ffaf69', '#ffde8f', '#bc7670', '#774f65'],
-	['#152450', '#745995', '#ffe6bd', '#4c4879', '#303259']
+	['#152450', '#745995', '#ffe6bd', '#4c4879', '#303259'],
+	['#f39178', '#ffe8a8', '#fff4b0', '#db8369', '#98435d'],
+	['#4579a4', '#dff4ed', '#fffad4', '#789aba', '#35577a'],
+	['#392d69', '#ff8479', '#ffdc90', '#956584', '#4c416d']
 ];
 const ink = '#241f37';
 export function draw(ctx: CanvasRenderingContext2D, run: Run) {
@@ -167,44 +258,98 @@ export function draw(ctx: CanvasRenderingContext2D, run: Run) {
 					);
 		}
 	}
-	for (let i = 0; i < 8; i++) rect(ink, i * 91 - scroll * 0.38, 136, 8, 80);
-	rect(ink, 0, 135, 384, 6);
-	for (let i = 0; i < 4; i++) {
-		const tx = 36 + i * 47 - scroll * 0.38;
-		rect('#e3d6c2', tx, 119, 46, 16);
-		rect('#a44470', tx, 131, 46, 3);
-		for (let k = 0; k < 5; k++) rect('#353151', tx + 3 + k * 9, 122, 6, 6);
-	}
-	for (let i = 0; i < 7; i++) {
-		const tx = i * 123 - scroll * 0.68 - 12;
-		rect(ink, tx, 61, 3, 132);
-		rect(ink, tx - 5, 66, 13, 2);
-		for (let j = 0; j < 123; j++) {
-			const h = 68 + Math.sin((j / 123) * Math.PI) * 15;
-			rect(ink, tx + j, h, 1, 1);
-			if (level === 2 && j % 10 === 0) disk(j % 20 ? '#ff8391' : '#ffdd78', tx + j, h + 2, 2);
+	if (level === 3) {
+		// Repeated balconies, lattice windows and small domes in Jaipur.
+		for (let i = 0; i < 17; i++) {
+			const a = 32 * i - scroll * 0.25,
+				top = 70 + Math.abs(5 - (i % 10)) * 8;
+			disk(near, a + 15, top, 14);
+			rect(near, a, top, 32, 200 - top);
+			rect('#ffd197', a + 14, top - 19, 3, 8);
+			for (let y = top; y < 190; y += 23) {
+				rect('#ffd197', a, y, 32, 2);
+				for (const offset of [8, 23]) {
+					disk('#f9a675', a + offset, y + 10, 6);
+					rect('#f9a675', a + offset - 6, y + 10, 13, 10);
+					disk('#6d3855', a + offset, y + 11, 4);
+					rect('#6d3855', a + offset - 4, y + 11, 9, 8);
+				}
+			}
+		}
+	} else if (level >= 4) {
+		// Glass facades and the observation decks over the Toronto skyline.
+		for (let i = 0; i < 20; i++) {
+			const a = 40 * i - scroll * 0.33,
+				top = 68 + ((i * 37) % 73);
+			rect(near, a, top, 38, 200 - top);
+			for (let j = 3; j < 37; j += 7) {
+				rect(far, a + j, top + 3, 5, 197 - top);
+				for (let k = 0; k < 7; k++)
+					rect((i + j + k) % 7 === 0 ? '#ffe8a0' : near, a + j, top + 8 + k * 10, 5, 3);
+			}
+		}
+		const tower = 246 - scroll * 0.17;
+		rect(ink, tower, 26, 2, 135);
+		rect(ink, tower - 2, 55, 6, 111);
+		rect(ink, tower - 12, 60, 26, 8);
+		rect(ink, tower - 8, 68, 18, 3);
+		rect('#ffdb92', tower - 10, 63, 22, 2);
+		rect('#ff6654', tower, 24, 2, 3);
+		if (level === 5) {
+			rect('#473e69', 0, 161, 384, 40);
+			for (let i = 0; i < 36; i++)
+				rect('#ffba9c', (i * 83) % 384, 164 + ((i * 7) % 34), 3 + (i % 9), 1);
+		}
+	} else {
+		for (let i = 0; i < 8; i++) rect(ink, i * 91 - scroll * 0.38, 136, 8, 80);
+		rect(ink, 0, 135, 384, 6);
+		for (let i = 0; i < 4; i++) {
+			const tx = 36 + i * 47 - scroll * 0.38;
+			rect('#e3d6c2', tx, 119, 46, 16);
+			rect('#a44470', tx, 131, 46, 3);
+			for (let k = 0; k < 5; k++) rect('#353151', tx + 3 + k * 9, 122, 6, 6);
+		}
+		for (let i = 0; i < 7; i++) {
+			const tx = i * 123 - scroll * 0.68 - 12;
+			rect(ink, tx, 61, 3, 132);
+			rect(ink, tx - 5, 66, 13, 2);
+			for (let j = 0; j < 123; j++) {
+				const h = 68 + Math.sin((j / 123) * Math.PI) * 15;
+				rect(ink, tx + j, h, 1, 1);
+				if (level === 2 && j % 10 === 0) disk(j % 20 ? '#ff8391' : '#ffdd78', tx + j, h + 2, 2);
+			}
 		}
 	}
 	// Striped shop awnings. Gaps show the street below.
 	rect('#23233c', 0, 200, 384, 16);
 	for (let i = 0; i < 10; i++) rect('#ffc888', i * 52 - (scroll % 52), 209, 24, 2);
-	for (const [i, [left, top, width]] of roofs.entries()) {
+	for (const [i, roof] of roofs.entries()) {
+		const [left, , width, lift] = roof;
+		const top = Math.round(roofTop(roof, run.time));
 		const a = left - scroll;
 		if (a > 384 || a + width < 0) continue;
 		const color = ['#db674a', '#2d9994', '#e39a37'][i % 3];
-		rect(ink, a, top, width, 216 - top);
-		rect('#513449', a + 4, top + 7, width - 8, 216 - top);
-		for (let j = 9; j < width - 15; j += 19) {
-			rect(ink, a + j, top + 17, 13, 25);
-			rect('#fcb160', a + j + 2, top + 19, 9, 17);
-			rect('#a94343', a + j + 6, top + 19, 1, 19);
+		if (lift) {
+			rect(ink, a + width / 2 - 5, top + 8, 10, 216 - top);
+			rect('#b1cad4', a + width / 2 - 3, top + 8, 3, 216 - top);
+			rect(ink, a, top, width, 12);
+			for (let dx = 2; dx < width - 5; dx += 9) rect('#ffbf41', a + dx, top + 2, 5, 7);
+			rect('#fff5af', a, top, width, 2);
+		} else {
+			rect(ink, a, top, width, 216 - top);
+			rect('#513449', a + 4, top + 7, width - 8, 216 - top);
+			for (let j = 9; j < width - 15; j += 19) {
+				rect(ink, a + j, top + 17, 13, 25);
+				rect('#fcb160', a + j + 2, top + 19, 9, 17);
+				rect('#a94343', a + j + 6, top + 19, 1, 19);
+			}
+			for (let j = 0; j < width - 6; j += 7) {
+				const fabric = j % 2 ? color : '#fff3ca';
+				rect(fabric, a + j, top, 7, 8);
+				disk(fabric, a + j + 3, top + 7, 3);
+			}
+			rect('#fff4c5', a, top, width, 2);
 		}
-		for (let j = 0; j < width - 6; j += 7) {
-			const fabric = j % 2 ? color : '#fff3ca';
-			rect(fabric, a + j, top, 7, 8);
-			disk(fabric, a + j + 3, top + 7, 3);
-		}
-		rect('#fff4c5', a, top, width, 2);
 		if (i % 2 === 1 && !run.shots.has(i)) {
 			const px = a + width / 2,
 				py = top - 34;

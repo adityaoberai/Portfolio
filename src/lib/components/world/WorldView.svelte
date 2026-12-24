@@ -194,9 +194,11 @@
 				? musicOn
 					? 'Stop'
 					: 'Play'
-				: nearThing
-					? 'Read'
-					: 'Explore'
+				: roomState?.nearCuriosity === 'switch'
+					? 'Play'
+					: nearThing
+						? 'Read'
+						: 'Explore'
 	);
 	const selected = $derived(pending ? stationById[pending] : null);
 	const touchControls = $derived(narrow || coarse);
