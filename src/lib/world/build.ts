@@ -47,7 +47,8 @@ function createBases(): Record<Shape, BufferGeometry> {
 		box: new BoxGeometry(1, 1, 1),
 		cylinder: new CylinderGeometry(1, 1, 1, 10),
 		sphere: new SphereGeometry(1, 10, 6),
-		disc: new CircleGeometry(1, 64),
+		// Forty segments keep the small stacked vinyl grooves smooth at room scale.
+		disc: new CircleGeometry(1, 40),
 		spot: new CircleGeometry(1, 10),
 		cone: new ConeGeometry(1, 1, 8),
 		plane: new PlaneGeometry(1, 1)

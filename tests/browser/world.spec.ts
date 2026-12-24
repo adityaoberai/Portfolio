@@ -91,7 +91,7 @@ test('keyboard and floor movement stop at rest; the desk opens and focus returns
 	await page.waitForTimeout(400);
 	await page.keyboard.up('d');
 	await expect(canvas).not.toHaveAttribute('data-x', start!);
-	await page.waitForTimeout(150);
+	await settle(page);
 	const frames = await canvas.getAttribute('data-frames');
 	await page.waitForTimeout(300);
 	await expect(canvas).toHaveAttribute('data-frames', frames!);
@@ -1212,7 +1212,7 @@ test('the console opens Last Light, isolates game input and hands focus back', a
 	await expect(game.getByRole('heading')).toHaveText('Paused');
 	await expect(room).toHaveAttribute('data-x', at!);
 	await page.keyboard.press('Escape');
-	await expect(game).toBeHidden();
+	await expect(game).toHaveCount(0);
 	await expect(room).toBeFocused();
 	await expect(page.locator('.room-hint')).toContainText('Press E to play');
 	await page.keyboard.press('e');

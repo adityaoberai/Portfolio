@@ -49,6 +49,12 @@
 		draw(ctx, run);
 		if (mode === 'playing') frame = requestAnimationFrame(loop);
 	}
+	// The native close event arrives a frame after focus returns. Resume the
+	// room in the same turn so a quick second E reaches the console.
+	function exitGame() {
+		dialog.close();
+		close();
+	}
 	function pause() {
 		held.clear();
 		cancelAnimationFrame(frame);
@@ -130,12 +136,15 @@
 	aria-label="Last Light"
 	bind:this={dialog}
 	tabindex="-1"
-	onclose={close}
+	oncancel={(event) => {
+		event.preventDefault();
+		exitGame();
+	}}
 	onkeydown={keydown}
 	onkeyup={(e) => held.delete(e.code)}
 >
 	<header>
-		<button onclick={() => dialog.close()}>← Room</button><strong>LAST LIGHT</strong>
+		<button onclick={exitGame}>← Room</button><strong>LAST LIGHT</strong>
 		<button
 			disabled={mode === 'ready' || ended}
 			onclick={() => (mode === 'playing' ? pause() : play())}
