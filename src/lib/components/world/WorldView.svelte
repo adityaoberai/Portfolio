@@ -82,6 +82,11 @@
 	const keepsakes = new Visit();
 	let hydrated = $state(false);
 	let luggage = $state(false);
+	let playing = $state(false);
+	function putAwayGame() {
+		playing = false;
+		backToRoom();
+	}
 	let audio = $state.raw<AudioContext>();
 	let audioError = $state(false);
 	let wide = $state(false);
@@ -211,7 +216,7 @@
 	}
 	$effect(() => {
 		if (status === 'ready' && !open && !poemOf)
-			room?.setPaused(playerRowOpen || viewingPrint || luggage || shooting);
+			room?.setPaused(playerRowOpen || viewingPrint || luggage || playing || shooting);
 	});
 	function moveWithJoystick(direction: { x: number; y: number }) {
 		room?.setMovement(direction);
@@ -464,6 +469,7 @@
 		'arrowright'
 	]);
 	function forwardRoomKeys(event: KeyboardEvent) {
+		if (playing) return;
 		if (playerRowOpen && event.key === 'Escape' && !event.defaultPrevented) {
 			event.preventDefault();
 			void togglePlayer(false);
@@ -534,9 +540,10 @@
 		if (item.poem) return void showPoem(id);
 		if (item.music) return setMusic(!musicOn);
 		trackEvent('room_curiosity_opened', { curiosity: id });
-		if (id === 'suitcase') {
+		if (id === 'switch' || id === 'suitcase') {
 			room?.cancelVisit();
-			luggage = true;
+			if (id === 'switch') playing = true;
+			else luggage = true;
 			hover = null;
 			return;
 		}
@@ -814,7 +821,7 @@
 	class="world"
 	class:arriving={welcoming}
 	class:row-panel={playerRowOpen}
-	class:inspecting={Boolean(open || poemOf || luggage || shooting)}
+	class:inspecting={Boolean(open || poemOf || luggage || playing || shooting)}
 	aria-labelledby={welcoming ? undefined : 'world-title'}
 	bind:this={frameEl}
 >
@@ -978,6 +985,16 @@
 {#if shooting && room && status === 'ready'}
 	<Viewfinder {room} visit={keepsakes} direct onexit={dismissStation} ongallery={showGallery} />
 {/if}
+{#if playing}
+	{#await import('./LastLight.svelte')}
+		<button class="game-status" onclick={putAwayGame}>Loading Last Light… Cancel</button>
+	{:then game}
+		<game.default close={putAwayGame} />
+	{:catch}
+		<button class="game-status" onclick={putAwayGame}>Couldn’t load Last Light. Back to room</button
+		>
+	{/await}
+{/if}
 {#if luggage}<Luggage
 		visit={keepsakes}
 		close={() => {
@@ -1092,6 +1109,19 @@
 </dialog>
 
 <style>
+	.game-status {
+		position: fixed;
+		inset: 0;
+		margin: auto;
+		z-index: 99;
+		width: fit-content;
+		height: fit-content;
+		background: #fff9ed;
+		color: #222;
+		padding: 16px;
+		border-radius: 12px;
+		cursor: pointer;
+	}
 	@media (min-width: 961px) {
 		.arriving canvas,
 		.arriving .fallback {

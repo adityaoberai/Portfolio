@@ -538,6 +538,11 @@ export const world: WorldConfig = {
 			label: 'Manchester United flag',
 			line: 'Manchester United, always. Glory, glory.'
 		},
+		switch: {
+			label: 'Nintendo Switch OLED',
+			line: 'Play Last Light, a platformer about taking photos on the streets of Bengaluru.',
+			use: { title: 'Play Last Light?', keys: 'to play', touch: 'Tap the Switch to play' }
+		},
 		suitcase: {
 			label: 'Suitcase',
 			line: 'Luggage tags from Yokohama, London, Toronto, and Atlanta. Still room for more.'

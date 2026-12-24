@@ -68,7 +68,7 @@
 							onclick={() => {
 								element.hidePopover();
 								oncuriosity(id as CuriosityId);
-							}}>Take a look</button
+							}}>{id === 'switch' ? 'Play Last Light' : 'Take a look'}</button
 						>{/if}
 				</li>{/each}
 		</ul>

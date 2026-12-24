@@ -163,6 +163,9 @@ export const LANYARDS = { x: -3.47, z: -0.65, angle: Math.PI / 2, drop: -0.12 };
 // (build.ts), where -z is the headboard end; `length` is the frame's.
 export const BED = { x: 2.8, z: 2.1, angle: Math.PI, length: 2.15 };
 
+// Kept clear of the folded edge and the plush. Model and tap target share this point.
+export const HANDHELD: Vec3 = [BED.x - 0.14, 0.76, BED.z - 0.39];
+
 // A round side table at the sofa's door end, and on it a gramophone turned towards
 // the room and the camera, its brass horn rising from the back. `y` is the table
 // top. In the gramophone's frame (+z to its front), `record` is the record's centre
@@ -362,6 +365,7 @@ export const FLAG = {
 };
 
 export type CuriosityId =
+	| 'switch'
 	| 'plush'
 	| 'cowl'
 	| 'delorean'
@@ -387,6 +391,12 @@ export interface CuriosityLayout {
 
 // Environmental details: a one-line note, not a navigation destination.
 export const CURIOSITIES: CuriosityLayout[] = [
+	// Tapping walks over. The bed keeps its keyboard shortcut, and the menu offers Play.
+	{
+		id: 'switch',
+		hit: { center: HANDHELD, size: [0.69, 0.22, 0.45] },
+		approach: { x: 1.6, z: 1.5 }
+	},
 	// Just the plush, on the pillow, so clicks on the rest of the bed reach the bed.
 	{ id: 'plush', hit: { center: [BED.x + 0.18, 1.02, BED.z + 0.72], size: [0.3, 0.48, 0.3] } },
 	{

@@ -375,7 +375,7 @@ test('trying to sleep on the bed turns the character away, and Frost’s poem po
 	// The blanket near the foot: the plush sits over the middle of the bed on screen.
 	const bed = await page.evaluate(() =>
 		(window as unknown as { __room: { project: (p: number[]) => Anchor } }).__room.project([
-			2.8, 0.7, 1.4
+			3.26, 0.73, 1.27
 		])
 	);
 	await page.mouse.click(bed.x, bed.y);
@@ -398,7 +398,7 @@ for (const width of [320, 390, 430]) {
 		await openRoom(page);
 		const bed = await page.evaluate(() =>
 			(window as unknown as { __room: { project: (p: number[]) => Anchor } }).__room.project([
-				2.8, 0.7, 1.4
+				3.26, 0.73, 1.27
 			])
 		);
 		await page.touchscreen.tap(bed.x, bed.y);
@@ -1192,4 +1192,26 @@ test('arrival never steals focus from a deep-linked station or other pages', asy
 	await page.waitForLoadState('networkidle');
 	expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 	await context.close();
+});
+
+test('the console opens Last Light, isolates game input and hands focus back', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await openRoom(page);
+	const target = await anchor(page, 'switch');
+	await page.mouse.click(target.x, target.y);
+	const game = page.getByRole('dialog', { name: 'Last Light' });
+	await expect(game).toBeVisible();
+	const room = page.locator('canvas.loaded');
+	const at = await room.getAttribute('data-x');
+	await game.getByRole('button', { name: /Start walk/ }).click();
+	await page.keyboard.down('ArrowRight');
+	await page.keyboard.press('Space');
+	await expect(game).toContainText('Side streets');
+	await page.keyboard.up('ArrowRight');
+	await page.keyboard.press('p');
+	await expect(game.getByRole('heading')).toHaveText('Paused');
+	await expect(room).toHaveAttribute('data-x', at!);
+	await page.keyboard.press('Escape');
+	await expect(game).toBeHidden();
+	await expect(room).toBeFocused();
 });
