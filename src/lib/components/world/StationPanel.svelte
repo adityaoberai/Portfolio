@@ -158,8 +158,8 @@
 								</div>
 							{/key}
 						</div>
-						<NotebookNote />
 					</div>
+					<NotebookNote />
 				{:else}<ol class="pages">
 						{#each block.artifacts as item (item.id)}
 							<li data-content-type={item.type} data-content-id={item.id}>

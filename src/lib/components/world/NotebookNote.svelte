@@ -40,73 +40,98 @@
 	}
 </script>
 
-<details>
-	<summary>{sent ? 'A note for Aditya' : 'A blank page'} <span aria-hidden="true">✎</span></summary>
+<section aria-labelledby="note-title" data-row="note" tabindex="-1">
+	<h3 id="note-title">
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 24 24"
+			width="21"
+			height="21"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.7"
+			stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg
+		>
+		Leave me a private note
+	</h3>
 	{#if sent}
 		<p role="status">Your note is tucked away. Thanks for writing!</p>
 	{:else}
+		<p id="note-privacy">Only I can read it. Leave an email if you’d like a reply.</p>
 		<form method="post" onsubmit={send} autocomplete="off">
-			<label
-				>Leave me a private note
-				<textarea
-					bind:value={message}
-					required
-					maxlength="2000"
-					rows="4"
-					readonly={sending}
-					placeholder="Dear Aditya,"
-				></textarea>
-			</label>
-			<p>Only I can read it. Leave an email if you’d like a reply.</p>
-			<label
-				>Name (optional)<input
-					type="text"
-					bind:value={name}
-					maxlength="100"
-					readonly={sending}
-				/></label
-			>
-			<label
-				>Email (optional)<input
-					type="email"
-					bind:value={email}
-					maxlength="254"
-					readonly={sending}
-					pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
-				/></label
-			>
+			<textarea
+				aria-labelledby="note-title"
+				aria-describedby="note-privacy"
+				bind:value={message}
+				required
+				maxlength="2000"
+				rows="3"
+				readonly={sending}
+				placeholder="Dear Aditya,"
+			></textarea>
+			<div class="contact">
+				<label
+					>Name (optional)<input
+						type="text"
+						bind:value={name}
+						maxlength="100"
+						readonly={sending}
+					/></label
+				>
+				<label
+					>Email (optional)<input
+						type="email"
+						bind:value={email}
+						maxlength="254"
+						readonly={sending}
+						pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
+					/></label
+				>
+			</div>
 			{#if error}<p role="alert">{error}</p>{/if}
 			<button disabled={sending}>{sending ? 'Sending…' : 'Send private note'}</button>
 		</form>
 	{/if}
-</details>
+</section>
 
 <style>
-	details {
-		margin-top: 12px;
-		border-top: 1px dashed #819d90;
-		color: #234639;
+	section {
+		margin-top: 26px;
+		border: 1px solid #bcccb9;
+		background: #ecf1e6;
+		border-radius: 10px;
+		padding: 18px clamp(14px, 5cqi, 22px);
+		color: var(--color-accent);
 	}
-	summary {
-		cursor: pointer;
-		min-height: 44px;
+	h3 {
 		display: flex;
+		gap: 8px;
 		align-items: center;
-		justify-content: space-between;
-		font-size: 1.1rem;
-		font-style: italic;
+		font: 600 1.42rem/1.2 var(--font-serif);
+		letter-spacing: -0.015em;
 	}
-	summary span {
-		font-size: 1.45rem;
+	svg {
+		flex-shrink: 0;
 	}
-	form {
+	form,
+	.contact {
 		display: grid;
 		gap: 12px;
-		font: 500 0.9rem/1.35 var(--font-ui);
+		font: 500 0.875rem/1.4 var(--font-ui);
+	}
+	.contact {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+	}
+	label {
+		min-width: 0;
 	}
 	p {
 		font: 400 0.9rem/1.5 var(--font-ui);
-		background: #fffdf5;
+		margin-top: 6px;
+		color: var(--color-ink-soft);
+	}
+	form {
+		margin-top: 12px;
 	}
 	[role='alert'] {
 		color: #892e22;
@@ -126,6 +151,7 @@
 	}
 	textarea {
 		resize: vertical;
+		margin-top: 0;
 		font: 1.16rem/28px var(--font-serif, serif);
 		background: repeating-linear-gradient(#fffef9 0 27px, #d6e3dc 27px 28px) 0 8px;
 	}
@@ -137,6 +163,9 @@
 		padding: 10px 16px;
 		min-height: 44px;
 		cursor: pointer;
+	}
+	button:hover {
+		background: var(--color-accent-hover);
 	}
 	button:disabled {
 		opacity: 0.65;

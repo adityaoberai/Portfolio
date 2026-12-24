@@ -13,8 +13,14 @@ test('the door hints at the blank page, and notes stay off the corkboard', async
 	});
 	const input = page.getByRole('textbox', { name: 'Leave me a private note' });
 	const send = page.getByRole('button', { name: 'Send private note' });
-	await expect(input).toBeHidden();
-	await page.getByText('A blank page').tap();
+	const section = page.getByRole('region', { name: 'Leave me a private note' });
+	await expect(section).toBeVisible();
+	await expect(input).toBeVisible();
+	const shortcut = page.getByRole('button', { name: 'Leave a note' });
+	await expect(shortcut).toBeInViewport();
+	await shortcut.tap();
+	await expect(section).toBeFocused();
+	await expect(input).toBeInViewport({ ratio: 1 });
 	await input.fill('   ');
 	await send.tap();
 	await expect(page.getByRole('alert')).toContainText('few words');
