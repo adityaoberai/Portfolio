@@ -221,7 +221,7 @@ export const world: WorldConfig = {
 		title: "Hi, I'm Aditya. Welcome to my world :)",
 		welcome: {
 			lead: 'Everything I do lives somewhere in this room.',
-			keys: 'Walk around with WASD or the arrow keys, and press E to look at anything up close.',
+			keys: 'Click the floor to walk or an object to look closer. You can also use WASD or the arrow keys to move and E to interact.',
 			touch: 'Tap the floor to walk around, and tap anything to look at it up close.',
 			placesLabel: 'Or go straight to',
 			places: ['desk', 'notebook', 'corkboard', 'camera', 'mirror', 'door'],
@@ -349,6 +349,10 @@ export const world: WorldConfig = {
 						items: ['collectible-blastoise', { type: 'collectible', featured: false }]
 					},
 					{
+						type: 'links',
+						links: [{ label: 'Open the binder on Collectr', href: collection.showcaseUrl }]
+					},
+					{
 						type: 'list',
 						heading: 'Other favourites',
 						images: 'objects',
@@ -390,8 +394,7 @@ export const world: WorldConfig = {
 							image: gameCover(game.id)
 						}))
 					}
-				],
-				links: [{ label: 'Open the binder on Collectr', href: collection.showcaseUrl }]
+				]
 			}
 		},
 		{
