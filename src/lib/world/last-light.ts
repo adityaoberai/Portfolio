@@ -238,6 +238,16 @@ export function draw(ctx: CanvasRenderingContext2D, run: Run) {
 			rect('#fff5cf77', cx + 10, cy - 4, 32, 4);
 			rect('#fff5cf88', cx + 19, cy - 7, 14, 3);
 		}
+	// The CN Tower is behind both layers of terraces and the glass facades.
+	if (level >= 4) {
+		const tower = 246 - scroll * 0.17;
+		rect(ink, tower, 26, 2, 135);
+		rect(ink, tower - 2, 55, 6, 111);
+		rect(ink, tower - 12, 60, 26, 8);
+		rect(ink, tower - 8, 68, 18, 3);
+		rect('#ffdb92', tower - 10, 63, 22, 2);
+		rect('#ff6654', tower, 24, 2, 3);
+	}
 	// Two layers of terraces, rooftop water tanks, windows and an elevated train.
 	for (let layer = 1; layer <= 2; layer++) {
 		const color = layer === 1 ? far : near;
@@ -277,7 +287,7 @@ export function draw(ctx: CanvasRenderingContext2D, run: Run) {
 			}
 		}
 	} else if (level >= 4) {
-		// Glass facades and the observation decks over the Toronto skyline.
+		// Glass facades along the Toronto waterfront.
 		for (let i = 0; i < 20; i++) {
 			const a = 40 * i - scroll * 0.33,
 				top = 68 + ((i * 37) % 73);
@@ -288,13 +298,6 @@ export function draw(ctx: CanvasRenderingContext2D, run: Run) {
 					rect((i + j + k) % 7 === 0 ? '#ffe8a0' : near, a + j, top + 8 + k * 10, 5, 3);
 			}
 		}
-		const tower = 246 - scroll * 0.17;
-		rect(ink, tower, 26, 2, 135);
-		rect(ink, tower - 2, 55, 6, 111);
-		rect(ink, tower - 12, 60, 26, 8);
-		rect(ink, tower - 8, 68, 18, 3);
-		rect('#ffdb92', tower - 10, 63, 22, 2);
-		rect('#ff6654', tower, 24, 2, 3);
 		if (level === 5) {
 			rect('#473e69', 0, 161, 384, 40);
 			for (let i = 0; i < 36; i++)
