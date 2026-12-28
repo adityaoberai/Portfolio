@@ -103,7 +103,5 @@ export const games = [
 
 export const gameSpines = games.slice(1).filter((game) => game.platform === 'PC');
 export const switchCases = games.filter((game) => game.platform === 'Nintendo Switch');
-export const gameCover = (id: string) =>
-	id === 'pokemon-legends-arceus'
-		? 'https://media.gamestop.com/i/gamestop/11120694/Pokemon-Legends-Arceus---Nintendo-Switch?fmt=auto&h=768&w=472'
-		: `/games/${id}.webp`;
+// Arceus front cover: LaunchBox Games Database, via VGS Covers.
+export const gameCover = (id: string) => `/games/${id}.webp`;
