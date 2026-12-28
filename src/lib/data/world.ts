@@ -494,11 +494,10 @@ export const world: WorldConfig = {
 			short: 'door',
 			area: 'Contact',
 			world: 'personal',
-			summary: 'GitHub, LinkedIn, the newsletter, Pexels, Collectr, and how to reach me.',
+			summary: 'Send me an email, leave a private note, or find me online.',
 			section: 'contact',
 			panel: {
 				title: 'Contact',
-				lead: 'The quickest way to reach me is still email. Though I did leave a page blank in the notebook by my laptop, in case you’d like to leave me a note.',
 				blocks: [
 					{
 						type: 'contact',

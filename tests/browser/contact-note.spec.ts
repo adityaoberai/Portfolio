@@ -2,10 +2,18 @@ import { test, expect } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
 
-test('the door hints at the blank page, and notes stay off the corkboard', async ({ page }) => {
-	await page.goto('/world#door');
-	await expect(page.getByRole('dialog')).toContainText('a page blank in the notebook');
-	await page.goto('/world#notebook');
+test('the sticky on the door opens a private note that stays off the corkboard', async ({
+	page
+}) => {
+	await page.goto('/world?diagnostics=1');
+	await expect(page.locator('canvas')).toHaveClass(/loaded/);
+	const sticky = await page.evaluate(() =>
+		(
+			window as unknown as { __room: { project(p: number[]): { x: number; y: number } } }
+		).__room.project([-3.433, 1.5, 2.5])
+	);
+	await page.touchscreen.tap(sticky.x, sticky.y);
+	await expect(page.getByRole('heading', { name: 'Contact', exact: true })).toBeVisible();
 	const requests: unknown[] = [];
 	await page.route('**/world/note', async (route) => {
 		requests.push(route.request().postDataJSON());
@@ -16,11 +24,7 @@ test('the door hints at the blank page, and notes stay off the corkboard', async
 	const section = page.getByRole('region', { name: 'Leave me a private note' });
 	await expect(section).toBeVisible();
 	await expect(input).toBeVisible();
-	const shortcut = page.getByRole('button', { name: 'Leave a note' });
-	await expect(shortcut).toBeInViewport();
-	await shortcut.tap();
-	await expect(section).toBeFocused();
-	await expect(input).toBeInViewport({ ratio: 1 });
+	await expect(input).toBeInViewport();
 	await input.fill('   ');
 	await send.tap();
 	await expect(page.getByRole('alert')).toContainText('few words');
@@ -32,7 +36,7 @@ test('the door hints at the blank page, and notes stay off the corkboard', async
 	await page.getByLabel('Name (optional)').fill('Sam');
 	await page.getByLabel('Email (optional)').fill('sam@example.org');
 	await send.tap();
-	await expect(page.getByText('Your note is tucked away.', { exact: false })).toBeVisible();
+	await expect(page.getByText('Thanks for writing!', { exact: false })).toBeVisible();
 	expect(requests).toEqual([
 		{ message: 'We were here' },
 		{ message: 'We were here', name: 'Sam', email: 'sam@example.org' }
@@ -44,6 +48,29 @@ test('the door hints at the blank page, and notes stay off the corkboard', async
 	expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toMatch(
 		/We were here|sam@example/
 	);
+});
+
+test('Writing has no note form, and the Index contact page accepts an anonymous note', async ({
+	page
+}) => {
+	await page.goto('/world#notebook');
+	await expect(page.getByRole('heading', { name: 'Pages from the notebook' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Leave a note' })).toHaveCount(0);
+	await expect(page.locator('textarea')).toHaveCount(0);
+	await page.goto('/index');
+	await page.locator('.intro-links').getByRole('link', { name: 'Get in touch' }).click();
+	await expect(page).toHaveURL(/\/contact$/);
+	const submissions: unknown[] = [];
+	await page.route('**/world/note', async (route) => {
+		submissions.push(route.request().postDataJSON());
+		await route.fulfill({ status: 204 });
+	});
+	await page
+		.getByRole('textbox', { name: 'Leave me a private note' })
+		.fill('  Hello from the Index!  ');
+	await page.getByRole('button', { name: 'Send private note' }).click();
+	await expect(page.getByText('Thanks for writing!', { exact: false })).toBeVisible();
+	expect(submissions).toEqual([{ message: 'Hello from the Index!' }]);
 });
 
 test('the note endpoint has no reader and rejects invalid requests before storage', async ({

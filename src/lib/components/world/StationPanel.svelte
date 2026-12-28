@@ -15,7 +15,7 @@
 	import type { Visit } from '#lib/world/visit.svelte.ts';
 	import Viewfinder from './Viewfinder.svelte';
 	import Laptop from './Laptop.svelte';
-	import NotebookNote from './NotebookNote.svelte';
+	import StickyNote from '../StickyNote.svelte';
 	import Inspection from './Inspection.svelte';
 	let {
 		id,
@@ -159,7 +159,6 @@
 							{/key}
 						</div>
 					</div>
-					<NotebookNote />
 				{:else}<ol class="pages">
 						{#each block.artifacts as item (item.id)}
 							<li data-content-type={item.type} data-content-id={item.id}>
@@ -340,6 +339,7 @@
 			</dl>
 		{:else if block.type === 'contact'}
 			{#if block.email}<p class="mail"><a href="mailto:{block.email}">{block.email}</a></p>{/if}
+			<StickyNote />
 			<ul class="elsewhere">
 				{#each block.places as place (place.label)}
 					<li>
