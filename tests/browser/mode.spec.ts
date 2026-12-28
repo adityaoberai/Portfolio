@@ -11,10 +11,10 @@ test('the first visit loads the room behind the welcome, which entering reveals'
 	expect(response?.headers()['vary']).toContain('Cookie');
 	const welcome = page.getByRole('dialog', { name: "Hi, I'm Aditya. Welcome to my world :)" });
 	const enter = welcome.getByRole('link', { name: 'Enter the room' });
-	await expect(page.locator('dialog:modal')).toHaveCount(1);
 	await expect(enter).toBeFocused();
+	await expect(page.locator('dialog:modal')).toHaveCount(0);
 	await expect(welcome).toHaveAccessibleDescription(
-		/somewhere in this room\. Walk around with WASD or the arrow keys/
+		/somewhere in this room\. Click the floor to walk or an object to look closer\..*WASD or the arrow keys/
 	);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
 		"Hi, I'm Aditya. Welcome to my world :)"
@@ -51,7 +51,7 @@ test('entering before the room is ready keeps the welcome up as its loading stat
 	await page.goto('/');
 	const welcome = page.getByRole('dialog', { name: /Welcome to my world/ });
 	// Wait for hydration to attach the Enter handler while the scene is still held.
-	await expect(page.locator('dialog:modal')).toHaveCount(1);
+	await expect(page.getByRole('link', { name: 'Enter the room' })).toBeFocused();
 	await welcome.getByRole('link', { name: 'Enter the room' }).click();
 	await expect(welcome.getByRole('link', { name: 'Opening the room…' })).toBeVisible();
 	await expect(welcome.getByRole('status')).toHaveText('Opening the room…');
@@ -147,7 +147,7 @@ test('the index and the room switch set the preferred view', async ({ page, cont
 
 test('Escape closes the welcome and saves the room preference', async ({ page, context }) => {
 	await page.goto('/');
-	await expect(page.locator('dialog:modal')).toHaveCount(1);
+	await expect(page.getByRole('link', { name: 'Enter the room' })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog', { name: /Welcome to my world/ })).toHaveCount(0);
 	await expect(page).toHaveURL(/\/$/);

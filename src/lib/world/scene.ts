@@ -144,6 +144,7 @@ interface Options {
 	/** Stations switched on in world.ts; hidden ones stay as decor only. */
 	stations: StationId[];
 	onInspect: (id: StationId, row?: ShelfRow) => void;
+	onInteract: () => void;
 	onSelect?: (id: StationId) => void;
 	onPrint: (id: string) => void;
 	onCuriosity: (id: CuriosityId) => void;
@@ -1268,6 +1269,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		if (!event || paused || disposed) return;
 		canvas.focus({ preventScroll: true });
 		const picked = pick(event);
+		// Resolve the hit before dismissing the welcome changes the canvas bounds.
+		if (picked) options.onInteract();
 		if (picked?.kind === 'print') return options.onPrint(picked.id);
 		if (picked?.kind === 'station') return visit(picked.id, picked.row);
 		if (picked?.kind === 'curiosity') {
@@ -1281,8 +1284,10 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			point.x <= ROOM.maxX &&
 			point.z >= ROOM.minZ &&
 			point.z <= ROOM.maxZ
-		)
+		) {
+			options.onInteract();
 			moveTo(point);
+		}
 	}
 	let hoverKey = '';
 	function pointerMove(event: PointerEvent) {
@@ -1302,6 +1307,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		if (event.altKey || event.ctrlKey || event.metaKey || paused) return;
 		const key = event.key.toLowerCase();
 		if (movementKeys.has(key)) {
+			options.onInteract();
 			event.preventDefault();
 			standUp();
 			stick = { x: 0, y: 0 };
@@ -1313,6 +1319,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			requestFrame();
 		} else if ((key === 'e' || key === 'enter') && (near || nearCuriosity) && !event.repeat) {
 			event.preventDefault();
+			options.onInteract();
 			// Like a click: to the spot first (clear of the door's swing), then open or use it.
 			if (near) visit(near.id);
 			else if (nearCuriosity) walkUp(nearCuriosity);
