@@ -326,13 +326,17 @@ test('the Switch lies flat inside the tabletop and its tap target', async () => 
 	buildBedroom(batch);
 	const vertices = batch.build().getAttribute('position');
 	const { x, z, height, halfX, halfZ } = GAME_TABLE;
-	const { hit } = CURIOSITIES.find((item) => item.id === 'switch');
+	const { hit, approach } = CURIOSITIES.find((item) => item.id === 'switch');
+	assert.equal(GAME_TABLE.angle, -Math.PI / 2);
+	assert.equal(hit.size[0], 2 * halfZ);
+	assert.equal(hit.size[2], 2 * halfX);
+	assert.ok(approach.x < x - halfZ && approach.z === z);
 	let highest = height;
 	for (let i = 0; i < vertices.count; i++) {
 		const y = vertices.getY(i);
 		if (y <= height + 1e-5 || vertices.getZ(i) >= FOOTPRINTS.bed.z - FOOTPRINTS.bed.halfZ) continue;
-		assert.ok(Math.abs(vertices.getX(i) - x) < halfX);
-		assert.ok(Math.abs(vertices.getZ(i) - z) < halfZ);
+		assert.ok(Math.abs(vertices.getX(i) - hit.center[0]) < hit.size[0] / 2);
+		assert.ok(Math.abs(vertices.getZ(i) - hit.center[2]) < hit.size[2] / 2);
 		highest = Math.max(highest, y);
 	}
 	assert.ok(highest > height + 0.08, 'the sticks rise above the case');

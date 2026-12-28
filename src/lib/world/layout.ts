@@ -163,13 +163,13 @@ export const LANYARDS = { x: -3.47, z: -0.65, angle: Math.PI / 2, drop: -0.12 };
 // (build.ts), where -z is the headboard end; `length` is the frame's.
 export const BED = { x: 2.8, z: 2.1, angle: Math.PI, length: 2.15 };
 
-// A low nightstand against the right edge, clear of the bed's walking path.
+// The drawer faces into the room (-x), with the long edge parallel to the right wall.
 export const GAME_TABLE = {
 	x: ROOM.maxX - 0.45,
 	z: -0.56,
 	halfX: 0.42,
 	halfZ: 0.31,
-	angle: 0,
+	angle: -Math.PI / 2,
 	height: 0.61
 };
 const gameHitHeight = GAME_TABLE.height + 0.11;
@@ -405,9 +405,10 @@ export const CURIOSITIES: CuriosityLayout[] = [
 		id: 'switch',
 		hit: {
 			center: [GAME_TABLE.x, gameHitHeight / 2, GAME_TABLE.z],
-			size: [2 * GAME_TABLE.halfX, gameHitHeight, 2 * GAME_TABLE.halfZ]
+			// The hit box uses world axes, while the tabletop uses local axes.
+			size: [2 * GAME_TABLE.halfZ, gameHitHeight, 2 * GAME_TABLE.halfX]
 		},
-		approach: { x: GAME_TABLE.x - GAME_TABLE.halfX - 0.45, z: GAME_TABLE.z },
+		approach: within(GAME_TABLE, 0, GAME_TABLE.halfZ + 0.45),
 		beside: FOOTPRINTS.gameTable
 	},
 	// Just the plush, on the pillow, so clicks on the rest of the bed reach the bed.

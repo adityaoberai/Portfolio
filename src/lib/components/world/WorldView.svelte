@@ -25,7 +25,6 @@
 	// With `welcome`, the room loads behind the welcome dialog instead of a loading card.
 	let { welcome = false }: { welcome?: boolean } = $props();
 	let welcoming = $derived(welcome);
-	let welcomeDialog = $state<WelcomeDialog>();
 
 	const prints =
 		panels.camera?.blocks.flatMap((block) =>
@@ -278,7 +277,7 @@
 		welcoming = false;
 		await tick();
 		if (station) visit(station);
-		else if (!sheetOpen() && !viewingPrint && !luggage) backToRoom();
+		else backToRoom();
 	}
 	function baseUrl() {
 		return `${route.url.pathname}${route.url.search}`;
@@ -422,11 +421,6 @@
 	});
 	function sheetKeys(event: KeyboardEvent) {
 		if (
-			event.isComposing ||
-			(event.target as Element).closest('input, textarea, [contenteditable]')
-		)
-			return;
-		if (
 			(event.target as Element).closest('dialog') !== event.currentTarget ||
 			event.altKey ||
 			event.ctrlKey ||
@@ -483,11 +477,12 @@
 			void togglePlayer(false);
 			return;
 		}
-		const atWelcome = welcoming && document.activeElement?.matches('dialog .enter');
 		if (
 			status !== 'ready' ||
+			welcoming ||
 			playerRowOpen ||
-			(!atWelcome && (document.activeElement !== document.body || sheetOpen())) ||
+			document.activeElement !== document.body ||
+			sheetOpen() ||
 			menu.matches(':popover-open') ||
 			event.altKey ||
 			event.ctrlKey ||
@@ -759,7 +754,6 @@
 					stations: stations.map((station) => station.id),
 					reducedMotion,
 					lowQuality,
-					onInteract: () => welcomeDialog?.enter(),
 					onSelect: selectStation,
 					onInspect: (id, row) => void showStation(id, row),
 					onPrint: showPrint,
@@ -859,13 +853,7 @@
 				height="1000"
 				fetchpriority="high"
 			/>
-			{#if welcoming}
-				<button
-					class="enter-preview"
-					aria-label="Open the room"
-					onclick={() => welcomeDialog?.enter()}
-				></button>
-			{:else}<div class="fallback-card">
+			{#if !welcoming}<div class="fallback-card">
 					<h2>{status === 'loading' ? copy.loading.title : copy.failed.title}</h2>
 					<p>{status === 'loading' ? copy.loading.text : copy.failed.text}</p>
 					<div class="fallback-actions">
@@ -876,7 +864,7 @@
 				</div>{/if}
 		</div>
 	{/if}
-	{#if welcoming}<WelcomeDialog bind:this={welcomeDialog} {status} ondone={enterRoom} />{/if}
+	{#if welcoming}<WelcomeDialog {status} ondone={enterRoom} />{/if}
 	<noscript
 		><p class="no-script">
 			The interactive room needs JavaScript. <a href="/index">See it on paper →</a>
@@ -1137,16 +1125,10 @@
 		cursor: pointer;
 	}
 	@media (min-width: 961px) {
-		/* Centre the pair once the room's size is limited by the viewport height. */
-		.arriving {
-			--welcome-width: min(370px, 36vw);
-			--welcome-space: calc(var(--welcome-width) + min(5vw, 64px));
-			--welcome-inset: max(3vw, (100vw - var(--welcome-space) - 114dvh) / 2);
-		}
 		.arriving canvas,
 		.arriving .fallback {
 			left: auto;
-			width: calc(100% - var(--welcome-space));
+			width: calc(100% - min(370px, 36vw) - 5vw);
 		}
 	}
 	@media (max-height: 500px) and (orientation: landscape) and (max-width: 960px) {
@@ -1386,11 +1368,6 @@
 		display: grid;
 		place-items: center;
 		padding: 24px;
-	}
-	.enter-preview {
-		position: absolute;
-		inset: 0;
-		cursor: pointer;
 	}
 	.still {
 		position: absolute;

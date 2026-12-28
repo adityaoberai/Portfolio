@@ -14,19 +14,21 @@
 
 	const places = room.welcome.places.flatMap((id) => stationById[id] ?? []);
 
-	let enterLink: HTMLAnchorElement;
+	let dialog: HTMLDialogElement;
 	let entering = $state(false);
 	let target: StationId | undefined;
+	let saved = false;
 
 	onMount(() => {
-		// Leave the live room interactive alongside the welcome.
-		enterLink.focus({ preventScroll: true, focusVisible: false });
+		// The server renders the open dialog. Upgrade it to a native modal for keyboard focus.
+		dialog.close();
+		dialog.showModal();
 	});
 
-	export function enter(station?: StationId) {
-		if (entering) return;
-		target = station;
-		entering = true;
+	// Stay in the loaded room and save it as the visitor's view, as the /world link would.
+	function save() {
+		if (saved) return;
+		saved = true;
 		void fetch('/mode', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -35,9 +37,16 @@
 		}).catch(() => {});
 	}
 
+	function enter(station?: StationId) {
+		if (entering) return;
+		save();
+		target = station;
+		entering = true;
+	}
+
 	// An early entry waits here until the room can be used or has failed.
 	$effect(() => {
-		if (entering && status !== 'loading') ondone(target);
+		if (entering && status !== 'loading' && dialog.open) dialog.close();
 	});
 
 	function follow(event: MouseEvent, station?: StationId) {
@@ -48,15 +57,28 @@
 		enter(station);
 	}
 
-	function escape(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || event.defaultPrevented) return;
+	function cancel(event: Event) {
 		event.preventDefault();
 		enter();
 	}
+
+	function closed() {
+		// The hydration upgrade closes and reopens the dialog, and leaving the page removes it.
+		if (dialog.open || !dialog.isConnected) return;
+		save();
+		ondone(target);
+	}
 </script>
 
-<svelte:window onkeydown={escape} />
-<dialog open aria-labelledby="welcome-title" aria-describedby="welcome-how">
+<div class="shade" aria-hidden="true"></div>
+<dialog
+	bind:this={dialog}
+	open
+	aria-labelledby="welcome-title"
+	aria-describedby="welcome-how"
+	oncancel={cancel}
+	onclose={closed}
+>
 	<h1 id="welcome-title">{room.title}</h1>
 	<p id="welcome-how" class="how">
 		<span class="lead">{room.welcome.lead}</span>
@@ -64,7 +86,6 @@
 	</p>
 	<div data-sveltekit-preload-data="false">
 		<a
-			bind:this={enterLink}
 			class="btn-primary enter"
 			href="/world"
 			aria-disabled={entering || undefined}
@@ -96,12 +117,18 @@
 </dialog>
 
 <style>
+	.shade {
+		position: fixed;
+		z-index: 10;
+		inset: 0;
+		background: linear-gradient(0deg, #23372620, transparent 60%);
+	}
 	dialog {
 		position: fixed;
 		z-index: 11;
-		inset: 0 auto 0 var(--welcome-inset);
+		inset: 0 auto 0 max(24px, 3vw);
 		margin: auto 0;
-		width: var(--welcome-width);
+		width: min(370px, 36vw);
 		height: fit-content;
 		max-height: calc(100dvh - 32px);
 		padding: 22px;
@@ -111,6 +138,9 @@
 		background: var(--color-paper);
 		color: var(--color-ink);
 		box-shadow: 0 10px 38px #2337241a;
+	}
+	dialog::backdrop {
+		background: transparent;
 	}
 	h1 {
 		font-size: clamp(1.45rem, 2vw, 1.8rem);

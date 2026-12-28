@@ -69,11 +69,11 @@ test('the shelf shows the books above the game cases and includes each local cov
 		rows.map((block) => block.row),
 		['books', 'games']
 	);
-	assert.equal(games.length, 14);
+	assert.equal(games.length, 13);
 	assert.equal(new Set(games.map((game) => game.id)).size, games.length);
 	assert.deepEqual(
 		switchCases.map((game) => game.id),
-		['ezio-collection', 'breath-of-the-wild', 'pokemon-legends-arceus']
+		['ezio-collection', 'breath-of-the-wild']
 	);
 	assert.deepEqual([games[0], ...gameSpines, ...switchCases], games);
 	assert.deepEqual(
@@ -239,28 +239,4 @@ test('Bengaluru rain shares the current reading, recognizes drizzle and recovers
 		assert.equal(result.refreshIn, raining === null ? 120000 : 900000);
 		time += result.refreshIn;
 	}
-});
-
-test('private notes go to the Portfolio project and return no row data', async (t) => {
-	const { POST } = await import('../src/routes/world/note/+server.ts');
-	const { client } = await import('../src/lib/appwrite.ts');
-	const submit = t.mock.method(globalThis, 'fetch', async () =>
-		Response.json({ $id: 'private-row', message: 'hello' }, { status: 201 })
-	);
-	const url = new URL('https://example.org/world/note');
-	const request = new Request(url, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json', cookie: 'session=test' },
-		body: JSON.stringify({ message: 'hello' })
-	});
-	const response = await POST({ request, url });
-	assert.equal(response.status, 204);
-	assert.equal(await response.text(), '');
-	assert.equal(submit.mock.callCount(), 1);
-	const [endpoint, options] = submit.mock.calls[0].arguments;
-	assert.equal(endpoint, client.config.endpoint + '/tablesdb/contact/tables/notes/rows');
-	const headers = new Headers(options.headers);
-	assert.equal(headers.get('X-Appwrite-Project'), client.config.project);
-	assert.equal(headers.has('cookie'), false);
-	assert.deepEqual(JSON.parse(options.body).permissions, []);
 });

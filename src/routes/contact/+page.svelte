@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { contactVisibility } from '#lib/contact-visibility.ts';
 	import PageMeta from '#lib/components/PageMeta.svelte';
-	import StickyNote from '#lib/components/StickyNote.svelte';
 	import PageIntro from '#lib/components/PageIntro.svelte';
 	import Row from '#lib/components/Row.svelte';
 	import { site } from '#lib/data/site.ts';
@@ -41,25 +40,21 @@
 />
 
 <div class="v3-page" data-contact-section="contact_page">
-	<div class="hello">
-		<div>
-			<PageIntro title="Say hello." station="door">
-				<p>
-					Whether it's a speaking invitation, a consulting question, or a community collaboration,
-					my inbox is open. And I actually read it.
-				</p>
-			</PageIntro>
+	<PageIntro title="Say hello." station="door">
+		<p>
+			Whether it's a speaking invitation, a consulting question, or a community collaboration, my
+			inbox is open. And I actually read it.
+		</p>
+	</PageIntro>
 
-			<p class="mail" use:contactVisibility={{ section: 'contact_page' }}>
-				<a href="mailto:{site.email}">{site.email}</a>
-			</p>
-			<p class="also">
-				<a href="mailto:{site.email}?subject=Speaking invitation">Speaking invitation ↗</a>
-				<a href="/resume">Resume (PDF) →</a>
-			</p>
-		</div>
-		<StickyNote />
-	</div>
+	<p class="mail" use:contactVisibility={{ section: 'contact_page' }}>
+		<a href="mailto:{site.email}">{site.email}</a>
+	</p>
+	<p class="also">
+		<a href="mailto:{site.email}?subject=Speaking invitation">Speaking invitation ↗</a>
+		<a href="/resume">Resume (PDF) →</a>
+	</p>
+
 	<section class="v3-section" aria-labelledby="online-title">
 		<h2 id="online-title"><span class="n">01</span>Find me online</h2>
 		<div class="list">
@@ -71,23 +66,7 @@
 </div>
 
 <style>
-	.hello {
-		display: grid;
-		align-items: center;
-		padding-bottom: 36px;
-	}
-	@media (min-width: 880px) {
-		.hello {
-			grid-template-columns: minmax(0, 1fr) minmax(360px, 39%);
-			column-gap: 6%;
-			padding-top: 32px;
-		}
-	}
-	.hello > div {
-		min-width: 0;
-	}
 	.mail {
-		overflow-wrap: anywhere;
 		font-size: clamp(24px, 3vw, 32px);
 	}
 	.mail a,
