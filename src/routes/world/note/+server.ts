@@ -1,10 +1,11 @@
 import type { RequestHandler } from './$types';
+import { appwriteEndpoint, appwriteProject } from '#lib/appwrite-config.ts';
 
 export const prerender = false;
 
-// Separate, single-owner Appwrite project. The website has create permission only.
+// The Portfolio contact table grants visitors create permission only.
 // Never forward visitor sessions, database responses or row IDs to the other side.
-const rows = 'https://sgp.cloud.appwrite.io/v1/tablesdb/notebook/tables/notes/rows';
+const rows = `${appwriteEndpoint}/tablesdb/contact/tables/notes/rows`;
 function reply(status: number) {
 	return new Response(null, { status, headers: { 'cache-control': 'no-store' } });
 }
@@ -41,7 +42,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 			method: 'POST',
 			redirect: 'error',
 			signal: AbortSignal.timeout(15000),
-			headers: { 'content-type': 'application/json', 'X-Appwrite-Project': '6b2d7353b1738bc719bb' },
+			headers: { 'content-type': 'application/json', 'X-Appwrite-Project': appwriteProject },
 			body: JSON.stringify({
 				rowId: 'unique()',
 				permissions: [],
