@@ -20,6 +20,7 @@ import { books } from '../data/books';
 import { games, gameCover, gameSpines, switchCases } from '../data/games';
 import {
 	BED,
+	GAME_TABLE,
 	CABINET,
 	WALL_PRINTS,
 	WINDOW,
@@ -39,14 +40,16 @@ import {
 	type Vec3
 } from './layout';
 
-type Shape = 'box' | 'cylinder' | 'sphere' | 'disc' | 'spot' | 'cone' | 'plane';
+type Shape = 'box' | 'cylinder' | 'sphere' | 'disc' | 'spot' | 'stick' | 'cone' | 'plane';
 
 function createBases(): Record<Shape, BufferGeometry> {
 	return {
 		box: new BoxGeometry(1, 1, 1),
 		cylinder: new CylinderGeometry(1, 1, 1, 10),
 		sphere: new SphereGeometry(1, 10, 6),
-		disc: new CircleGeometry(1, 64),
+		// Thirty-two segments keep the small stacked vinyl grooves smooth at room scale.
+		disc: new CircleGeometry(1, 32),
+		stick: new CylinderGeometry(1, 0.8, 1, 6),
 		spot: new CircleGeometry(1, 10),
 		cone: new ConeGeometry(1, 1, 8),
 		plane: new PlaneGeometry(1, 1)
@@ -912,7 +915,48 @@ export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 	return covers;
 }
 
+// The tabletop is local y=0. The case and both grips rest on it.
+function handheld(lit: Batch) {
+	const up: Vec3 = [-Math.PI / 2, 0, 0];
+	lit.box('#181923', [0, 0.029, 0], [0.46, 0.058, 0.284]);
+	// A sunset and rooftops inside the dark screen bezel.
+	lit.add('plane', '#ffa35c', [0, 0.059, 0], [0.413, 0.236, 1], up);
+	lit.add('spot', '#fff6ba', [0.095, 0.06, -0.045], [0.037, 0.037, 1], up);
+	lit.add('plane', '#623959', [0, 0.061, 0.079], [0.413, 0.078, 1], up);
+	for (const [x, z] of [
+		[-0.15, 0.017],
+		[-0.067, -0.01],
+		[0.15, 0.008]
+	]) {
+		lit.add('plane', '#623959', [x, 0.061, (z + 0.04) / 2], [0.065, 0.04 - z, 1], up);
+	}
+	for (const side of [-1, 1]) {
+		const x = side * 0.28;
+		lit.box(side < 0 ? '#00c9ed' : '#ff3b4d', [x, 0.032, 0], [0.1, 0.064, 0.284]);
+		lit.add('stick', '#262631', [x, 0.083, side * 0.06], [0.034, 0.038, 0.034]);
+		for (const offset of [-0.026, 0.026]) {
+			lit.box('#272530', [x + offset, 0.071, -side * 0.062], [0.019, 0.014, 0.019]);
+			lit.box('#272530', [x, 0.071, -side * 0.062 + offset], [0.019, 0.014, 0.019]);
+		}
+	}
+}
+
 export function buildBedroom(lit: Batch) {
+	const { x, z, halfX, halfZ, height, angle } = GAME_TABLE;
+	lit.group([x, 0, z], angle, () => {
+		// Recessed plinth, walnut cabinet and a single drawer beneath the top.
+		lit.wood('#674733', [0, 0.06, 0], [halfX * 2 - 0.17, 0.12, halfZ * 2 - 0.16]);
+		lit.wood(
+			'#926345',
+			[0, height / 2 + 0.025, 0],
+			[halfX * 2 - 0.06, height - 0.19, halfZ * 2 - 0.06]
+		);
+		lit.wood('#bb8d65', [0, height - 0.035, 0], [halfX * 2, 0.07, halfZ * 2]);
+		lit.wood('#aa7955', [0, 0.325, halfZ - 0.018], [halfX * 2 - 0.12, 0.35, 0.024]);
+		lit.box('#d9b170', [0, 0.365, halfZ + 0.012], [0.16, 0.032, 0.036]);
+		lit.group([0, height, 0], 0.22, () => handheld(lit));
+	});
+
 	// The bed in the front-right corner (BED in layout.ts), in its own frame: -z is
 	// the headboard end. The headboard is kept low, so the pillow and the plush show
 	// over it from the camera.

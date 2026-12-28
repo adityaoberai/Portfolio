@@ -7,6 +7,7 @@ import {
 	shelfRowHit,
 	WALL_PRINTS,
 	CURIOSITIES,
+	GAME_TABLE,
 	type Vec3
 } from '../../src/lib/world/layout';
 import { stubSoundCloud, soundcloudCalls, soundcloudPlayback } from './helpers/soundcloud';
@@ -140,7 +141,7 @@ test('keyboard and floor movement stop at rest; the desk opens and focus returns
 	await page.waitForTimeout(400);
 	await page.keyboard.up('d');
 	await expect(canvas).not.toHaveAttribute('data-x', start!);
-	await page.waitForTimeout(150);
+	await settle(page);
 	const frames = await canvas.getAttribute('data-frames');
 	await page.waitForTimeout(300);
 	await expect(canvas).toHaveAttribute('data-frames', frames!);
@@ -428,9 +429,11 @@ test('trying to sleep on the bed turns the character away, and Frost’s poem po
 		])
 	);
 	await page.mouse.click(bed.x, bed.y);
-	await expect(poem).toBeVisible();
+	// The turn and poem are scheduled only after the walk finishes. Check
+	// arrival first, so slow WebGL frames do not eat into the dialog wait.
 	await expect(canvas).toHaveAttribute('data-x', '1.600');
 	await expect(canvas).toHaveAttribute('data-z', '1.850');
+	await expect(poem).toBeVisible();
 	await page.getByRole('button', { name: 'Back to the room' }).click();
 	await expect(canvas).toBeFocused();
 });
@@ -1240,5 +1243,53 @@ test('arrival never steals focus from a deep-linked station or other pages', asy
 	await page.goto('/index');
 	await page.waitForLoadState('networkidle');
 	expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+	await context.close();
+});
+
+test('the console opens Last Light, isolates game input and hands focus back', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await openRoom(page);
+	const target = await anchor(page, 'switch');
+	await page.mouse.click(target.x, target.y);
+	const game = page.getByRole('dialog', { name: 'Last Light' });
+	await expect(game).toBeVisible();
+	const room = page.locator('canvas.loaded');
+	const at = await room.getAttribute('data-x');
+	await game.getByRole('button', { name: /Start walk/ }).click();
+	await page.keyboard.down('ArrowRight');
+	await page.keyboard.press('Space');
+	await expect(game).toContainText('Side streets');
+	await page.keyboard.up('ArrowRight');
+	await page.keyboard.press('p');
+	await expect(game.getByRole('heading')).toHaveText('Paused');
+	await expect(room).toHaveAttribute('data-x', at!);
+	await page.keyboard.press('Escape');
+	await expect(game).toHaveCount(0);
+	await expect(room).toBeFocused();
+	await expect(page.locator('.room-hint')).toContainText('Press E to play');
+	await page.keyboard.press('e');
+	await expect(game).toBeVisible();
+});
+
+test('tapping the flat Switch on mobile opens Last Light', async ({ browser }) => {
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+		reducedMotion: 'reduce'
+	});
+	const page = await context.newPage();
+	await openRoom(page);
+	const point = await page.evaluate(
+		({ x, height, z }) =>
+			(window as unknown as { __room: { project(p: number[]): Anchor } }).__room.project([
+				x,
+				height + 0.06,
+				z
+			]),
+		GAME_TABLE
+	);
+	await page.touchscreen.tap(point.x, point.y);
+	await expect(page.getByRole('dialog', { name: 'Last Light' })).toBeVisible();
 	await context.close();
 });
