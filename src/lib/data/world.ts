@@ -221,7 +221,7 @@ export const world: WorldConfig = {
 		title: "Hi, I'm Aditya. Welcome to my world :)",
 		welcome: {
 			lead: 'Everything I do lives somewhere in this room.',
-			keys: 'Click the floor to walk or an object to look closer. You can also use WASD or the arrow keys to move and E to interact.',
+			keys: 'Walk around with WASD or the arrow keys, and press E to look at anything up close.',
 			touch: 'Tap the floor to walk around, and tap anything to look at it up close.',
 			placesLabel: 'Or go straight to',
 			places: ['desk', 'notebook', 'corkboard', 'camera', 'mirror', 'door'],
@@ -349,10 +349,6 @@ export const world: WorldConfig = {
 						items: ['collectible-blastoise', { type: 'collectible', featured: false }]
 					},
 					{
-						type: 'links',
-						links: [{ label: 'Open the binder on Collectr', href: collection.showcaseUrl }]
-					},
-					{
 						type: 'list',
 						heading: 'Other favourites',
 						images: 'objects',
@@ -394,7 +390,8 @@ export const world: WorldConfig = {
 							image: gameCover(game.id)
 						}))
 					}
-				]
+				],
+				links: [{ label: 'Open the binder on Collectr', href: collection.showcaseUrl }]
 			}
 		},
 		{
@@ -497,10 +494,11 @@ export const world: WorldConfig = {
 			short: 'door',
 			area: 'Contact',
 			world: 'personal',
-			summary: 'Send me an email, leave a private note, or find me online.',
+			summary: 'GitHub, LinkedIn, the newsletter, Pexels, Collectr, and how to reach me.',
 			section: 'contact',
 			panel: {
 				title: 'Contact',
+				lead: 'The quickest way to reach me is still email.',
 				blocks: [
 					{
 						type: 'contact',

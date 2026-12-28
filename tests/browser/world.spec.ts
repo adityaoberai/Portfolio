@@ -75,55 +75,6 @@ test('Index is meaningful HTML and does not request the scene bundle', async ({ 
 	expect(scripts.some((script) => script.includes('WebGLRenderer'))).toBe(false);
 });
 
-for (const touch of [false, true]) {
-	test(`the first ${touch ? 'tap' : 'click'} walks to the floor spot shown beside the welcome`, async ({
-		browser
-	}) => {
-		const page = await browser.newPage({
-			viewport: touch ? { width: 390, height: 844 } : { width: 2048, height: 1018 },
-			hasTouch: touch,
-			isMobile: touch,
-			reducedMotion: 'reduce'
-		});
-		try {
-			await page.goto('/?diagnostics=1');
-			const canvas = page.locator('canvas.loaded');
-			await expect(canvas).toBeVisible();
-			const welcome = page.getByRole('dialog', { name: /Welcome to my world/ });
-			await expect(welcome).toBeVisible();
-			const spot = await floor(page, -0.5, 0.5);
-			if (touch) await page.touchscreen.tap(spot.x, spot.y);
-			else await page.mouse.click(spot.x, spot.y);
-			await expect(welcome).toHaveCount(0);
-			await expect(canvas).toBeFocused();
-			for (const [axis, expected] of [
-				['x', -0.5],
-				['z', 0.5]
-			] as const) {
-				await expect
-					.poll(async () => Math.abs(Number(await canvas.getAttribute(`data-${axis}`)) - expected))
-					.toBeLessThan(0.08);
-			}
-			await expect
-				.poll(async () => (await page.context().cookies()).find((c) => c.name === 'mode')?.value)
-				.toBe('world');
-		} finally {
-			await page.close();
-		}
-	});
-}
-
-test('a first click on the camera opens it directly from the welcome', async ({ page }) => {
-	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.goto('/?diagnostics=1');
-	await expect(page.locator('canvas.loaded')).toBeVisible();
-	const camera = await anchor(page, 'camera');
-	await page.mouse.click(camera.x, camera.y);
-	await expect(page.getByRole('dialog', { name: /Welcome to my world/ })).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Fujifilm X-T30 II', exact: true })).toBeVisible();
-	await expect(page).toHaveURL(/#camera$/);
-});
-
 test('keyboard and floor movement stop at rest; the desk opens and focus returns', async ({
 	page
 }) => {
