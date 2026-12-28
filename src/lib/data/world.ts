@@ -394,7 +394,7 @@ export const world: WorldConfig = {
 							image: gameCover(game.id)
 						}))
 					}
-				],
+				]
 			}
 		},
 		{
