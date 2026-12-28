@@ -20,6 +20,7 @@ import {
 	CHARACTER_RADIUS,
 	CURIOSITIES,
 	FOOTPRINTS,
+	GAME_TABLE,
 	GRAMOPHONE,
 	MIRROR,
 	ROOM,
@@ -317,6 +318,26 @@ test('the window follows the time in Bengaluru', async () => {
 	assert.equal(skyAt(19).phase, 'dusk');
 	assert.equal(skyAt(2).phase, 'night');
 	assert.equal(skyAt(9).lights, null);
+});
+
+test('the Switch lies flat inside the tabletop and its tap target', async () => {
+	const { Batch, buildBedroom } = await import('../src/lib/world/build.ts');
+	const batch = new Batch();
+	buildBedroom(batch);
+	const vertices = batch.build().getAttribute('position');
+	const { x, z, height, halfX, halfZ } = GAME_TABLE;
+	const { hit } = CURIOSITIES.find((item) => item.id === 'switch');
+	let highest = height;
+	for (let i = 0; i < vertices.count; i++) {
+		const y = vertices.getY(i);
+		if (y <= height + 1e-5 || vertices.getZ(i) >= FOOTPRINTS.bed.z - FOOTPRINTS.bed.halfZ) continue;
+		assert.ok(Math.abs(vertices.getX(i) - x) < halfX);
+		assert.ok(Math.abs(vertices.getZ(i) - z) < halfZ);
+		highest = Math.max(highest, y);
+	}
+	assert.ok(highest > height + 0.08, 'the sticks rise above the case');
+	assert.ok(highest < height + 0.12, 'the console is lying down');
+	assert.ok(highest <= hit.center[1] + hit.size[1] / 2);
 });
 
 test('the hairline, camera plates and cabinet top each have a single visible surface', async () => {

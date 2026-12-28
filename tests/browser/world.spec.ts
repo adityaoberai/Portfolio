@@ -7,6 +7,7 @@ import {
 	shelfRowHit,
 	WALL_PRINTS,
 	CURIOSITIES,
+	GAME_TABLE,
 	type Vec3
 } from '../../src/lib/world/layout';
 import { stubSoundCloud, soundcloudCalls, soundcloudPlayback } from './helpers/soundcloud';
@@ -1219,4 +1220,27 @@ test('the console opens Last Light, isolates game input and hands focus back', a
 	await expect(page.locator('.room-hint')).toContainText('Press E to play');
 	await page.keyboard.press('e');
 	await expect(game).toBeVisible();
+});
+
+test('tapping the flat Switch on mobile opens Last Light', async ({ browser }) => {
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+		reducedMotion: 'reduce'
+	});
+	const page = await context.newPage();
+	await openRoom(page);
+	const point = await page.evaluate(
+		({ x, height, z }) =>
+			(window as unknown as { __room: { project(p: number[]): Anchor } }).__room.project([
+				x,
+				height + 0.06,
+				z
+			]),
+		GAME_TABLE
+	);
+	await page.touchscreen.tap(point.x, point.y);
+	await expect(page.getByRole('dialog', { name: 'Last Light' })).toBeVisible();
+	await context.close();
 });
