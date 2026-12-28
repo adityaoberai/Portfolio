@@ -45,12 +45,12 @@ function inside(point: Point, f: Footprint, pad: number) {
 
 // The closest free spot on growing rings around a point. Only needed when a point
 // is wedged where two footprints meet and no single edge is free.
-function nearestFree(point: Point): Point {
+function nearestFree(point: Point, obstacles: readonly Footprint[]): Point {
 	for (let r = 0.04; r < 3; r += 0.04)
 		for (let i = 0; i < 36; i++) {
 			const angle = (i / 36) * Math.PI * 2;
 			const p = { x: point.x + Math.cos(angle) * r, z: point.z + Math.sin(angle) * r };
-			if (isFree(p)) return p;
+			if (isFree(p, obstacles)) return p;
 		}
 	return START;
 }
@@ -58,10 +58,10 @@ function nearestFree(point: Point): Point {
 // Moves a point out of furniture to the nearest free edge, so walking into a desk
 // or chair slides along it instead of stopping dead. Always the nearest edge: a
 // free edge further away would teleport the character across the furniture.
-function pushOut(point: Point): Point {
+function pushOut(point: Point, obstacles: readonly Footprint[]): Point {
 	let result = point;
-	for (let pass = 0; pass < 4 && !isFree(result); pass++) {
-		for (const f of footprints) {
+	for (let pass = 0; pass < 4 && !isFree(result, obstacles); pass++) {
+		for (const f of obstacles) {
 			if (!inside(result, f, CHARACTER_RADIUS)) continue;
 			const p = toLocal(result, f);
 			const hx = f.halfX + CHARACTER_RADIUS + 0.001;
@@ -79,18 +79,21 @@ function pushOut(point: Point): Point {
 			result = candidates[0] ?? result;
 		}
 	}
-	return isFree(result) ? result : nearestFree(point);
+	return isFree(result, obstacles) ? result : nearestFree(point, obstacles);
 }
 
-export function clampPoint(point: Point): Point {
-	return pushOut({
-		x: Math.max(WALKABLE.minX, Math.min(WALKABLE.maxX, point.x)),
-		z: Math.max(WALKABLE.minZ, Math.min(WALKABLE.maxZ, point.z))
-	});
+export function clampPoint(point: Point, obstacles: readonly Footprint[] = footprints): Point {
+	return pushOut(
+		{
+			x: Math.max(WALKABLE.minX, Math.min(WALKABLE.maxX, point.x)),
+			z: Math.max(WALKABLE.minZ, Math.min(WALKABLE.maxZ, point.z))
+		},
+		obstacles
+	);
 }
 
-export function isFree(point: Point): boolean {
-	return within(point) && footprints.every((f) => !inside(point, f, CHARACTER_RADIUS));
+export function isFree(point: Point, obstacles: readonly Footprint[] = footprints): boolean {
+	return within(point) && obstacles.every((f) => !inside(point, f, CHARACTER_RADIUS));
 }
 
 // Whether the segment a-b passes through a footprint grown by `pad` (slab test in
@@ -118,31 +121,37 @@ function crosses(a: Point, b: Point, f: Footprint, pad: number) {
 }
 
 // Whether the character can walk straight from a to b without touching furniture.
-export function isClear(a: Point, b: Point): boolean {
-	return footprints.every((f) => !crosses(a, b, f, CHARACTER_RADIUS));
+export function isClear(a: Point, b: Point, obstacles: readonly Footprint[] = footprints): boolean {
+	return obstacles.every((f) => !crosses(a, b, f, CHARACTER_RADIUS));
 }
 
 // Just outside each corner of each footprint: the turning points of a walk around it.
-const corners: Point[] = footprints
-	.flatMap((f) => {
-		const hx = f.halfX + CHARACTER_RADIUS + 0.02;
-		const hz = f.halfZ + CHARACTER_RADIUS + 0.02;
-		return [
-			{ x: -hx, z: -hz },
-			{ x: hx, z: -hz },
-			{ x: hx, z: hz },
-			{ x: -hx, z: hz }
-		].map((c) => toWorld(c, f));
-	})
-	.filter(isFree);
+const cornersFor = (obstacles: readonly Footprint[]): Point[] =>
+	obstacles
+		.flatMap((f) => {
+			const hx = f.halfX + CHARACTER_RADIUS + 0.02;
+			const hz = f.halfZ + CHARACTER_RADIUS + 0.02;
+			return [
+				{ x: -hx, z: -hz },
+				{ x: hx, z: -hz },
+				{ x: hx, z: hz },
+				{ x: -hx, z: hz }
+			].map((c) => toWorld(c, f));
+		})
+		.filter((point) => isFree(point, obstacles));
+const corners = cornersFor(footprints);
 
 // The waypoints of the shortest walk from `from` to `to` around the furniture:
 // just `to` when the way is clear, otherwise via footprint corners (Dijkstra over
 // a few dozen points, once per click). With no route it walks straight and
 // slides along whatever is in the way.
-export function route(from: Point, to: Point): Point[] {
-	if (isClear(from, to)) return [to];
-	const nodes = [from, ...corners, to];
+export function route(
+	from: Point,
+	to: Point,
+	obstacles: readonly Footprint[] = footprints
+): Point[] {
+	if (isClear(from, to, obstacles)) return [to];
+	const nodes = [from, ...(obstacles === footprints ? corners : cornersFor(obstacles)), to];
 	const goal = nodes.length - 1;
 	const cost = nodes.map(() => Infinity);
 	const previous = nodes.map(() => -1);
@@ -157,7 +166,7 @@ export function route(from: Point, to: Point): Point[] {
 		for (let v = 0; v < nodes.length; v++) {
 			if (done[v]) continue;
 			const next = cost[u] + distance(nodes[u], nodes[v]);
-			if (next < cost[v] && isClear(nodes[u], nodes[v])) {
+			if (next < cost[v] && isClear(nodes[u], nodes[v], obstacles)) {
 				cost[v] = next;
 				previous[v] = u;
 			}

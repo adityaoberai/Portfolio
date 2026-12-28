@@ -74,11 +74,15 @@ import {
 	buildWindow
 } from './build';
 import { lampGlow, roomSurfaces, softShadow, windowPattern } from './surfaces';
-import { bengaluruHour, skyAt } from './time';
+import { bengaluruHour, skyAt, type SkyPhase } from './time';
+import { holidayAt, type Holiday } from './holidays';
+import { createHolidayDecor } from './holiday-decor';
+import { defaultDebugOverrides, LIGHTING_HOURS, type RoomDebugOverrides } from './debug';
 import {
 	WINDOW,
 	CAMERA_OFFSET,
 	CAMERA_TARGET,
+	CHRISTMAS_TREE,
 	CURIOSITIES,
 	DESK,
 	FOOTPRINTS,
@@ -119,6 +123,9 @@ import {
 } from './movement';
 
 export interface RoomState {
+	holiday: Holiday | null;
+	sky: SkyPhase;
+	rain: boolean;
 	x: number;
 	z: number;
 	moving: boolean;
@@ -152,6 +159,7 @@ interface Options {
 	onError: () => void;
 	reducedMotion: boolean;
 	lowQuality: boolean;
+	debug?: RoomDebugOverrides;
 }
 
 const FOCUS_ZOOM = 1.55;
@@ -237,6 +245,24 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		shadowPasses++;
 	};
 	roomRoot.add(litMesh);
+	let debug = options.debug ?? defaultDebugOverrides();
+	let decoration: ReturnType<typeof createHolidayDecor> | undefined;
+	let holidayKey = '';
+	let activeHoliday: Holiday | null = null;
+	const christmasObstacles = [...Object.values(FOOTPRINTS), CHRISTMAS_TREE];
+	const movementObstacles = () => (activeHoliday === 'christmas' ? christmasObstacles : undefined);
+	function refreshHoliday() {
+		const theme = holidayAt(new Date(), debug.holiday);
+		const key = theme ? `${theme.id}:${theme.year}` : '';
+		if (key === holidayKey) return false;
+		decoration?.dispose();
+		decoration = theme ? createHolidayDecor(theme) : undefined;
+		if (decoration) roomRoot.add(decoration.group);
+		holidayKey = key;
+		activeHoliday = theme?.id ?? null;
+		return true;
+	}
+	refreshHoliday();
 
 	const interior = new Batch('surfaces');
 	buildInterior(interior);
@@ -426,8 +452,11 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		image.src = src;
 	}
 	let lastHour = -1;
+	let liveRain = false;
+	const effectiveHour = () => (debug.lighting ? LIGHTING_HOURS[debug.lighting] : bengaluruHour());
 	function applySky() {
-		lastHour = bengaluruHour();
+		lastHour = effectiveHour();
+		rain.visible = debug.weather === null ? liveRain : debug.weather === 'rain';
 		const sky = skyAt(lastHour);
 		const zenith = new Color(sky.sky);
 		const horizon = new Color(sky.lights ? '#cd8474' : '#fff4d5');
@@ -767,7 +796,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	let awake = true;
 	const idleTimer = window.setInterval(() => {
 		if (disposed || document.hidden || !awake) return;
-		if (skyAt(lastHour).phase !== skyAt(bengaluruHour()).phase) {
+		if (refreshHolidayMovement()) requestFrame();
+		if (skyAt(lastHour).phase !== skyAt(effectiveHour()).phase) {
 			applySky();
 			requestFrame();
 		}
@@ -798,6 +828,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	}, 700);
 	function wake() {
 		awake = true;
+		refreshHolidayMovement();
+		applySky();
 		requestFrame();
 	}
 	function sleep() {
@@ -839,9 +871,27 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		z: characterPlacement.position.z
 	});
 
+	function refreshHolidayMovement() {
+		if (!refreshHoliday()) return false;
+		if (activeHoliday === 'christmas' && !seated) {
+			const here = position();
+			const safe = clampPoint(here, movementObstacles());
+			if (here.x !== safe.x || here.z !== safe.z) setPosition(safe);
+			if (path.length) {
+				const target = clampPoint(path[path.length - 1], movementObstacles());
+				path = route(safe, target, movementObstacles());
+				targetMarker.position.set(target.x, 0.063, target.z);
+				stalled = 0;
+			}
+		}
+		return true;
+	}
 	function report() {
 		options.onState({
 			...position(),
+			holiday: activeHoliday,
+			sky: skyAt(lastHour).phase,
+			rain: rain.visible,
 			following,
 			// Follow ends before the camera finishes pulling back to the overview.
 			zoomed: following || view.zoom > 1,
@@ -1000,10 +1050,13 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	function advance(direction: Point, directMoving: boolean, delta: number) {
 		if (directMoving) {
 			setPosition(
-				clampPoint({
-					x: characterPlacement.position.x + direction.x * SPEED * delta,
-					z: characterPlacement.position.z + direction.z * SPEED * delta
-				})
+				clampPoint(
+					{
+						x: characterPlacement.position.x + direction.x * SPEED * delta,
+						z: characterPlacement.position.z + direction.z * SPEED * delta
+					},
+					movementObstacles()
+				)
 			);
 		} else if (path.length) {
 			const next = path[0];
@@ -1011,7 +1064,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 				characterPlacement.position.x - next.x,
 				characterPlacement.position.z - next.z
 			);
-			setPosition(clampPoint(stepToward(position(), next, delta)));
+			setPosition(clampPoint(stepToward(position(), next, delta), movementObstacles()));
 			const after = Math.hypot(
 				characterPlacement.position.x - next.x,
 				characterPlacement.position.z - next.z
@@ -1160,8 +1213,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		window.clearTimeout(turning);
 		keys.clear();
 		stick = { x: 0, y: 0 };
-		const target = clampPoint(point);
-		path = route(position(), target);
+		const target = clampPoint(point, movementObstacles());
+		path = route(position(), target, movementObstacles());
 		onArrival = arrive;
 		stalled = 0;
 		targetMarker.position.set(target.x, 0.063, target.z);
@@ -1347,6 +1400,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			applyView();
 		}
 		if (!document.hidden) {
+			refreshHolidayMovement();
 			applySky();
 			requestFrame();
 		}
@@ -1438,8 +1492,15 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			following = true;
 			requestFrame();
 		},
+		setDebugOverrides(value: RoomDebugOverrides) {
+			if (disposed) return;
+			debug = { ...value };
+			refreshHolidayMovement();
+			applySky();
+			requestFrame();
+		},
 		setRain(value: boolean) {
-			rain.visible = value;
+			liveRain = value;
 			applySky();
 			requestFrame();
 		},
@@ -1492,7 +1553,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			paused = false;
 			stopMovement();
 			standUp();
-			setPosition(station.approach);
+			setPosition(clampPoint(station.approach, movementObstacles()));
 			inspect(station);
 		},
 		cancelVisit() {
@@ -1505,7 +1566,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		restore(saved: RoomPosition) {
 			stopMovement();
 			standUp();
-			setPosition(clampPoint(saved));
+			setPosition(clampPoint(saved, movementObstacles()));
 			character.rotation.y = saved.heading;
 			requestFrame();
 		},
@@ -1595,6 +1656,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			canvas.removeEventListener('webglcontextlost', contextLost);
 			document.removeEventListener('visibilitychange', visibility);
 			window.removeEventListener('blur', blur);
+			decoration?.dispose();
 			geometries.forEach((value) => value.dispose());
 			materials.forEach((value) => value.dispose());
 			textures.forEach((value) => value.dispose());

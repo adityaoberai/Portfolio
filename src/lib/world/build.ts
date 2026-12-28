@@ -24,6 +24,7 @@ import {
 	CABINET,
 	WALL_PRINTS,
 	WINDOW,
+	WINDOW_SILL,
 	DESK,
 	DOORWAY,
 	FLAG,
@@ -42,11 +43,16 @@ import {
 
 type Shape = 'box' | 'cylinder' | 'sphere' | 'disc' | 'spot' | 'stick' | 'cone' | 'plane';
 
-function createBases(): Record<Shape, BufferGeometry> {
+type BaseShape = Shape | 'smallSphere' | 'tinySphere' | 'smallCylinder';
+
+function createBases(): Record<BaseShape, BufferGeometry> {
 	return {
 		box: new BoxGeometry(1, 1, 1),
 		cylinder: new CylinderGeometry(1, 1, 1, 10),
 		sphere: new SphereGeometry(1, 10, 6),
+		smallSphere: new SphereGeometry(1, 8, 4),
+		tinySphere: new SphereGeometry(1, 6, 3),
+		smallCylinder: new CylinderGeometry(1, 1, 1, 6),
 		// Thirty-two segments keep the small stacked vinyl grooves smooth at room scale.
 		disc: new CircleGeometry(1, 32),
 		stick: new CylinderGeometry(1, 0.8, 1, 6),
@@ -91,9 +97,18 @@ export class Batch {
 		finish: Finish = 'plain',
 		radius = 0
 	) {
+		// Keep tiny ornaments within the geometry budget without changing their layout.
+		const base: BaseShape =
+			shape === 'sphere' && Math.max(...scale) <= 0.035
+				? 'tinySphere'
+				: shape === 'sphere' && Math.max(...scale) <= 0.085
+					? 'smallSphere'
+					: shape === 'cylinder' && Math.max(scale[0], scale[2]) <= 0.035
+						? 'smallCylinder'
+						: shape;
 		const geometry = radius
 			? new RoundedBoxGeometry(...scale, 1, radius)
-			: this.bases[shape].clone();
+			: this.bases[base].clone();
 		if (radius) {
 			// RoundedBoxGeometry emits independent triangles. Keep the batch indexed.
 			geometry.setIndex(
@@ -1049,7 +1064,11 @@ function windowArt(lit: Batch) {
 	}
 	lit.box('#e9dbbb', [DRAWN_AT, WINDOW.y, -2.925], [0.05, 1.18, 0.03]);
 	lit.box('#e9dbbb', [DRAWN_AT, WINDOW.y, -2.925], [1.28, 0.05, 0.03]);
-	lit.wood('#b48a61', [DRAWN_AT, 1.3, -2.86], [1.6, 0.08, 0.32]);
+	lit.wood(
+		'#b48a61',
+		[DRAWN_AT, WINDOW_SILL.y, WINDOW_SILL.z],
+		[WINDOW_SILL.width, WINDOW_SILL.height, WINDOW_SILL.depth]
+	);
 	lit.cylinder('#b87554', [-1.72, 1.41, -2.86], 0.08, 0.14);
 	lit.cylinder('#97563e', [-1.72, 1.475, -2.86], 0.09, 0.035);
 	for (let i = 0; i < 9; i++) {

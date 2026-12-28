@@ -6,6 +6,14 @@
 	import V3Header from '#lib/components/V3Header.svelte';
 	import MusicDock from './MusicDock.svelte';
 	import RoomMenu from './RoomMenu.svelte';
+	import RoomDebugPanel from './RoomDebugPanel.svelte';
+	import {
+		DEBUG_KEYWORD,
+		debugKeyword,
+		initialDebugOverrides,
+		defaultDebugOverrides,
+		type RoomDebugOverrides
+	} from '#lib/world/debug.ts';
 	import PhotoGallery from '#lib/components/PhotoGallery.svelte';
 	import StationPanel from './StationPanel.svelte';
 	import RoomJoystick from './RoomJoystick.svelte';
@@ -160,6 +168,69 @@
 	let lowQuality = $state(false);
 	let roomState = $state<RoomState>();
 	let diagnostics = $state(false);
+	let debugOpen = $state(false);
+	let debugOverrides = $state.raw<RoomDebugOverrides>(defaultDebugOverrides());
+	const matchDebugKeyword = debugKeyword();
+
+	function updateDebug(value: RoomDebugOverrides) {
+		debugOverrides = value;
+		room?.setDebugOverrides(value);
+	}
+	function toggleDiagnostics(value: boolean) {
+		diagnostics = value;
+		if (value && room) Reflect.set(window, '__room', room);
+		else Reflect.deleteProperty(window, '__room');
+	}
+	function closeDebug() {
+		debugOpen = false;
+		focusRoom();
+	}
+	function debugKeys(event: KeyboardEvent) {
+		if (
+			status !== 'ready' ||
+			welcoming ||
+			open ||
+			poemOf ||
+			luggage ||
+			shooting ||
+			playing ||
+			viewingPrint ||
+			menuOpen
+		)
+			return;
+		if (debugOpen && event.key === 'Escape') {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			closeDebug();
+			return;
+		}
+		const target = event.target;
+		if (
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.isComposing ||
+			event.repeat ||
+			(target instanceof HTMLElement &&
+				(target.isContentEditable || target.closest('input, textarea, select, button')))
+		) {
+			matchDebugKeyword(' ', performance.now());
+			return;
+		}
+		const { captured, matched } = matchDebugKeyword(event.key, performance.now());
+		if (captured) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		}
+		if (matched) {
+			if (debugOpen) closeDebug();
+			else {
+				room?.cancelVisit();
+				debugOpen = true;
+				void tick().then(() => document.getElementById('debug-holiday')?.focus());
+			}
+		}
+	}
 	let coarse = $state(false);
 	let narrow = $state(false);
 	let open = $state<StationId | null>(null);
@@ -731,10 +802,14 @@
 			coarse = pointer.matches;
 			void tick().then(measureLayout);
 		};
-		diagnostics = new URLSearchParams(location.search).has('diagnostics');
+		const params = new URLSearchParams(location.search);
+		diagnostics = params.has('diagnostics');
+		debugOpen = params.get('debug') === DEBUG_KEYWORD;
+		debugOverrides = initialDebugOverrides(params);
 		motion.addEventListener('change', updateMotion);
 		size.addEventListener('change', updateSize);
 		pointer.addEventListener('change', updateSize);
+		window.addEventListener('keydown', debugKeys, true);
 		window.addEventListener('keydown', forwardRoomKeys);
 		window.addEventListener('wheel', wheelToSheet, { passive: true });
 		window.addEventListener('pagehide', remember);
@@ -754,6 +829,7 @@
 					stations: stations.map((station) => station.id),
 					reducedMotion,
 					lowQuality,
+					debug: debugOverrides,
 					onSelect: selectStation,
 					onInspect: (id, row) => void showStation(id, row),
 					onPrint: showPrint,
@@ -791,9 +867,11 @@
 			motion.removeEventListener('change', updateMotion);
 			size.removeEventListener('change', updateSize);
 			pointer.removeEventListener('change', updateSize);
+			window.removeEventListener('keydown', debugKeys, true);
 			window.removeEventListener('keydown', forwardRoomKeys);
 			window.removeEventListener('wheel', wheelToSheet);
 			window.removeEventListener('pagehide', remember);
+			if (diagnostics) Reflect.deleteProperty(window, '__room');
 			room?.destroy();
 		};
 	});
@@ -839,6 +917,9 @@
 		data-x={roomState?.x.toFixed(3)}
 		data-z={roomState?.z.toFixed(3)}
 		data-frames={roomState?.frames}
+		data-holiday={roomState?.holiday ?? ''}
+		data-sky={roomState?.sky ?? ''}
+		data-rain={roomState?.rain ? 'true' : 'false'}
 		data-near={roomState?.near ?? ''}
 	>
 		Explore Aditya's room through the object menu, or see it on paper.
@@ -877,6 +958,16 @@
 				rendered frames · {roomState.moving ? 'moving' : 'idle'}</output
 			>{/if}
 	</div>
+	{#if debugOpen && status === 'ready' && !welcoming && !open && !poemOf && !luggage && !playing && !shooting && !viewingPrint}
+		<RoomDebugPanel
+			value={debugOverrides}
+			state={roomState}
+			{diagnostics}
+			onupdate={updateDebug}
+			ontoggle={toggleDiagnostics}
+			onclose={closeDebug}
+		/>
+	{/if}
 	{#if hover}<span
 			class="hover-label"
 			style="left: {Math.min(hover.x, frameEl.clientWidth - 220)}px; top: {hover.y}px"
