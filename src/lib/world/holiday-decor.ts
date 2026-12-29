@@ -10,7 +10,7 @@ import {
 } from 'three';
 import { Batch } from './build';
 import { CHRISTMAS_TREE, ROOM, RUG, WINDOW, type Vec3 } from './layout';
-import type { Holiday, HolidayTheme } from './holidays';
+import { usesBareFloor, type Holiday, type HolidayTheme } from './holidays';
 
 const palettes: Record<Holiday, string[]> = {
 	'new-year': ['#cfaa53', '#fff0b9', '#566576', '#b28bd4'],
@@ -20,7 +20,7 @@ const palettes: Record<Holiday, string[]> = {
 	'independence-day': ['#ff9933', '#fff8e9', '#138808'],
 	onam: ['#fbba2b', '#fff5dd', '#e35837', '#73a45b'],
 	'ganesh-chaturthi': ['#e27d37', '#f9c748', '#b84c43', '#5e955f'],
-	navratri: ['#c7504d', '#f0b13d', '#417d72', '#91518d'],
+	dussehra: ['#c7504d', '#f0b13d', '#417d72', '#91518d'],
 	halloween: ['#f18b36', '#3b304b', '#9d6ab2', '#f0c36a'],
 	diwali: ['#f9ba4b', '#e65b58', '#a26bcb', '#54a993'],
 	birthday: ['#5b87b9', '#f1c25d', '#d87f91', '#83bcac'],
@@ -34,7 +34,7 @@ const greetings: Record<Holiday, string> = {
 	'independence-day': 'Happy Independence Day',
 	onam: 'Happy Onam',
 	'ganesh-chaturthi': 'Ganesh Chaturthi',
-	navratri: 'Navratri & Dussehra',
+	dussehra: 'Happy Dussehra',
 	halloween: 'Happy Halloween',
 	diwali: 'Happy Diwali',
 	birthday: 'Happy Birthday, Aditya!',
@@ -98,7 +98,7 @@ function flag(ctx: CanvasRenderingContext2D, x: number, y: number, w: number) {
 }
 const national = (id: Holiday) => id === 'republic-day' || id === 'independence-day';
 const floral = (id: Holiday) =>
-	id === 'onam' || id === 'ganesh-chaturthi' || id === 'navratri' || id === 'diwali';
+	id === 'onam' || id === 'ganesh-chaturthi' || id === 'dussehra' || id === 'diwali';
 function hanging(ctx: CanvasRenderingContext2D, id: Holiday, x: number, y: number, i: number) {
 	const color = palettes[id][i % palettes[id].length];
 	ctx.save();
@@ -161,6 +161,12 @@ function hanging(ctx: CanvasRenderingContext2D, id: Holiday, x: number, y: numbe
 	}
 	ctx.restore();
 }
+// Leave enough room for the entire hanging ornament at both ends of the canvas.
+export function garlandHangerPositions(width: number) {
+	const margin = 35;
+	const count = Math.floor((width - margin * 2) / 80) + 1;
+	return Array.from({ length: count }, (_, i) => margin + (i * (width - margin * 2)) / (count - 1));
+}
 function garland(theme: HolidayTheme, banner: boolean) {
 	const { id, year } = theme;
 	const w = banner ? 2048 : 1200;
@@ -169,9 +175,11 @@ function garland(theme: HolidayTheme, banner: boolean) {
 		ctx.lineWidth = 4;
 		ctx.beginPath();
 		ctx.moveTo(0, 16);
-		for (let x = 0; x < w; x += 160) ctx.quadraticCurveTo(x + 80, 41, x + 160, 16);
+		const spans = Math.ceil(w / 160);
+		const span = w / spans;
+		for (let i = 0; i < spans; i++) ctx.quadraticCurveTo((i + 0.5) * span, 41, (i + 1) * span, 16);
 		ctx.stroke();
-		for (let x = 35, i = 0; x < w; x += 80, i++) {
+		for (const [i, x] of garlandHangerPositions(w).entries()) {
 			if (banner && x > w * 0.31 && x < w * 0.69) continue;
 			ctx.save();
 			ctx.translate(x, 24);
@@ -564,7 +572,7 @@ function buildProps(b: Batch, theme: HolidayTheme) {
 			b.add('cone', '#e9ba53', [0, 0.535, 0.025], [0.1, 0.15, 0.09]);
 			for (const x of [-0.36, 0.36]) diya(x);
 			break;
-		case 'navratri':
+		case 'dussehra':
 			for (const x of [-0.38, 0.38]) diya(x);
 			b.add('sphere', '#b7583f', [0, 0.16, 0], [0.19, 0.16, 0.14]);
 			b.add('cone', '#e9bd56', [0, 0.34, 0], [0.13, 0.24, 0.12]);
@@ -645,8 +653,8 @@ export function createHolidayDecor(theme: HolidayTheme) {
 		geometry.dispose();
 		material.dispose();
 	});
-	if (theme.id === 'onam' || theme.id === 'diwali')
-		plane(floorMat(theme.id), [1.82, 1.82], [RUG.x, RUG.top + 0.008, RUG.z], [-Math.PI / 2, 0, 0]);
+	if (usesBareFloor(theme.id))
+		plane(floorMat(theme.id), [1.82, 1.82], [RUG.x, 0.009, RUG.z], [-Math.PI / 2, 0, 0]);
 	if (theme.id === 'birthday' || theme.id === 'holi' || theme.id === 'new-year')
 		plane(
 			confetti(theme.id),

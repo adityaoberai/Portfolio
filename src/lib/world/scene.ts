@@ -69,13 +69,14 @@ import {
 	buildMirror,
 	buildPhotography,
 	buildRecord,
+	buildRug,
 	buildShell,
 	buildTonearm,
 	buildWindow
 } from './build';
 import { lampGlow, roomSurfaces, softShadow, windowPattern } from './surfaces';
 import { bengaluruHour, skyAt, type SkyPhase } from './time';
-import { holidayAt, type Holiday } from './holidays';
+import { holidayAt, usesBareFloor, type Holiday } from './holidays';
 import { createHolidayDecor } from './holiday-decor';
 import { defaultDebugOverrides, LIGHTING_HOURS, type RoomDebugOverrides } from './debug';
 import {
@@ -245,6 +246,12 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		shadowPasses++;
 	};
 	roomRoot.add(litMesh);
+	const rugBatch = new Batch('surfaces');
+	buildRug(rugBatch);
+	const rug = new Mesh(keep(rugBatch.build()), roomMaterial);
+	// The low rug receives the cached furniture shadows; it need not cast its own.
+	rug.receiveShadow = true;
+	roomRoot.add(rug);
 	let debug = options.debug ?? defaultDebugOverrides();
 	let decoration: ReturnType<typeof createHolidayDecor> | undefined;
 	let holidayKey = '';
@@ -260,6 +267,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		if (decoration) roomRoot.add(decoration.group);
 		holidayKey = key;
 		activeHoliday = theme?.id ?? null;
+		rug.visible = !usesBareFloor(activeHoliday);
 		return true;
 	}
 	refreshHoliday();
@@ -873,6 +881,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 
 	function refreshHolidayMovement() {
 		if (!refreshHoliday()) return false;
+		pose();
 		if (activeHoliday === 'christmas' && !seated) {
 			const here = position();
 			const safe = clampPoint(here, movementObstacles());
@@ -923,8 +932,12 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	function pose(swing = 0) {
 		const { x, z } = position();
 		const onRug =
-			!seated && Math.abs(x - RUG.x) < RUG.width / 2 && Math.abs(z - RUG.z) < RUG.depth / 2;
+			!seated &&
+			rug.visible &&
+			Math.abs(x - RUG.x) < RUG.width / 2 &&
+			Math.abs(z - RUG.z) < RUG.depth / 2;
 		body.position.y = (onRug ? RUG.top - 0.005 : 0) + Math.abs(swing) * 0.025;
+		footShadow.position.y = onRug ? RUG.top + 0.006 : 0.012;
 		legs.forEach((leg, i) => {
 			const step = i === 0 ? swing : -swing;
 			leg.rotation.x = seated ? -Math.PI / 2 : 0.4 * step;
@@ -1518,6 +1531,9 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		putAway() {
 			finder?.dispose();
 			finder = undefined;
+		},
+		get rugVisible() {
+			return rug.visible;
 		},
 		get shadowPasses() {
 			return shadowPasses;

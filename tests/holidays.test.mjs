@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { holidayAt, HOLIDAYS } from '../src/lib/world/holidays.ts';
+import { holidayAt, HOLIDAYS, usesBareFloor } from '../src/lib/world/holidays.ts';
 import {
 	debugKeyword,
 	DEBUG_KEYWORD,
@@ -8,6 +8,7 @@ import {
 	defaultDebugOverrides
 } from '../src/lib/world/debug.ts';
 import {
+	BOARD,
 	CHRISTMAS_TREE,
 	CHARACTER_RADIUS,
 	WINDOW_SILL,
@@ -16,8 +17,8 @@ import {
 	START
 } from '../src/lib/world/layout.ts';
 import { isFree, clampPoint, route, isClear } from '../src/lib/world/movement.ts';
-import { Batch } from '../src/lib/world/build.ts';
-import { buildChristmasTree } from '../src/lib/world/holiday-decor.ts';
+import { Batch, buildLanyardBadges, buildPinnedNotes } from '../src/lib/world/build.ts';
+import { buildChristmasTree, garlandHangerPositions } from '../src/lib/world/holiday-decor.ts';
 const at = (day) => new Date(day + 'T06:00:00Z');
 const id = (day) => holidayAt(at(day))?.id ?? null;
 test('every celebration is scheduled by the Bengaluru date in 2027', () => {
@@ -29,8 +30,10 @@ test('every celebration is scheduled by the Bengaluru date in 2027', () => {
 		'2027-08-15': 'independence-day',
 		'2027-09-12': 'onam',
 		'2027-09-04': 'ganesh-chaturthi',
-		'2027-09-30': 'navratri',
-		'2027-10-09': 'navratri',
+		'2027-09-30': null,
+		'2027-10-08': null,
+		'2027-10-09': 'dussehra',
+		'2027-10-10': null,
 		'2027-10-31': 'halloween',
 		'2027-10-29': 'diwali',
 		'2027-12-23': 'birthday',
@@ -46,8 +49,11 @@ test('birthday wins over Christmas and the year changes at Bengaluru midnight', 
 	assert.equal(id('2027-12-24'), 'christmas');
 	assert.equal(holidayAt(new Date('2027-12-22T18:29:59Z')).id, 'christmas');
 	assert.equal(holidayAt(new Date('2027-12-22T18:30:00Z')).id, 'birthday');
-	assert.deepEqual(holidayAt(new Date('2027-12-31T18:29:59Z')), { id: 'new-year', year: 2028 });
+	assert.equal(holidayAt(new Date('2027-12-31T18:29:59Z')), null);
 	assert.deepEqual(holidayAt(new Date('2027-12-31T18:30:00Z')), { id: 'new-year', year: 2028 });
+	assert.equal(id('2026-12-29'), null);
+	assert.equal(id('2027-12-31'), null);
+	assert.equal(id('2028-01-02'), 'new-year');
 	assert.equal(id('2028-01-03'), null);
 });
 test('movable holidays change dates annually and unsupported years do not reuse dates', () => {
@@ -61,6 +67,7 @@ test('all previews are supported, including an undecorated room and automatic mo
 	assert.equal(holidayAt(at('2027-12-23'), 'none'), null);
 	assert.equal(holidayAt(at('2027-12-23'), 'not-a-theme').id, 'birthday');
 	assert.equal(holidayAt(at('2027-03-10'), 'eid'), null);
+	assert.equal(holidayAt(at('2027-03-10'), 'navratri'), null);
 	assert.deepEqual(
 		initialDebugOverrides(new URLSearchParams('holiday=christmas')),
 		defaultDebugOverrides()
@@ -109,4 +116,38 @@ test('debug keyword is exact, case-insensitive and resets after a pause or misma
 		assert.equal(result.matched, i === DEBUG_KEYWORD.length - 1);
 	}
 	assert.equal(match('d', 4200).captured, false);
+});
+
+test('only Onam and Diwali require bare wood under their floor decorations', () => {
+	assert.deepEqual(HOLIDAYS.filter(usesBareFloor), ['onam', 'diwali']);
+	assert.equal(usesBareFloor(null), false);
+});
+test('all tricolour bunting flags fit inside both wall textures', () => {
+	const flagHalfWidth = (44 / 2) * 1.35;
+	for (const width of [1200, 2048]) {
+		const positions = garlandHangerPositions(width);
+		assert.ok(positions.length > 10);
+		for (const x of positions) {
+			assert.ok(x - flagHalfWidth >= 0);
+			assert.ok(x + flagHalfWidth <= width);
+		}
+	}
+});
+test('corkboard notes and lanyard badges occupy separate areas inside the board', () => {
+	const bounds = (build) => {
+		const batch = new Batch();
+		build(batch);
+		const geometry = batch.build();
+		geometry.computeBoundingBox();
+		const box = geometry.boundingBox;
+		geometry.dispose();
+		return box;
+	};
+	const badges = bounds(buildLanyardBadges);
+	const notes = bounds(buildPinnedNotes);
+	assert.ok(badges.max.z < notes.min.z - 0.03);
+	assert.ok(badges.min.z >= BOARD.z - BOARD.width / 2);
+	assert.ok(notes.max.z <= BOARD.z + BOARD.width / 2);
+	assert.ok(notes.min.y >= BOARD.y - BOARD.height / 2);
+	assert.ok(notes.max.y <= BOARD.y + BOARD.height / 2);
 });

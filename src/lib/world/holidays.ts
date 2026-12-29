@@ -7,7 +7,7 @@ export const HOLIDAYS = [
 	'independence-day',
 	'onam',
 	'ganesh-chaturthi',
-	'navratri',
+	'dussehra',
 	'halloween',
 	'diwali',
 	'birthday',
@@ -15,6 +15,9 @@ export const HOLIDAYS = [
 ] as const;
 export type Holiday = (typeof HOLIDAYS)[number];
 export type HolidayPreview = Holiday | 'none' | null;
+
+// Floor decorations are laid on the wood, with the central rug temporarily removed.
+export const usesBareFloor = (id: Holiday | null) => id === 'onam' || id === 'diwali';
 export interface HolidayTheme {
 	id: Holiday;
 	year: number;
@@ -27,7 +30,7 @@ export const HOLIDAY_NAMES: Record<Holiday, string> = {
 	'independence-day': 'Independence Day',
 	onam: 'Onam',
 	'ganesh-chaturthi': 'Ganesh Chaturthi',
-	navratri: 'Navratri / Dussehra',
+	dussehra: 'Dussehra',
 	halloween: 'Halloween',
 	diwali: 'Diwali',
 	birthday: 'Birthday (23 Dec)',
@@ -44,7 +47,7 @@ export function localDate(date = new Date()) {
 	const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
 	return { year: part('year'), month: part('month'), day: part('day') };
 }
-type Dates = Record<'holi' | 'onam' | 'ganesh' | 'navratri' | 'dussehra' | 'diwali', string>;
+type Dates = Record<'holi' | 'onam' | 'ganesh' | 'dussehra' | 'diwali', string>;
 // Indian observance dates, not Gregorian approximations. Extend this table when
 // calendars are published. Sources: timeanddate.com/holidays/india/2026 through /2030;
 // 2027 Holi follows the Indian government holiday list (23 March).
@@ -53,7 +56,6 @@ const moving: Partial<Record<number, Dates>> = {
 		holi: '03-04',
 		onam: '08-26',
 		ganesh: '09-14',
-		navratri: '10-11',
 		dussehra: '10-20',
 		diwali: '11-08'
 	},
@@ -61,7 +63,6 @@ const moving: Partial<Record<number, Dates>> = {
 		holi: '03-23',
 		onam: '09-12',
 		ganesh: '09-04',
-		navratri: '09-30',
 		dussehra: '10-09',
 		diwali: '10-29'
 	},
@@ -69,7 +70,6 @@ const moving: Partial<Record<number, Dates>> = {
 		holi: '03-11',
 		onam: '09-01',
 		ganesh: '08-23',
-		navratri: '09-19',
 		dussehra: '09-27',
 		diwali: '10-17'
 	},
@@ -77,7 +77,6 @@ const moving: Partial<Record<number, Dates>> = {
 		holi: '03-01',
 		onam: '08-22',
 		ganesh: '09-11',
-		navratri: '10-08',
 		dussehra: '10-16',
 		diwali: '11-05'
 	},
@@ -85,7 +84,6 @@ const moving: Partial<Record<number, Dates>> = {
 		holi: '03-20',
 		onam: '09-09',
 		ganesh: '09-01',
-		navratri: '09-28',
 		dussehra: '10-06',
 		diwali: '10-26'
 	}
@@ -140,12 +138,11 @@ export function holidayAt(date = new Date(), preview?: string | null): HolidayTh
 		for (const [id, value] of entries) if (today === festivalDay(year, value)) return theme(id);
 		for (const [id, value] of entries)
 			if (Math.abs(today - festivalDay(year, value)) <= 1) return theme(id);
-		if (today >= festivalDay(year, dates.navratri) && today <= festivalDay(year, dates.dussehra))
-			return theme('navratri');
+		if (today === festivalDay(year, dates.dussehra)) return theme('dussehra');
 	}
 	if (today >= easterDay(year) - 1 && today <= easterDay(year)) return theme('easter');
 	if (month === 10 && day >= 29) return theme('halloween');
-	if ((month === 12 && day >= 28) || (month === 1 && day <= 2)) return theme('new-year');
+	if (month === 1 && day <= 2) return theme('new-year');
 	if (month === 12 && day >= 20 && day <= 26) return theme('christmas');
 	return null;
 }

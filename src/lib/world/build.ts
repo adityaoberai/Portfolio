@@ -574,7 +574,10 @@ export function buildShell(lit: Batch) {
 	}
 	lit.wood('#936344', [-0.075, 3.1, -3.075], [7.25, 0.1, 0.21]);
 	lit.wood('#936344', [-3.575, 3.1, 0.1], [0.21, 0.1, 6.3]);
+}
 
+// The central rug can be rolled up for floor decorations without rebuilding the room.
+export function buildRug(lit: Batch) {
 	lit.add(
 		'box',
 		'#ffffff',
@@ -1100,12 +1103,16 @@ export function buildLanyards(lit: Batch) {
 		[-3.47, BOARD.y + BOARD.height / 2 + 0.045, BOARD.z],
 		[0.05, 0.05, BOARD.width]
 	);
+	buildLanyardBadges(lit);
+}
+
+export function buildLanyardBadges(lit: Batch) {
 	// Drawn as they hung on the back wall, centred on x -0.65, then moved.
 	lit.group([LANYARDS.x, LANYARDS.drop, LANYARDS.z], LANYARDS.angle, () =>
 		lit.group([0.65, 0, 3], 0, () => {
 			const straps = ['#c9573c', '#3d6f9e', '#d6a64a', '#5f8f73', '#8a5aa8'];
 			straps.forEach((strap, i) => {
-				const x = -1.15 + i * 0.25;
+				const x = -1.13 + i * 0.24;
 				const drop = [0, 0.08, 0.03, 0.12, 0.05][i];
 				const badgeY = 1.78 - drop;
 				const length = 2.57 - badgeY - 0.1;
@@ -1145,25 +1152,25 @@ export function buildMirror(lit: Batch) {
 }
 
 // The board on the left wall (BOARD in layout.ts): a wide corkboard. The things
-// pinned to it are drawn where they hung on the old, smaller board, then moved.
+// pinned to it occupy the door-side half, separated from the badges.
 export function buildCorkboard(lit: Batch) {
 	const { y, z, width, height } = BOARD;
 	lit.wood('#8f6a4c', [-3.47, y, z], [0.05, height, width]);
 	lit.box('#c49a6c', [-3.45, y, z], [0.03, height - 0.1, width - 0.1]);
 	// The notes and certificates fill the half nearer the door; the lanyards hang on the
 	// half nearer the desk (buildLanyards).
-	lit.group([0, 0.05, -0.35], 0, () => pinned(lit));
+	buildPinnedNotes(lit);
 }
 
-function pinned(lit: Batch) {
+export function buildPinnedNotes(lit: Batch) {
 	const x = -3.43;
 	const pin = (y: number, z: number) =>
 		lit.add('sphere', '#c23b3b', [x + 0.01, y, z], [0.02, 0.02, 0.02]);
 	// Certificates: cream paper inside a thin gold rule, a title, two lines of
 	// text, and a gold seal, pinned at both top corners.
 	[
-		[2.08, 0.38, 0.03],
-		[1.95, 0.75, -0.04]
+		[2.08, 0.24, 0.03],
+		[1.95, 0.61, -0.04]
 	].forEach(([y, z, tilt]) => {
 		lit.group([x, y, z], [tilt, 0, 0], () => {
 			lit.box('#f7f1df', [0, 0, 0], [0.008, 0.24, 0.32]);
@@ -1177,20 +1184,20 @@ function pinned(lit: Batch) {
 		pin(y + 0.1, z + 0.12);
 	});
 	// A sticky note with scribbled lines.
-	lit.group([x, 1.6, 1.42], [0.06, 0, 0], () => {
+	lit.group([x, 1.6, 1.04], [0.06, 0, 0], () => {
 		lit.box('#f5d76e', [0, 0, 0], [0.006, 0.2, 0.2]);
 		for (const dy of [0.04, 0, -0.04]) lit.box('#9a8240', [0.004, dy, 0], [0.002, 0.008, 0.13]);
 	});
 	// Tickets, sticky notes, and a small poster.
-	lit.box('#e0b84a', [x, 1.62, 0.4], [0.006, 0.09, 0.3], [0.15, 0, 0]);
-	lit.box('#c9573c', [x, 1.52, 0.72], [0.006, 0.09, 0.28], [-0.1, 0, 0]);
-	lit.box('#f2dc8c', [x, 1.64, 1.05], [0.006, 0.2, 0.2], [0.05, 0, 0]);
-	lit.box('#cfe0b9', [x, 2.12, 1.1], [0.006, 0.18, 0.18], [-0.08, 0, 0]);
-	pin(1.72, 1.05);
-	pin(2.19, 1.1);
-	lit.box('#e8dcc0', [x, 2.02, 1.42], [0.006, 0.34, 0.24]);
-	lit.box('#5f8f73', [x + 0.003, 2.08, 1.42], [0.004, 0.12, 0.18]);
-	pin(2.17, 1.42);
+	lit.box('#e0b84a', [x, 1.62, 0.21], [0.006, 0.09, 0.3], [0.15, 0, 0]);
+	lit.box('#c9573c', [x, 1.52, 0.48], [0.006, 0.09, 0.28], [-0.1, 0, 0]);
+	lit.box('#f2dc8c', [x, 1.64, 0.74], [0.006, 0.2, 0.2], [0.05, 0, 0]);
+	lit.box('#cfe0b9', [x, 2.27, 0.96], [0.006, 0.18, 0.18], [-0.08, 0, 0]);
+	pin(1.72, 0.74);
+	pin(2.34, 0.96);
+	lit.box('#e8dcc0', [x, 2.0, 1.04], [0.006, 0.34, 0.24]);
+	lit.box('#5f8f73', [x + 0.003, 2.06, 1.04], [0.004, 0.12, 0.18]);
+	pin(2.15, 1.04);
 }
 
 export function buildDoorFrame(lit: Batch) {

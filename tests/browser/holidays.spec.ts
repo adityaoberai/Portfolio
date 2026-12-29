@@ -83,3 +83,37 @@ test('mobile query opens debug without a keyboard and changes are not persisted'
 	await expect(debug.getByLabel('Holiday', { exact: true })).toHaveValue('auto');
 	await expect(page.locator('canvas.loaded')).toHaveAttribute('data-holiday', '');
 });
+
+test('automatic New Year starts at Bengaluru midnight, not before', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-12-31T18:29:55Z') });
+	await page.goto('/world?diagnostics=1');
+	const canvas = page.locator('canvas.loaded');
+	await expect(canvas).toHaveAttribute('data-holiday', '');
+	await page.clock.fastForward(20000);
+	await expect(canvas).toHaveAttribute('data-holiday', 'new-year');
+});
+test('Onam and Diwali remove the rug, then restore it when the holiday changes', async ({
+	page
+}) => {
+	await page.clock.setFixedTime(new Date('2027-06-01T06:00:00Z'));
+	await page.goto('/world?debug=roomdebug&diagnostics=1');
+	const canvas = page.locator('canvas.loaded');
+	const holiday = page
+		.getByRole('region', { name: 'Room debug' })
+		.getByLabel('Holiday', { exact: true });
+	const rugVisible = () =>
+		page.evaluate(
+			() => (window as unknown as { __room: { rugVisible: boolean } }).__room.rugVisible
+		);
+	await expect(canvas).toHaveAttribute('data-holiday', '');
+	expect(await rugVisible()).toBe(true);
+	for (const id of ['onam', 'diwali']) {
+		await holiday.selectOption(id);
+		await expect(canvas).toHaveAttribute('data-holiday', id);
+		expect(await rugVisible()).toBe(false);
+	}
+	await holiday.selectOption('dussehra');
+	await expect(canvas).toHaveAttribute('data-holiday', 'dussehra');
+	expect(await rugVisible()).toBe(true);
+	await expect(holiday.locator('option[value="navratri"]')).toHaveCount(0);
+});
