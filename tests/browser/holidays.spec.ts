@@ -101,19 +101,65 @@ test('Onam and Diwali remove the rug, then restore it when the holiday changes',
 	const holiday = page
 		.getByRole('region', { name: 'Room debug' })
 		.getByLabel('Holiday', { exact: true });
-	const rugVisible = () =>
-		page.evaluate(
-			() => (window as unknown as { __room: { rugVisible: boolean } }).__room.rugVisible
-		);
+	const rugState = () =>
+		page.evaluate(() => {
+			const room = (
+				window as unknown as {
+					__room: { rugVisible: boolean; rugShadowVisible: boolean; rugFloorSample: number[] };
+				}
+			).__room;
+			return { rug: room.rugVisible, shadow: room.rugShadowVisible, sample: room.rugFloorSample };
+		});
 	await expect(canvas).toHaveAttribute('data-holiday', '');
-	expect(await rugVisible()).toBe(true);
+	const normal = await rugState();
+	expect(normal).toMatchObject({ rug: true, shadow: true });
+	const brightness = (sample: number[]) => sample.reduce((sum, channel) => sum + channel, 0);
 	for (const id of ['onam', 'diwali']) {
 		await holiday.selectOption(id);
 		await expect(canvas).toHaveAttribute('data-holiday', id);
-		expect(await rugVisible()).toBe(false);
+		const bare = await rugState();
+		expect(bare).toMatchObject({ rug: false, shadow: false });
+		expect(brightness(bare.sample)).toBeGreaterThan(brightness(normal.sample) + 60);
 	}
 	await holiday.selectOption('dussehra');
 	await expect(canvas).toHaveAttribute('data-holiday', 'dussehra');
-	expect(await rugVisible()).toBe(true);
+	expect(await rugState()).toEqual(normal);
 	await expect(holiday.locator('option[value="navratri"]')).toHaveCount(0);
+});
+
+test('Diwali adds fireworks to the window, animates them when allowed, and removes them on reset', async ({
+	page
+}) => {
+	await page.clock.setFixedTime(new Date('2027-06-01T06:00:00Z'));
+	await page.goto('/world?debug=roomdebug&diagnostics=1');
+	const canvas = page.locator('canvas.loaded');
+	const debug = page.getByRole('region', { name: 'Room debug' });
+	const fireworkState = () =>
+		page.evaluate(() => {
+			const room = (
+				window as unknown as { __room: { fireworksVisible: boolean; fireworkFrames: number } }
+			).__room;
+			return { visible: room.fireworksVisible, frames: room.fireworkFrames };
+		});
+	await expect(canvas).toHaveAttribute('data-holiday', '');
+	expect(await fireworkState()).toEqual({ visible: false, frames: 0 });
+	await debug.getByLabel('Holiday', { exact: true }).selectOption('diwali');
+	await expect(canvas).toHaveAttribute('data-holiday', 'diwali');
+	const still = await fireworkState();
+	expect(still.visible).toBe(true);
+	expect(still.frames).toBeGreaterThan(0);
+	await page.waitForTimeout(350);
+	expect(await fireworkState()).toEqual(still);
+	await debug.getByLabel('Lighting', { exact: true }).selectOption('night');
+	await expect(canvas).toHaveAttribute('data-sky', 'night');
+	const night = await fireworkState();
+	expect(night.frames).toBeGreaterThan(still.frames);
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await expect.poll(async () => (await fireworkState()).frames).toBeGreaterThan(night.frames + 1);
+	await debug.getByLabel('Holiday', { exact: true }).selectOption('onam');
+	await expect(canvas).toHaveAttribute('data-holiday', 'onam');
+	const off = await fireworkState();
+	expect(off.visible).toBe(false);
+	await page.waitForTimeout(350);
+	expect(await fireworkState()).toEqual(off);
 });

@@ -1,5 +1,6 @@
 import { INTERIOR_LAYER, mountPrint, viewfinder, type Composition } from './camera';
 import { rainTexture } from './weather';
+import { diwaliFireworksTexture } from './fireworks';
 import { focusViewport, type PanelBounds } from './viewport';
 import type { RoomPosition } from './journey';
 import {
@@ -206,7 +207,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const own = <T extends Material>(material: T) => (materials.push(material), material);
 	const keep = <T extends BufferGeometry>(geometry: T) => (geometries.push(geometry), geometry);
 	const litMaterial = own(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-	const surfaces = roomSurfaces();
+	const surfaceAtlas = roomSurfaces();
+	const surfaces = surfaceAtlas.map;
 	const shadow = softShadow();
 	const pattern = windowPattern();
 	const textures: Texture[] = [surfaces, shadow, pattern];
@@ -268,6 +270,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		holidayKey = key;
 		activeHoliday = theme?.id ?? null;
 		rug.visible = !usesBareFloor(activeHoliday);
+		surfaceAtlas.setRugShadow(rug.visible);
 		return true;
 	}
 	refreshHoliday();
@@ -410,6 +413,18 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	skyPane.position.set(WINDOW.x, WINDOW.y, 0.055);
 	skyPane.scale.set(WINDOW.width, WINDOW.height, 0.01);
 	windowPlacement.add(skyPane);
+	const fireworkTexture = diwaliFireworksTexture();
+	textures.push(fireworkTexture.map);
+	const fireworks = new Mesh(
+		plane,
+		own(new MeshBasicMaterial({ map: fireworkTexture.map, transparent: true, depthWrite: false }))
+	);
+	// Behind the buildings and glass, just in front of the sky plane. Never
+	// extends past the window aperture into the room or over the mullions.
+	fireworks.position.set(WINDOW.x, WINDOW.y, 0.057);
+	fireworks.scale.set(WINDOW.width, WINDOW.height, 1);
+	fireworks.visible = activeHoliday === 'diwali';
+	windowPlacement.add(fireworks);
 	const lightsBatch = new Batch();
 	buildCityLights(lightsBatch);
 	const cityLightsMaterial = own(new MeshBasicMaterial({ vertexColors: true }));
@@ -1101,7 +1116,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		const spinning = playing && !reducedMotion;
 		// While nothing moves but the record, half the frame rate is plenty.
 		const onlySpinning =
-			(spinning || (rain.visible && !reducedMotion && !lowQuality)) &&
+			(spinning ||
+				((rain.visible || activeHoliday === 'diwali') && !reducedMotion && !lowQuality && awake)) &&
 			!keys.size &&
 			!stick.x &&
 			!stick.y &&
@@ -1156,13 +1172,19 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 			? 0.38 * Math.sin(phase * 2 * Math.PI) * Math.sin(phase * Math.PI)
 			: 0;
 		const shower = rain.visible && !quiet;
+		fireworks.visible = activeHoliday === 'diwali';
+		const fireworkAnimating = fireworks.visible && !quiet;
+		if (fireworks.visible) {
+			const phase = skyAt(lastHour).phase;
+			fireworkTexture.draw(time, phase === 'dusk' || phase === 'night', fireworkAnimating);
+		}
 		const breeze = glancing || shower || (!quiet && moving);
 		curtains.rotation.z = breeze
 			? Math.sin(time / 560) * 0.026 * (glancing ? Math.sin(phase * Math.PI) : 1)
 			: 0;
 		if (shower) rainMap.offset.y = (time / 970) % 1;
 		if (quiet || !(near?.id === 'desk' || near?.id === 'notebook')) cursor.visible = true;
-		animating = glancing || shower;
+		animating = glancing || shower || fireworkAnimating;
 		const portrait = canvas.clientWidth <= 820 && canvas.clientHeight > canvas.clientWidth;
 		if (following && (!portrait || (quiet && awake))) overview();
 		if (!framed && !tween && portrait && !quiet && !paused && autoFollow && moving && !onArrival)
@@ -1534,6 +1556,18 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		},
 		get rugVisible() {
 			return rug.visible;
+		},
+		get rugShadowVisible() {
+			return surfaceAtlas.rugShadowVisible;
+		},
+		get rugFloorSample() {
+			return surfaceAtlas.rugFloorSample;
+		},
+		get fireworksVisible() {
+			return fireworks.visible;
+		},
+		get fireworkFrames() {
+			return fireworkTexture.frames;
 		},
 		get shadowPasses() {
 			return shadowPasses;

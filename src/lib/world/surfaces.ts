@@ -160,6 +160,11 @@ export function roomSurfaces() {
 	let seed = 817;
 	const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 	const atlas = paint(size, size);
+	// Keep the same planks and furniture shading in both versions of the floor.
+	// Only the rug's baked contact shadow changes.
+	let bareFloor!: ImageData;
+	let shadedFloor!: ImageData;
+	let rugShadow = true;
 	atlas.fillStyle = 'white';
 	atlas.fillRect(0, 0, size, size);
 	function tile(key: Finish, draw: (c: Brush) => void) {
@@ -205,7 +210,6 @@ export function roomSurfaces() {
 		c.translate(3.5, 3);
 		shade(c, -4, -3, 0.5, 6.2, 0.75, 0.8);
 		shade(c, -3.5, -4, 7, 1, 0.75, 0.8);
-		shade(c, RUG.x - RUG.width / 2, RUG.z - RUG.depth / 2, RUG.width, RUG.depth, 0.08, 0.68);
 		for (const item of Object.values(FOOTPRINTS)) {
 			const { x, z, angle } = item;
 			const halfX = item === FOOTPRINTS.sideTable ? 0.16 : item.halfX;
@@ -217,6 +221,9 @@ export function roomSurfaces() {
 			shade(c, -halfX, -halfZ, 2 * halfX, 2 * halfZ, 0.1, 0.44);
 			c.restore();
 		}
+		bareFloor = c.getImageData(0, 0, c.canvas.width, c.canvas.height);
+		shade(c, RUG.x - RUG.width / 2, RUG.z - RUG.depth / 2, RUG.width, RUG.depth, 0.08, 0.68);
+		shadedFloor = c.getImageData(0, 0, c.canvas.width, c.canvas.height);
 	});
 	tile('back', (c) => wall(c, true));
 	tile('left', (c) => wall(c, false));
@@ -268,7 +275,26 @@ export function roomSurfaces() {
 			c.translate(w, 0);
 		}
 	});
-	return texture(atlas);
+	const map = texture(atlas);
+	return {
+		map,
+		get rugShadowVisible() {
+			return rugShadow;
+		},
+		// Diagnostics: sample the actual painted floor, not just the visibility flag.
+		get rugFloorSample() {
+			const x = Math.floor(((RUG.x + 3.5) * 640) / 7);
+			const y = Math.floor(((RUG.z + 3) * 568) / 6.2);
+			return Array.from(atlas.getImageData(x, y, 1, 1).data.slice(0, 3));
+		},
+		setRugShadow(visible: boolean) {
+			if (rugShadow === visible) return;
+			rugShadow = visible;
+			// The rug is well inside the floor tile, so the atlas gutters are unchanged.
+			atlas.putImageData(visible ? shadedFloor : bareFloor, tiles.floor[0], tiles.floor[1]);
+			map.needsUpdate = true;
+		}
+	};
 }
 
 export function lampGlow() {
