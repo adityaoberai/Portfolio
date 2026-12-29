@@ -146,10 +146,10 @@ function wallPrint(
 export const WALL_PRINTS = [
 	wallPrint('38499057', 'back', CABINET.x - 0.3, 2.06, 0.416, 0.624), // Toronto skyline
 	wallPrint('30171014', 'left', 2.5, 2.65, 0.69, 0.46), // Hawa Mahal above the door
-	wallPrint('38443330', 'back', -2.9, 2.38, 0.75, 0.5), // Bengaluru market
-	wallPrint('37269415', 'back', -2.9, 1.68, 0.75, 0.5), // Maruti above the desk
-	wallPrint('37785519', 'back', MIRROR.x, 2.39, 0.66, 0.495), // Festival above the mirror
-	wallPrint('38185278', 'back', CABINET.x + 0.29, 2.06, 0.468, 0.624) // Toronto architecture
+	wallPrint('41198199', 'back', -2.9, 2.38, 0.75, 0.5), // Bengaluru street scene
+	wallPrint('41198218', 'back', -2.9, 1.68, 0.75, 0.5), // Auto rickshaw above the desk
+	wallPrint('38556133', 'back', MIRROR.x, 2.39, 0.66, 0.44), // Vintage clocks above the mirror
+	wallPrint('40004835', 'back', CABINET.x + 0.29, 2.06, 0.468, 0.624) // Bengaluru street market
 ];
 
 // One board on the left wall above the sofa: a wide corkboard with the lanyards

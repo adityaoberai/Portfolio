@@ -16,6 +16,18 @@ export const cameraPhotos = WALL_PRINTS.map(({ id }) => id);
 export const printSrc = (id: string) => `/room/prints/${id}.jpg`;
 export const pexelsProfile = 'https://www.pexels.com/@oberai';
 
+export interface PhotoRecognition {
+	label: string;
+	href: string;
+}
+
+export const photoRecognitions: Partial<Record<string, PhotoRecognition>> = {
+	'41198218': {
+		label: 'Runner-up, Pexels Close to Home challenge',
+		href: 'https://www.pexels.com/challenges/close-to-home/'
+	}
+};
+
 const properNouns: [RegExp, string][] = [
 	[/\bcn tower\b/, 'CN Tower'],
 	[/\bblue mountains\b/, 'Blue Mountains'],

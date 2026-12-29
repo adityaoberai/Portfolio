@@ -10,7 +10,12 @@ import { projects } from '../src/lib/data/projects.ts';
 import { talks } from '../src/lib/data/talks.ts';
 import { podcasts } from '../src/lib/data/podcasts.ts';
 import { technicalWritingSamples, writingSamples } from '../src/lib/data/writing.ts';
-import { cameraPhotos, photographs, printSrc } from '../src/lib/data/photography.ts';
+import {
+	cameraPhotos,
+	photographs,
+	printSrc,
+	photoRecognitions
+} from '../src/lib/data/photography.ts';
 import { communityInitiatives } from '../src/lib/data/community.ts';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { sep } from 'node:path';
@@ -41,6 +46,23 @@ test('every image in the camera station has a local print and a matching archive
 		);
 		assert.ok(existsSync('static' + printSrc(id)), id);
 	}
+});
+
+test('the refreshed wall prints and award photo match the curated selection', () => {
+	assert.deepEqual(cameraPhotos, [
+		'38499057',
+		'30171014',
+		'41198199',
+		'41198218',
+		'38556133',
+		'40004835'
+	]);
+	assert.equal(photographs.filter((photo) => photo.id === '38556133').length, 1);
+	assert.equal(
+		photoRecognitions['41198218'].href,
+		'https://www.pexels.com/challenges/close-to-home/'
+	);
+	assert.match(photoRecognitions['41198218'].label, /Runner-up/);
 });
 
 test('the flag texture exists at the size layout.ts expects', () => {
@@ -119,7 +141,7 @@ test('artifacts belong to known worlds and link somewhere', () => {
 });
 
 test('photo titles come from real Pexels slugs', () => {
-	assert.equal(photographs.length, 21);
+	assert.equal(photographs.length, 24);
 	assert.equal(photographs[0].title, 'Modern skyscrapers in Bengaluru India');
 	assert.ok(photographs.some((photo) => photo.title.includes('CN Tower')));
 });

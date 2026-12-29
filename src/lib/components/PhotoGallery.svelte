@@ -3,7 +3,12 @@
 	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { cameraPhotos, printSrc, withWidth } from '#lib/data/photography.ts';
+	import {
+		cameraPhotos,
+		printSrc,
+		withWidth,
+		type PhotoRecognition
+	} from '#lib/data/photography.ts';
 	import { trackEvent } from '#lib/analytics.ts';
 	interface Photo {
 		id: string;
@@ -11,6 +16,7 @@
 		image?: string;
 		link?: string;
 		externalUrl?: string;
+		recognition?: PhotoRecognition;
 	}
 	let {
 		photos,
@@ -121,7 +127,18 @@
 						decoding="async"
 					/>
 				</a>
-				{#if !panel}<p class="caption">{photo.title}</p>{/if}
+				{#if !panel}
+					<p class="caption">{photo.title}</p>
+					{#if photo.recognition}
+						<a
+							class="recognition"
+							href={photo.recognition.href}
+							{...externalLinkAttrs(photo.recognition.href)}
+						>
+							{photo.recognition.label} ↗<span class="sr-only"> (opens in a new tab)</span>
+						</a>
+					{/if}
+				{/if}
 			</li>{/each}
 	</ul>
 {/if}
@@ -153,6 +170,11 @@
 			{/key}
 			<figcaption>
 				<h2 id="{scope}-photo-title">{current.title}</h2>
+				{#if current.recognition}
+					<a href={current.recognition.href} {...externalLinkAttrs(current.recognition.href)}>
+						{current.recognition.label} ↗<span class="sr-only"> (opens in a new tab)</span>
+					</a>
+				{/if}
 				{#if current.externalUrl || current.link}<a
 						href={current.externalUrl ?? current.link}
 						data-content-type="photo"
@@ -196,6 +218,15 @@
 		margin-top: 10px;
 		font: 0.875rem/1.5 var(--font-ui);
 		color: var(--color-secondary);
+	}
+	.photo-grid .recognition {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font: 0.875rem/1.5 var(--font-ui);
+		color: var(--color-accent);
+		text-decoration: underline;
+		text-underline-offset: 4px;
 	}
 	.panel {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
