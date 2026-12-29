@@ -247,6 +247,23 @@ test('the photo reader has keyboard controls and its own Back entry', async ({ p
 	await expect(page).toHaveURL(/\/photography$/);
 });
 
+test('the award-winning rickshaw photo links to its Pexels challenge', async ({ page }) => {
+	await page.route('https://images.pexels.com/**', (route) => route.abort());
+	await page.goto('/photography');
+	const photo = page.getByRole('link', { name: /View photo: Colorful auto rickshaw/ });
+	const card = photo.locator('..');
+	const award = card.getByRole('link', { name: /Runner-up, Pexels Close to Home challenge/ });
+	const challenge = 'https://www.pexels.com/challenges/close-to-home/';
+	await expect(award).toHaveAttribute('href', challenge);
+	await expect(award).toHaveAttribute('target', '_blank');
+	await photo.click();
+	await expect(
+		page
+			.getByRole('dialog')
+			.getByRole('link', { name: /Runner-up, Pexels Close to Home challenge/ })
+	).toHaveAttribute('href', challenge);
+});
+
 test('mobile On paper keeps the portrait, labels, and typography usable with larger text', async ({
 	browser
 }) => {
