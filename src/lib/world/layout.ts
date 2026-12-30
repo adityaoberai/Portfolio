@@ -77,6 +77,15 @@ export const LAPTOP = {
 };
 
 export const WINDOW = { x: -1.37, y: 1.95, width: 1.26, height: 1.16 };
+export const WINDOW_SILL = { y: 1.3, z: -2.86, width: 1.6, height: 0.08, depth: 0.32 };
+// Seasonal tree sits fully in front of the sill; the avatar walks around it.
+export const CHRISTMAS_TREE = {
+	x: WINDOW.x,
+	z: WINDOW_SILL.z + WINDOW_SILL.depth / 2 + 0.2,
+	halfX: 0.46,
+	halfZ: 0.175,
+	angle: 0
+} satisfies Footprint;
 
 // The Pokémon shelf stands against the back wall, between the window and the
 // mirror, its front (its own +x) turned to face the room. Top to bottom: Blastoise

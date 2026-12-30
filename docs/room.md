@@ -83,3 +83,13 @@ Automated browser tests and resized screenshots don't count. Run this on a moder
 6. Check for idle rendering, stalls, and heat. Target a p95 frame time of 33 ms or less (30 fps) while moving.
 7. Disable WebGL 2 or force a context loss, and a failed scene load. On paper stays usable.
 8. On an iPhone, put the record on. If Safari blocks playback from starting, the player card should ask the visitor to press play.
+
+## Holiday decorations and room debug
+
+The 3D room follows the civil date in Bengaluru wherever the visitor is. Republic Day (26 January), Independence Day (15 August), Halloween (29–31 October), Christmas (20–26 December), Aditya's birthday (23 December, with priority over Christmas), and New Year (1–2 January) repeat every year. Easter uses the Gregorian calculation for Saturday and Sunday. Holi, Onam, Ganesh Chaturthi and Diwali cover the festival date and its adjacent days; Dussehra appears on its festival date only. Holi, Onam and Diwali temporarily remove the central rug and its baked contact shadow so their floor decorations sit on bare wood. Holi scatters irregular, diffuse pink, yellow, green, purple and orange gulal patches directly over the wood rather than confetti on the carpet. Diwali also shows distant fireworks and rising skyshots behind the Bengaluru skyline, with colours following the current sky; reduced-motion and low-power visitors see a still display. Indian movable festival dates are listed for 2026–2030 in `holidays.ts`; review the table annually. Unsupported years do not reuse the previous year's dates.
+
+The decorations use the existing walls and the rear ledge; the Christmas tree stands fully in front of the windowsill, with a Christmas-only collision footprint. The theme changes on tab focus, visibility changes and the idle timer.
+
+Type `roomdebug` while exploring the room to open or close the hidden debug panel. On a phone use `/world?debug=roomdebug`. The panel is intentionally extensible: choose the holiday, sky phase or weather independently and enable rendering diagnostics. Reset all overrides restores the calendar, Bengaluru sky and current room weather. Nothing is saved across reloads. The keyboard sequence ignores text entry, and the panel can be closed without removing the preview. The existing diagnostics URL accepts `/world?diagnostics=1&holiday=christmas` (or `none` for the undecorated room).
+
+These are client-side visual testing controls, not an authentication or administrative interface. Every holiday should stay under 15,000 triangles; tests check the schedule, tree clearance, debug overrides, rollover and browser performance budget.
