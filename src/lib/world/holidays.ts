@@ -17,7 +17,8 @@ export type Holiday = (typeof HOLIDAYS)[number];
 export type HolidayPreview = Holiday | 'none' | null;
 
 // Floor decorations are laid on the wood, with the central rug temporarily removed.
-export const usesBareFloor = (id: Holiday | null) => id === 'onam' || id === 'diwali';
+export const usesBareFloor = (id: Holiday | null) =>
+	id === 'holi' || id === 'onam' || id === 'diwali';
 export interface HolidayTheme {
 	id: Holiday;
 	year: number;

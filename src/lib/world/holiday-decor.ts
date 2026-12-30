@@ -399,6 +399,60 @@ function floorMat(id: Holiday) {
 		flower(ctx, 256, 256, 40, colors[0]);
 	});
 }
+function holiPowder() {
+	return texture(768, 576, (ctx) => {
+		// Deterministic clusters of gulal: dense, irregular centres and fine dust at their edges.
+		let seed = 4132;
+		const random = () => {
+			seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+			return seed / 4294967296;
+		};
+		const patches = [
+			{ x: 190, y: 170, rx: 67, ry: 36, angle: -0.5, color: 0 },
+			{ x: 294, y: 215, rx: 45, ry: 34, angle: 0.6, color: 1 },
+			{ x: 520, y: 150, rx: 43, ry: 29, angle: -0.9, color: 3 },
+			{ x: 492, y: 295, rx: 73, ry: 39, angle: 0.4, color: 2 },
+			{ x: 562, y: 313, rx: 33, ry: 24, angle: -0.4, color: 1 },
+			{ x: 240, y: 403, rx: 58, ry: 34, angle: 0.25, color: 4 },
+			{ x: 353, y: 438, rx: 38, ry: 25, angle: -0.7, color: 0 },
+			{ x: 600, y: 430, rx: 27, ry: 17, angle: 0.9, color: 3 }
+		];
+		for (const { x, y, rx, ry, angle, color } of patches) {
+			const hue = palettes.holi[color];
+			ctx.save();
+			ctx.translate(x, y);
+			ctx.rotate(angle);
+			// Layer uneven, diffuse stains beneath the visible individual grains.
+			for (let i = 0; i < 7; i++) {
+				ctx.save();
+				ctx.translate((random() - 0.5) * rx, (random() - 0.5) * ry);
+				ctx.scale(rx * (0.35 + random() * 0.4), ry * (0.6 + random() * 0.4));
+				const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+				haze.addColorStop(0, hue + '72');
+				haze.addColorStop(0.5, hue + '32');
+				haze.addColorStop(1, hue + '00');
+				ctx.fillStyle = haze;
+				ctx.fillRect(-1, -1, 2, 2);
+				ctx.restore();
+			}
+			const phase = random() * Math.PI * 2;
+			for (let i = 0; i < rx * ry * 0.65; i++) {
+				const a = random() * Math.PI * 2;
+				const r = Math.pow(random(), 0.85) * (0.9 + Math.sin(a * 3 + phase) * 0.18);
+				const spread = i % 13 === 0 ? 1.55 : 1;
+				ctx.globalAlpha = (0.28 + random() * 0.6) * (1 - Math.min(r, 1) * 0.65);
+				dot(
+					ctx,
+					Math.cos(a) * r * rx * spread,
+					Math.sin(a) * r * ry * spread,
+					0.45 + random() * 1.45,
+					i % 9 === 0 ? '#fff5e7' : hue
+				);
+			}
+			ctx.restore();
+		}
+	});
+}
 function confetti(id: Holiday) {
 	return texture(768, 512, (ctx) => {
 		for (let i = 0; i < 110; i++) {
@@ -653,9 +707,16 @@ export function createHolidayDecor(theme: HolidayTheme) {
 		geometry.dispose();
 		material.dispose();
 	});
-	if (usesBareFloor(theme.id))
+	if (theme.id === 'holi')
+		plane(
+			holiPowder(),
+			[RUG.width - 0.1, RUG.depth - 0.1],
+			[RUG.x, 0.009, RUG.z],
+			[-Math.PI / 2, 0, 0]
+		);
+	else if (usesBareFloor(theme.id))
 		plane(floorMat(theme.id), [1.82, 1.82], [RUG.x, 0.009, RUG.z], [-Math.PI / 2, 0, 0]);
-	if (theme.id === 'birthday' || theme.id === 'holi' || theme.id === 'new-year')
+	if (theme.id === 'birthday' || theme.id === 'new-year')
 		plane(
 			confetti(theme.id),
 			[RUG.width - 0.1, RUG.depth - 0.1],

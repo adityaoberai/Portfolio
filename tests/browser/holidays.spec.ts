@@ -92,7 +92,7 @@ test('automatic New Year starts at Bengaluru midnight, not before', async ({ pag
 	await page.clock.fastForward(20000);
 	await expect(canvas).toHaveAttribute('data-holiday', 'new-year');
 });
-test('Onam and Diwali remove the rug, then restore it when the holiday changes', async ({
+test('Holi, Onam and Diwali remove the rug, then restore it when the holiday changes', async ({
 	page
 }) => {
 	await page.clock.setFixedTime(new Date('2027-06-01T06:00:00Z'));
@@ -114,7 +114,7 @@ test('Onam and Diwali remove the rug, then restore it when the holiday changes',
 	const normal = await rugState();
 	expect(normal).toMatchObject({ rug: true, shadow: true });
 	const brightness = (sample: number[]) => sample.reduce((sum, channel) => sum + channel, 0);
-	for (const id of ['onam', 'diwali']) {
+	for (const id of ['holi', 'onam', 'diwali']) {
 		await holiday.selectOption(id);
 		await expect(canvas).toHaveAttribute('data-holiday', id);
 		const bare = await rugState();

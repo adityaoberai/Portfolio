@@ -118,8 +118,8 @@ test('debug keyword is exact, case-insensitive and resets after a pause or misma
 	assert.equal(match('d', 4200).captured, false);
 });
 
-test('only Onam and Diwali require bare wood under their floor decorations', () => {
-	assert.deepEqual(HOLIDAYS.filter(usesBareFloor), ['onam', 'diwali']);
+test('only Holi, Onam and Diwali require bare wood under their floor decorations', () => {
+	assert.deepEqual(HOLIDAYS.filter(usesBareFloor), ['holi', 'onam', 'diwali']);
 	assert.equal(usesBareFloor(null), false);
 });
 test('all tricolour bunting flags fit inside both wall textures', () => {
