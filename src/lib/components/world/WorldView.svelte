@@ -30,8 +30,8 @@
 	import { readJourney, rememberJourney, stationId, type RoomJourney } from '#lib/world/journey.ts';
 	import type { HoverTarget, RoomController, RoomState } from '#lib/world/scene.ts';
 
-	// With `welcome`, the room loads behind the welcome dialog instead of a loading card.
-	let { welcome = false }: { welcome?: boolean } = $props();
+	// The welcome is an optional arrival panel, never an input-blocking overlay.
+	let { welcome = false, returning = false }: { welcome?: boolean; returning?: boolean } = $props();
 	let welcoming = $derived(welcome);
 
 	const prints =
@@ -343,12 +343,22 @@
 		if (status === 'ready') focusRoom();
 		else menuButton.focus({ preventScroll: true });
 	}
-	// Leaving the welcome focuses the room, or walks to the place the visitor picked.
-	async function enterRoom(station?: StationId) {
+	// The CTA, dismiss button, keys and direct room interaction all choose the room.
+	async function enterRoom(station?: StationId, focus = true) {
+		if (!welcoming) return;
 		welcoming = false;
+		void fetch('/mode', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify('world'),
+			keepalive: true
+		}).catch(() => {});
 		await tick();
 		if (station) visit(station);
-		else backToRoom();
+		else if (focus) backToRoom();
+	}
+	function enterViaCanvas() {
+		if (welcoming) void enterRoom(undefined, false);
 	}
 	function baseUrl() {
 		return `${route.url.pathname}${route.url.search}`;
@@ -515,7 +525,11 @@
 		}
 	}
 	function sheetOpen() {
-		return [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
+		return [
+			...document.querySelectorAll<HTMLDialogElement>(
+				'dialog[open]:not([aria-labelledby="welcome-title"])'
+			)
+		].at(-1);
 	}
 	function wheelToSheet(event: WheelEvent) {
 		const sheet = sheetOpen();
@@ -543,6 +557,29 @@
 	]);
 	function forwardRoomKeys(event: KeyboardEvent) {
 		if (playing) return;
+		if (welcoming) {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				void enterRoom();
+			} else if (
+				status === 'ready' &&
+				!event.altKey &&
+				!event.ctrlKey &&
+				!event.metaKey &&
+				roomKeys.has(event.key.toLowerCase())
+			) {
+				// Preserve the first movement key rather than asking the visitor to press it twice.
+				void enterRoom(undefined, false);
+				if (event.target !== canvas) {
+					event.preventDefault();
+					focusRoom();
+					canvas.dispatchEvent(
+						new KeyboardEvent('keydown', { key: event.key, repeat: event.repeat, cancelable: true })
+					);
+				}
+			}
+			return;
+		}
 		if (playerRowOpen && event.key === 'Escape' && !event.defaultPrevented) {
 			event.preventDefault();
 			void togglePlayer(false);
@@ -784,6 +821,8 @@
 		let cancelled = false;
 		keepsakes.load();
 		hydrated = true;
+		// Shared links are already a choice to visit a specific object, not an arrival.
+		if (stationId(location.hash.slice(1))) welcoming = false;
 		document.addEventListener('visibilitychange', visibility);
 		saved = readJourney();
 		lastStation = saved?.station ?? null;
@@ -847,6 +886,9 @@
 						if (pending) void showStation(pending);
 					}
 				});
+				// Register after the scene's own click handler. It uses the original canvas
+				// coordinates to walk or inspect, before dismissing the welcome resizes it.
+				canvas.addEventListener('click', enterViaCanvas);
 				if (saved?.position) room.restore(saved.position);
 				measureLayout();
 				room.setRecord(recordPlaying === true);
@@ -869,6 +911,7 @@
 			pointer.removeEventListener('change', updateSize);
 			window.removeEventListener('keydown', debugKeys, true);
 			window.removeEventListener('keydown', forwardRoomKeys);
+			canvas.removeEventListener('click', enterViaCanvas);
 			window.removeEventListener('wheel', wheelToSheet);
 			window.removeEventListener('pagehide', remember);
 			if (diagnostics) Reflect.deleteProperty(window, '__room');
@@ -945,7 +988,7 @@
 				</div>{/if}
 		</div>
 	{/if}
-	{#if welcoming}<WelcomeDialog {status} ondone={enterRoom} />{/if}
+	{#if welcoming}<WelcomeDialog {status} {returning} ondone={enterRoom} />{/if}
 	<noscript
 		><p class="no-script">
 			The interactive room needs JavaScript. <a href="/index">See it on paper →</a>
@@ -1216,10 +1259,15 @@
 		cursor: pointer;
 	}
 	@media (min-width: 961px) {
+		.arriving {
+			--welcome-width: clamp(292px, 25vw, 350px);
+			--welcome-left: max(24px, calc((100vw - 112dvh - var(--welcome-width) - 48px) / 2));
+		}
 		.arriving canvas,
 		.arriving .fallback {
-			left: auto;
-			width: calc(100% - min(370px, 36vw) - 5vw);
+			left: calc(var(--welcome-left) + var(--welcome-width) + 12px);
+			right: var(--welcome-left);
+			width: calc(100% - var(--welcome-left) - var(--welcome-left) - var(--welcome-width) - 12px);
 		}
 	}
 	@media (max-height: 500px) and (orientation: landscape) and (max-width: 960px) {
@@ -1300,7 +1348,8 @@
 		pointer-events: auto;
 	}
 	.top.zoomed :global(.identity),
-	.inspecting .top :global(.identity) {
+	.inspecting .top :global(.identity),
+	.inspecting .top :global(.surface) {
 		visibility: hidden;
 	}
 	.inspecting .corner,

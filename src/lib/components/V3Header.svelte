@@ -139,8 +139,11 @@
 		.overlay.with-menu .bar {
 			padding-block: max(12px, env(safe-area-inset-top)) 0;
 		}
+		.overlay.with-menu .header-actions {
+			gap: 8px;
+		}
 		.overlay.with-menu .surface {
-			display: none;
+			font-size: 0.875rem;
 		}
 	}
 </style>

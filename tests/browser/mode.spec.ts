@@ -10,11 +10,12 @@ test('the first visit loads the room behind the welcome, which entering reveals'
 	const response = await page.goto('/');
 	expect(response?.headers()['vary']).toContain('Cookie');
 	const welcome = page.getByRole('dialog', { name: "Hi, I'm Aditya. Welcome to my world :)" });
-	const enter = welcome.getByRole('link', { name: 'Enter the room' });
-	await expect(page.locator('dialog:modal')).toHaveCount(1);
+	const enter = welcome.getByRole('link', { name: 'Explore the 3D room' });
+	await expect(page.locator('dialog[open][aria-labelledby="welcome-title"]')).toHaveCount(1);
 	await expect(enter).toBeFocused();
+	expect(await welcome.evaluate((element) => element.matches(':modal'))).toBe(false);
 	await expect(welcome).toHaveAccessibleDescription(
-		/somewhere in this room\. Walk around with WASD or the arrow keys/
+		/somewhere in this room\. Click the room to start, or use WASD or the arrow keys/
 	);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
 		"Hi, I'm Aditya. Welcome to my world :)"
@@ -33,8 +34,11 @@ test('the first visit loads the room behind the welcome, which entering reveals'
 	await expect(page.getByRole('button', { name: 'Room menu', exact: true })).toBeVisible();
 	await expect.poll(() => modeCookie(context)).toBe('world');
 	await page.goto('/');
+	const returning = page.getByRole('dialog', { name: 'Welcome back to my world :)' });
 	await expect(page.locator('canvas')).toHaveClass(/\bloaded\b/);
-	await expect(welcome).toHaveCount(0);
+	await expect(returning).toBeVisible();
+	await expect(returning.getByRole('link', { name: 'Explore the 3D room' })).toBeVisible();
+	await expect(returning.getByRole('link', { name: 'View portfolio' })).toBeVisible();
 });
 
 test('entering before the room is ready keeps the welcome up as its loading state', async ({
@@ -51,8 +55,9 @@ test('entering before the room is ready keeps the welcome up as its loading stat
 	await page.goto('/');
 	const welcome = page.getByRole('dialog', { name: /Welcome to my world/ });
 	// Wait for hydration to attach the Enter handler while the scene is still held.
-	await expect(page.locator('dialog:modal')).toHaveCount(1);
-	await welcome.getByRole('link', { name: 'Enter the room' }).click();
+	const enter = welcome.getByRole('link', { name: 'Explore the 3D room' });
+	await expect(enter).toBeFocused();
+	await enter.click();
 	await expect(welcome.getByRole('link', { name: 'Opening the room…' })).toBeVisible();
 	await expect(welcome.getByRole('status')).toHaveText('Opening the room…');
 	release();
@@ -68,12 +73,20 @@ test('the welcome explains touch controls where the joystick appears', async ({ 
 	});
 	try {
 		const page = await context.newPage();
-		await page.goto('/');
+		await page.goto('/?diagnostics=1');
 		const welcome = page.getByRole('dialog', { name: /Welcome to my world/ });
 		await expect(welcome).toHaveAccessibleDescription(
 			/somewhere in this room\. Tap the floor to walk around/
 		);
 		await expect(welcome.getByText(/WASD/)).toBeHidden();
+		const canvas = page.locator('canvas');
+		await expect(canvas).toHaveClass(/\bloaded\b/);
+		const point = await page.evaluate(() =>
+			Reflect.get(window, '__room').project([-0.65, 0, 1.65])
+		);
+		await page.touchscreen.tap(point.x, point.y);
+		await expect(welcome).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'View portfolio' })).toBeVisible();
 	} finally {
 		await context.close();
 	}
@@ -109,7 +122,7 @@ test('the welcome links to the index, which becomes the preferred view', async (
 	await page.goto('/');
 	await page
 		.getByRole('dialog', { name: /Welcome to my world/ })
-		.getByRole('link', { name: 'Or read it on paper' })
+		.getByRole('link', { name: 'View portfolio' })
 		.click();
 	await expect(page).toHaveURL(/\/index$/);
 	expect(await modeCookie(context)).toBe('index');
@@ -141,13 +154,12 @@ test('the index and the room switch set the preferred view', async ({ page, cont
 	await expect(page).toHaveURL(/\/world$/);
 	await expect.poll(() => modeCookie(context)).toBe('world');
 	await page.goto('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aditya Oberai’s room');
-	await expect(page.getByRole('dialog', { name: /Welcome to my world/ })).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back to my world :)');
 });
 
 test('Escape closes the welcome and saves the room preference', async ({ page, context }) => {
 	await page.goto('/');
-	await expect(page.locator('dialog:modal')).toHaveCount(1);
+	await expect(page.getByRole('link', { name: 'Explore the 3D room' })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog', { name: /Welcome to my world/ })).toHaveCount(0);
 	await expect(page).toHaveURL(/\/$/);
@@ -175,3 +187,30 @@ for (const mode of ['unset', 'index', 'world'] as const) {
 		}
 	});
 }
+
+test('clicking the visible room dismisses the welcome and starts walking on that click', async ({
+	page,
+	context
+}) => {
+	await page.goto('/?diagnostics=1');
+	const canvas = page.locator('canvas');
+	await expect(canvas).toHaveClass(/\bloaded\b/);
+	const welcome = page.getByRole('dialog', { name: /Welcome to my world/ });
+	const start = Number(await canvas.getAttribute('data-x'));
+	const point = await page.evaluate(() => Reflect.get(window, '__room').project([-0.65, 0, 1.65]));
+	await page.mouse.click(point.x, point.y);
+	await expect(welcome).toHaveCount(0);
+	await expect
+		.poll(async () => Number(await canvas.getAttribute('data-x')))
+		.toBeLessThan(start - 0.2);
+	await expect.poll(() => modeCookie(context)).toBe('world');
+	await page.reload();
+	await expect(page.getByRole('dialog', { name: 'Welcome back to my world :)' })).toBeVisible();
+	await expect(canvas).toHaveClass(/\bloaded\b/);
+	await page.keyboard.press('ArrowLeft');
+	await expect(page.getByRole('dialog', { name: 'Welcome back to my world :)' })).toHaveCount(0);
+	await expect(page.getByRole('navigation', { name: 'Explore another way' })).toBeVisible();
+	await page.getByRole('link', { name: 'View portfolio' }).click();
+	await expect(page).toHaveURL(/\/index$/);
+	await expect.poll(() => modeCookie(context)).toBe('index');
+});
