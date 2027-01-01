@@ -13,6 +13,12 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 1 January 2027 – Restore room content and refresh the share image
+
+- Recovered the 15-book shelf, the third Switch case (Pokémon Legends: Arceus), the Collectr link beneath the cards, and the private note attached to the door and the Contact page. The table-rotation commit on 28 December had inadvertently removed these changes; the rotated table and the current welcome, camera and Last Light remain intact.
+- Restored the original private-note endpoint and its privacy and browser tests. Confirmed that the existing Appwrite Notes table is enabled with create-only public permission. No note contents were accessed or submitted to production.
+- Regenerated the daytime room still and 1200 × 630 share image using the complete room, without seasonal decor; updated the OG image cache version.
+
 ## 1 January 2027 – Last Light ending
 
 - Kept the final Toronto photograph, then added a dedicated thank-you screen with the final score, a primary Back to room button and a secondary Play again action. Returning to the room restores keyboard focus and normal movement.
