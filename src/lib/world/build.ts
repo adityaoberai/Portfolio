@@ -869,8 +869,22 @@ export function buildCollection(lit: Batch, faces: Batch, cards: number) {
 				z -= thickness;
 				const middle = z + thickness / 2;
 				lit.box(spine, [-0.025, row(1) + height / 2, middle], [0.26, height, thickness]);
-				lit.box(band, [0.106, row(1) + height * 0.78, middle], [0.002, 0.03, thickness * 0.8]);
-				lit.box(band, [0.106, row(1) + height * 0.12, middle], [0.002, 0.012, thickness * 0.6]);
+				// The bands are printed on the spine, not solid parts. Use flat faces
+				// just above the book's front to keep the shelf within the triangle budget.
+				lit.add(
+					'plane',
+					band,
+					[0.107, row(1) + height * 0.78, middle],
+					[thickness * 0.8, 0.03, 1],
+					[0, Math.PI / 2, 0]
+				);
+				lit.add(
+					'plane',
+					band,
+					[0.107, row(1) + height * 0.12, middle],
+					[thickness * 0.6, 0.012, 1],
+					[0, Math.PI / 2, 0]
+				);
 				z -= gap;
 			}
 
@@ -1248,6 +1262,13 @@ export function buildDoorSlab(b: Batch) {
 	b.box('#9a6f4b', [0, (height + clearance) / 2, width / 2], [0.05, height - clearance, width]);
 	for (const y of [0.55, 1.5]) b.box('#a97c56', [0.028, y, 0.4], [0.01, 0.7, 0.55]);
 	b.add('sphere', '#c9a24a', [0.05, 1.02, 0.7], [0.035, 0.035, 0.035]);
+	// Tape and paper sit on the raised panel and swing with the door.
+	b.group([0.037, 1.5, width / 2], [0.1, Math.PI / 2, 0], () => {
+		b.add('plane', '#ffe679', [0, 0, 0], [0.34, 0.33, 1]);
+		b.add('plane', '#eed1a0', [0, 0.16, 0.002], [0.16, 0.06, 1], [0, 0, -0.16]);
+		for (const [i, length] of [0.18, 0.23, 0.13].entries())
+			b.add('plane', '#605439', [length / 2 - 0.115, 0.066 - i * 0.06, 0.002], [length, 0.016, 1]);
+	});
 }
 
 export function buildDecor(lit: Batch, flag: Batch) {
