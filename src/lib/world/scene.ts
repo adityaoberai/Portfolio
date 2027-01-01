@@ -519,9 +519,16 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	// Pictures: a batch of textured planes with one small texture, loaded after the
 	// room is up. Until it arrives, what sits behind shows instead: plain card faces
 	// on the shelf, a plain red flag.
-	function pictures(geometry: BufferGeometry, url: string) {
-		const material = own(new MeshLambertMaterial({ vertexColors: true }));
+	function pictures(geometry: BufferGeometry, url: string, interior = false) {
+		const material = own(
+			new MeshLambertMaterial({
+				vertexColors: !interior,
+				transparent: interior,
+				depthWrite: !interior
+			})
+		);
 		const mesh = new Mesh(geometry, material);
+		if (interior) mesh.layers.set(INTERIOR_LAYER);
 		mesh.visible = false;
 		roomRoot.add(mesh);
 		new TextureLoader().load(url, (texture) => {
@@ -539,6 +546,17 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	for (const cover of geometry.covers) pictures(cover.geometry, cover.url);
 	pictures(geometry.flag, FLAG.texture);
 	for (const print of geometry.prints) pictures(print.geometry, printSrc(print.id));
+
+	// Handwritten Easter eggs on the two cutaway walls. The same interior
+	// layer is rendered by both the viewfinder and the shutter.
+	const wallNote = keep(new PlaneGeometry(2.35, (2.35 * 900) / 1536));
+	wallNote.rotateY(Math.PI);
+	wallNote.translate((ROOM.minX + ROOM.maxX) / 2, ROOM.wallHeight / 2, ROOM.maxZ - 0.006);
+	pictures(wallNote, '/room/wall-note.webp', true);
+	const curiosityNote = keep(new PlaneGeometry(2.35, (2.35 * 900) / 1536));
+	curiosityNote.rotateY(-Math.PI / 2);
+	curiosityNote.translate(ROOM.maxX - 0.006, ROOM.wallHeight / 2, (ROOM.minZ + ROOM.maxZ) / 2);
+	pictures(curiosityNote, '/room/wall-note-curiosity.webp', true);
 
 	// The door swings open while its station is focused.
 	const door = new Group();

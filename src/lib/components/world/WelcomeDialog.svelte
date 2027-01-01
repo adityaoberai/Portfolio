@@ -6,47 +6,34 @@
 	// The room loads behind the welcome, so the welcome is also its loading screen.
 	let {
 		status,
+		returning,
 		ondone
 	}: {
 		status: 'loading' | 'ready' | 'error';
+		returning: boolean;
 		ondone: (station?: StationId) => void;
 	} = $props();
 
 	const places = room.welcome.places.flatMap((id) => stationById[id] ?? []);
 
-	let dialog: HTMLDialogElement;
+	let primary: HTMLAnchorElement;
 	let entering = $state(false);
 	let target: StationId | undefined;
-	let saved = false;
 
 	onMount(() => {
-		// The server renders the open dialog. Upgrade it to a native modal for keyboard focus.
-		dialog.close();
-		dialog.showModal();
+		// Keep a clear keyboard starting point without making the visible room inert.
+		primary.focus({ preventScroll: true });
 	});
-
-	// Stay in the loaded room and save it as the visitor's view, as the /world link would.
-	function save() {
-		if (saved) return;
-		saved = true;
-		void fetch('/mode', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify('world'),
-			keepalive: true
-		}).catch(() => {});
-	}
 
 	function enter(station?: StationId) {
 		if (entering) return;
-		save();
 		target = station;
 		entering = true;
 	}
 
 	// An early entry waits here until the room can be used or has failed.
 	$effect(() => {
-		if (entering && status !== 'loading' && dialog.open) dialog.close();
+		if (entering && status !== 'loading') ondone(target);
 	});
 
 	function follow(event: MouseEvent, station?: StationId) {
@@ -56,43 +43,33 @@
 		event.preventDefault();
 		enter(station);
 	}
-
-	function cancel(event: Event) {
-		event.preventDefault();
-		enter();
-	}
-
-	function closed() {
-		// The hydration upgrade closes and reopens the dialog, and leaving the page removes it.
-		if (dialog.open || !dialog.isConnected) return;
-		save();
-		ondone(target);
-	}
 </script>
 
-<div class="shade" aria-hidden="true"></div>
-<dialog
-	bind:this={dialog}
-	open
-	aria-labelledby="welcome-title"
-	aria-describedby="welcome-how"
-	oncancel={cancel}
-	onclose={closed}
->
-	<h1 id="welcome-title">{room.title}</h1>
+<dialog open aria-labelledby="welcome-title" aria-describedby="welcome-how">
+	<button class="dismiss" aria-label="Dismiss welcome and explore the room" onclick={() => ondone()}
+		>×</button
+	>
+	<h1 id="welcome-title">{returning ? 'Welcome back to my world :)' : room.title}</h1>
 	<p id="welcome-how" class="how">
-		<span class="lead">{room.welcome.lead}</span>
+		<span class="lead">{returning ? 'Make yourself at home again.' : room.welcome.lead}</span>
 		<span class="keys">{room.welcome.keys}</span><span class="touch">{room.welcome.touch}</span>
 	</p>
 	<div data-sveltekit-preload-data="false">
-		<a
-			class="btn-primary enter"
-			href="/world"
-			aria-disabled={entering || undefined}
-			onclick={(event) => follow(event)}
-			>{#if entering}{room.loading.title}{:else}Enter the room <span aria-hidden="true">→</span
-				>{/if}</a
-		>
+		<div class="choices">
+			<a
+				class="btn-primary enter"
+				href="/world"
+				bind:this={primary}
+				aria-disabled={entering || undefined}
+				onclick={(event) => follow(event)}
+				>{#if entering}{room.loading.title}{:else}Explore the 3D room <span aria-hidden="true"
+						>→</span
+					>{/if}</a
+			>
+			<a class="portfolio" href="/index" data-sveltekit-replacestate
+				>{room.welcome.paper} <span aria-hidden="true">→</span></a
+			>
+		</div>
 		<nav class="places" aria-labelledby="welcome-places">
 			<p id="welcome-places">{room.welcome.placesLabel}</p>
 			<ul>
@@ -107,9 +84,6 @@
 				{/each}
 			</ul>
 		</nav>
-		<p class="paper">
-			<a class="prose-link" href="/index" data-sveltekit-replacestate>{room.welcome.paper}</a>
-		</p>
 	</div>
 	<p class="sr-only" role="status">
 		{entering && status === 'loading' ? room.loading.title : ''}
@@ -117,21 +91,15 @@
 </dialog>
 
 <style>
-	.shade {
-		position: fixed;
-		z-index: 10;
-		inset: 0;
-		background: linear-gradient(0deg, #23372620, transparent 60%);
-	}
 	dialog {
 		position: fixed;
 		z-index: 11;
-		inset: 0 auto 0 max(24px, 3vw);
+		inset: 0 auto 0 var(--welcome-left, 24px);
 		margin: auto 0;
-		width: min(370px, 36vw);
+		width: var(--welcome-width, 350px);
 		height: fit-content;
 		max-height: calc(100dvh - 32px);
-		padding: 22px;
+		padding: 24px;
 		overflow: auto;
 		border: 1px solid var(--color-hairline-strong);
 		border-radius: 18px;
@@ -139,10 +107,22 @@
 		color: var(--color-ink);
 		box-shadow: 0 10px 38px #2337241a;
 	}
-	dialog::backdrop {
-		background: transparent;
+	.dismiss {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		font: 1.45rem var(--font-ui);
+		color: var(--color-accent);
+		cursor: pointer;
+	}
+	.dismiss:hover {
+		background: #e8e9df;
 	}
 	h1 {
+		padding-right: 20px;
 		font-size: clamp(1.45rem, 2vw, 1.8rem);
 		font-weight: 500;
 		line-height: 1.1;
@@ -159,14 +139,31 @@
 	}
 	.enter,
 	.places a,
-	.paper a {
+	.portfolio {
 		display: inline-flex;
 		min-height: 44px;
 		align-items: center;
 	}
-	.enter {
-		margin-top: 14px;
+	.choices {
+		display: grid;
+		gap: 8px;
+		margin-top: 16px;
+	}
+	.enter,
+	.portfolio {
+		justify-content: center;
+		gap: 8px;
+		text-align: center;
 		font: 500 var(--type-ui) / 1.4 var(--font-ui);
+	}
+	.portfolio {
+		padding: 8px 12px;
+		border: 1px solid var(--color-hairline-strong);
+		border-radius: 8px;
+		color: var(--color-accent);
+	}
+	.portfolio:hover {
+		background: #edece3;
 	}
 	.places {
 		padding-top: 12px;
@@ -193,9 +190,6 @@
 	}
 	.places a:hover {
 		text-decoration-thickness: 2px;
-	}
-	.paper {
-		font: var(--type-caption) / 1.4 var(--font-ui);
 	}
 	a[aria-disabled='true'] {
 		cursor: progress;
@@ -226,23 +220,16 @@
 			line-height: 1.35;
 			margin-top: 6px;
 		}
-		dialog > div {
-			display: flex;
-			align-items: center;
-			flex-wrap: wrap;
-			gap: 0 12px;
+		.choices {
+			grid-template-columns: 1fr 1fr;
 			margin-top: 10px;
 		}
-		.enter {
-			margin-top: 0;
-			padding: 8px 12px;
-			font-size: 0.92rem;
-		}
-		.paper {
+		.enter,
+		.portfolio {
+			padding: 8px 6px;
 			font-size: 0.88rem;
 		}
 		.places {
-			order: 3;
 			width: 100%;
 			margin-top: 10px;
 			padding-top: 6px;
@@ -268,7 +255,7 @@
 			padding: 12px;
 		}
 		.enter,
-		.paper,
+		.portfolio,
 		.places a {
 			font-size: 0.8125rem;
 		}

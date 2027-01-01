@@ -23,6 +23,6 @@
 {#if data.mode === 'index'}
 	<IndexView />
 {:else}
-	<!-- Without a saved view, the room loads behind the welcome. -->
-	<WorldView welcome={data.mode === null} />
+	<!-- Every homepage arrival in room mode gets a welcome; explicit station links bypass it. -->
+	<WorldView welcome returning={data.mode === 'world'} />
 {/if}

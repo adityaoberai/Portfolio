@@ -1,6 +1,10 @@
 # Dependency maintenance
 
-Last reviewed: 5 December 2026, using a clean npm cache and `package-lock.json`.
+Last reviewed: 1 January 2027, using a clean npm cache and `package-lock.json`.
+
+## 1 January 2027 updates
+
+CI's dependency audit reported new advisories affecting minimatch, its glob-matching dependency, js-yaml, and ws. The lockfile now uses minimatch 11.0.33, @isaacs/nonrecursive-glob-match 1.1.15, brace-expansion 5.1.6 (required by minimatch), js-yaml 4.3.3, and ws 8.23.4. All updates stay within the existing dependency ranges; no overrides or audit exceptions are needed.
 
 ## 5 December updates
 

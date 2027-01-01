@@ -21,7 +21,7 @@
 				to: inRoom ? 'index' : 'world'
 			})}
 	>
-		{inRoom ? 'See it on paper' : 'Step into my room'}<span aria-hidden="true">↗</span>
+		{inRoom ? 'View portfolio' : 'Step into my room'}<span aria-hidden="true">→</span>
 	</a>
 </nav>
 

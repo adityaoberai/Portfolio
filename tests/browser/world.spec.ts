@@ -1096,7 +1096,7 @@ test('context loss exposes the fallback without losing the Index switch', async 
 	await expect(page.getByRole('heading', { name: 'The room couldn’t open here.' })).toBeVisible();
 	await page
 		.getByRole('navigation', { name: 'Explore another way' })
-		.getByRole('link', { name: 'See it on paper' })
+		.getByRole('link', { name: 'View portfolio' })
 		.click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('bring people together');
 });
@@ -1178,9 +1178,9 @@ test('arriving focuses the room, so the keyboard works without a click', async (
 	await expect(canvas).toBeFocused();
 	await expect(canvas).not.toHaveAttribute('data-x', next!);
 	// Focused controls keep focus; Tab still leaves the room.
-	await page.getByRole('link', { name: 'See it on paper', exact: false }).focus();
+	await page.getByRole('link', { name: 'View portfolio', exact: false }).focus();
 	await page.keyboard.press('d');
-	await expect(page.getByRole('link', { name: 'See it on paper', exact: false })).toBeFocused();
+	await expect(page.getByRole('link', { name: 'View portfolio', exact: false })).toBeFocused();
 });
 
 test('arrival never steals focus from a deep-linked station or other pages', async ({

@@ -69,7 +69,7 @@ for (const width of [320, 390, 430]) {
 		const menu = page.locator('#room-menu');
 		await expect(menu).toBeVisible();
 		expect((await menu.boundingBox())!.height).toBeCloseTo(844, 0);
-		await expect(menu.getByRole('link', { name: 'See it on paper', exact: true })).toBeVisible();
+		await expect(menu.getByRole('link', { name: 'View portfolio', exact: true })).toBeVisible();
 		const destinations = menu.getByRole('navigation', { name: 'In the room', exact: true });
 		await expect(destinations.getByRole('link')).toHaveCount(8);
 		for (const link of await destinations.getByRole('link').all())

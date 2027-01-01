@@ -103,7 +103,7 @@ test('the welcome introduces the portfolio and leads to the index without JavaSc
 		await expect(welcome).toContainText("Hi, I'm Aditya.");
 		await expect(page).toHaveTitle('Aditya Oberai · Developer Relations Lead at Appwrite');
 		await expect(welcome).not.toHaveAttribute('aria-modal', 'true');
-		await expect(welcome.getByRole('link', { name: 'Enter the room' })).toHaveAttribute(
+		await expect(welcome.getByRole('link', { name: 'Explore the 3D room' })).toHaveAttribute(
 			'href',
 			'/world'
 		);
@@ -111,7 +111,7 @@ test('the welcome introduces the portfolio and leads to the index without JavaSc
 			'href',
 			'/world#notebook'
 		);
-		await welcome.getByRole('link', { name: 'Or read it on paper' }).click();
+		await welcome.getByRole('link', { name: 'View portfolio' }).click();
 		await expect(page).toHaveURL(/\/index$/);
 		await expect(page.locator('main a[href="/about"]')).toBeVisible();
 		await page.goto('/');
