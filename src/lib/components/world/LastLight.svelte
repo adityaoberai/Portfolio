@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import {
 		begin,
 		draw,
@@ -15,14 +15,15 @@
 	let canvas: HTMLCanvasElement;
 	let ctx: CanvasRenderingContext2D;
 	let level = $state(0);
-	let mode = $state<'ready' | 'playing' | 'paused' | 'photo' | 'over'>('ready');
+	let mode = $state<'ready' | 'playing' | 'paused' | 'photo' | 'complete' | 'over'>('ready');
+	let backToRoom = $state<HTMLButtonElement>();
 	let score = $state(0);
 	let lives = $state(MAX_LIVES);
 	let frames = $state(0);
 	let recovering = $state(false);
 	const frameCount = $derived(Math.floor(walks[level].roofs.length / 2));
 	const finalWalk = $derived(level === walks.length - 1);
-	const ended = $derived(mode === 'photo' || mode === 'over');
+	const ended = $derived(mode === 'photo' || mode === 'complete' || mode === 'over');
 	let run = begin(0);
 	let frame = 0;
 	let last = 0;
@@ -62,8 +63,13 @@
 	}
 	function play() {
 		if (mode === 'playing') return;
+		if (mode === 'photo' && finalWalk) {
+			mode = 'complete';
+			void tick().then(() => backToRoom?.focus({ preventScroll: true }));
+			return;
+		}
 		if (ended) {
-			const restart = mode === 'over' || finalWalk;
+			const restart = mode === 'over' || mode === 'complete';
 			level = restart ? 0 : level + 1;
 			run = restart ? begin(0) : begin(level, score, lives);
 			score = run.score;
@@ -107,15 +113,20 @@
 			return;
 		}
 		if (e.code === 'Enter' && e.target === dialog) {
-			if (!e.repeat) play();
+			if (!e.repeat) {
+				if (mode === 'complete') exitGame();
+				else play();
+			}
 			return;
 		}
 		if (!(e.code in keys)) return;
 		if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
 		e.preventDefault();
 		if (e.repeat) return;
-		if (ended && e.code === 'Space') play();
-		else press(e.code, keys[e.code]);
+		if (ended && e.code === 'Space') {
+			if (mode === 'complete') exitGame();
+			else play();
+		} else press(e.code, keys[e.code]);
 	}
 	onMount(() => {
 		dialog.showModal();
@@ -168,12 +179,20 @@
 				<section class="reward" aria-live="polite">
 					<img src={printSrc(walks[level].photo)} alt={walks[level].caption} />
 					<div>
-						<small
-							>{finalWalk ? 'WALKS COMPLETE' : 'PHOTO ' + (level + 1) + ' / ' + walks.length}</small
-						>
+						<small>PHOTO {level + 1} / {walks.length}</small>
 						<h2>{walks[level].caption}</h2>
 						<div class="tally">{score} pts · {frames}/{frameCount} frames</div>
-						<button onclick={play}>{finalWalk ? 'Play again' : 'Next walk →'}</button>
+						<button onclick={play}>{finalWalk ? 'Finish →' : 'Next walk →'}</button>
+					</div>
+				</section>
+			{:else if mode === 'complete'}
+				<section class="title completion" aria-live="polite">
+					<small>ALL {walks.length} WALKS COMPLETE</small>
+					<h2>Thank you for playing!</h2>
+					<div class="final-score">Final score: {score} pts</div>
+					<div class="finish-actions">
+						<button bind:this={backToRoom} onclick={exitGame}>Back to room</button>
+						<button class="replay" onclick={play}>Play again</button>
 					</div>
 				</section>
 			{:else if mode === 'over'}
@@ -209,34 +228,36 @@
 			<i></i><span class="home"></span>
 		</div>
 	</div>
-	<footer>
-		{#each controls as [symbol, label, dir] (label)}
-			<button
-				aria-label={label}
-				disabled={ended}
-				onpointerdown={(e) => {
-					e.preventDefault();
-					e.currentTarget.setPointerCapture(e.pointerId);
-					press(String(e.pointerId), dir);
-				}}
-				onlostpointercapture={(e) => held.delete(String(e.pointerId))}
-				onclick={(e) => {
-					if (e.detail === 0) press(label, dir);
-				}}
-				onblur={() => held.delete(label)}
-				onkeyup={() => held.delete(label)}>{symbol}{dir === 0 ? ' · Jump' : ''}</button
-			>
-		{/each}
-	</footer>
-	<p>
-		{#if mode === 'photo'}{frames === frameCount
-				? 'All frames collected. ' + (lives === MAX_LIVES ? 'Full lives!' : 'One life restored!')
-				: 'Collect every frame in a walk to recover a life.'}
-		{:else if mode === 'over'}You finished {level} of {walks.length} walks.
-		{:else if mode === 'playing' && level >= 3}Time your jumps on the moving yellow platforms.
-		{:else}Reach the camera for {WALK_POINTS} pts. Each gold frame adds {FRAME_POINTS}.{/if}
-	</p>
-	<p class="keys">← → to move · Space to jump · P to pause</p>
+	{#if mode !== 'complete'}
+		<footer>
+			{#each controls as [symbol, label, dir] (label)}
+				<button
+					aria-label={label}
+					disabled={ended}
+					onpointerdown={(e) => {
+						e.preventDefault();
+						e.currentTarget.setPointerCapture(e.pointerId);
+						press(String(e.pointerId), dir);
+					}}
+					onlostpointercapture={(e) => held.delete(String(e.pointerId))}
+					onclick={(e) => {
+						if (e.detail === 0) press(label, dir);
+					}}
+					onblur={() => held.delete(label)}
+					onkeyup={() => held.delete(label)}>{symbol}{dir === 0 ? ' · Jump' : ''}</button
+				>
+			{/each}
+		</footer>
+		<p>
+			{#if mode === 'photo'}{frames === frameCount
+					? 'All frames collected. ' + (lives === MAX_LIVES ? 'Full lives!' : 'One life restored!')
+					: 'Collect every frame in a walk to recover a life.'}
+			{:else if mode === 'over'}You finished {level} of {walks.length} walks.
+			{:else if mode === 'playing' && level >= 3}Time your jumps on the moving yellow platforms.
+			{:else}Reach the camera for {WALK_POINTS} pts. Each gold frame adds {FRAME_POINTS}.{/if}
+		</p>
+		<p class="keys">← → to move · Space to jump · P to pause</p>
+	{/if}
 </dialog>
 
 <style>
@@ -479,6 +500,35 @@
 		box-shadow: 0 4px #a24b39;
 		min-height: clamp(40px, 8cqw, 50px);
 		font-size: clamp(14px, 3.1cqw, 21px);
+	}
+	.completion {
+		background: linear-gradient(180deg, #241d3ad9, #191632ef);
+		gap: 2.5cqw;
+		padding: 4cqw;
+	}
+	.completion h2 {
+		font-size: 9cqw;
+		line-height: 1.04;
+	}
+	.final-score {
+		color: #ffdd8c;
+		font: 600 3.5cqw/1.4 monospace;
+	}
+	.finish-actions {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 2.5cqw;
+		margin-top: 1cqw;
+	}
+	.finish-actions button {
+		padding-inline: 3.5cqw;
+		white-space: nowrap;
+	}
+	.finish-actions .replay {
+		background: #ffffff18;
+		color: #fff6da;
+		box-shadow: none;
 	}
 	.reward {
 		background: #232137;
