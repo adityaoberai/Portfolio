@@ -28,7 +28,8 @@ import {
 	SIDE_TABLE,
 	START,
 	STATIONS,
-	WALKABLE
+	WALKABLE,
+	WALL_PRINTS
 } from '../src/lib/world/layout.ts';
 
 test('every piece of furniture is solid, including the chairs and the floor lamp', () => {
@@ -198,6 +199,20 @@ test('the mirror and its floor marker share the gap between the shelf and cabine
 	assert.equal(approach.x, MIRROR.x);
 	assert.ok(Math.abs(MIRROR.x - left - (right - MIRROR.x)) < 1e-6);
 	assert.ok(MIRROR.x - left - FOOTPRINTS.mirror.halfZ >= 0.2);
+});
+
+test('the camera cabinet photographs have breathing room from the corner and nearby frame', () => {
+	const back = WALL_PRINTS.filter((print) => print.angle === 0 && print.center[0] > 0).sort(
+		(a, b) => a.center[0] - b.center[0]
+	);
+	const [mirror, toronto, market] = back;
+	assert.ok(ROOM.maxX - (market.center[0] + market.size[0] / 2) >= 0.15);
+	assert.ok(
+		toronto.center[0] - toronto.size[0] / 2 - (mirror.center[0] + mirror.size[0] / 2) >= 0.12
+	);
+	assert.ok(
+		market.center[0] - market.size[0] / 2 - (toronto.center[0] + toronto.size[0] / 2) >= 0.08
+	);
 });
 
 test('standing at the mirror, the character shows in the glass', async () => {

@@ -329,47 +329,51 @@ test('the window follows Bengaluru weather, honors manual changes and recovers o
 	await expect(button(page, 'Rain sounds · Off')).toBeVisible();
 });
 
-test('the hidden handwritten wall note appears in the viewfinder and the captured photo', async ({
-	page
-}) => {
-	// Face the otherwise cutaway front wall with the standard zoom lens.
-	await page.addInitScript(() =>
-		sessionStorage.setItem('room-visit', JSON.stringify({ yaw: 2.155, pitch: 0.02, zoom: 23 }))
-	);
-	const texture = page.waitForResponse((response) =>
-		response.url().endsWith('/room/wall-note.webp')
-	);
-	await page.goto('/world?diagnostics=1#camera');
-	expect((await texture).ok()).toBe(true);
-	await page.evaluate(() =>
-		Reflect.get(window, '__room').setDebugOverrides({
-			holiday: 'none',
-			weather: 'clear',
-			lighting: 'day'
-		})
-	);
-	await button(page, 'Take a photo in the room').tap();
-	const finder = page.getByRole('dialog', { name: 'Camera viewfinder' });
-	// This crop is entirely plaster in the camera pose above. The dark ink
-	// should occupy a measurable portion of it, regardless of render resolution.
-	async function inkFraction(capture: boolean) {
-		return finder.locator(capture ? 'img' : 'canvas').evaluate((element) => {
-			const canvas = document.createElement('canvas');
-			canvas.width = 360;
-			canvas.height = 240;
-			const context = canvas.getContext('2d')!;
-			context.drawImage(element as HTMLImageElement | HTMLCanvasElement, 0, 0, 360, 240);
-			const pixels = context.getImageData(104, 67, 115, 96).data;
-			const lightness = [];
-			for (let i = 0; i < pixels.length; i += 4)
-				lightness.push((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3);
-			const sorted = lightness.slice().sort((a, b) => a - b);
-			const plaster = sorted[Math.floor(sorted.length * 0.9)];
-			return lightness.filter((value) => value < plaster * 0.65).length / lightness.length;
-		});
-	}
-	await expect.poll(() => inkFraction(false)).toBeGreaterThan(0.02);
-	await button(page, 'Take photo').tap();
-	await expect(finder.getByRole('img')).toHaveJSProperty('naturalWidth', 1440);
-	await expect.poll(() => inkFraction(true)).toBeGreaterThan(0.02);
-});
+for (const { wall, yaw, asset } of [
+	{ wall: 'front', yaw: 2.436, asset: 'wall-note.webp' },
+	{ wall: 'right', yaw: -0.99, asset: 'wall-note-curiosity.webp' }
+]) {
+	test(`the hidden handwritten note on the ${wall} wall appears in the viewfinder and captured photo`, async ({
+		page
+	}) => {
+		// Face each otherwise cutaway wall with the standard zoom lens.
+		await page.addInitScript(
+			(yaw) => sessionStorage.setItem('room-visit', JSON.stringify({ yaw, pitch: 0.02, zoom: 23 })),
+			yaw
+		);
+		const texture = page.waitForResponse((response) => response.url().endsWith('/room/' + asset));
+		await page.goto('/world?diagnostics=1#camera');
+		expect((await texture).ok()).toBe(true);
+		await page.evaluate(() =>
+			Reflect.get(window, '__room').setDebugOverrides({
+				holiday: 'none',
+				weather: 'clear',
+				lighting: 'day'
+			})
+		);
+		await button(page, 'Take a photo in the room').tap();
+		const finder = page.getByRole('dialog', { name: 'Camera viewfinder' });
+		// This crop is entirely plaster in the camera pose above. The dark ink
+		// should occupy a measurable portion of it, regardless of render resolution.
+		async function inkFraction(capture: boolean) {
+			return finder.locator(capture ? 'img' : 'canvas').evaluate((element) => {
+				const canvas = document.createElement('canvas');
+				canvas.width = 360;
+				canvas.height = 240;
+				const context = canvas.getContext('2d')!;
+				context.drawImage(element as HTMLImageElement | HTMLCanvasElement, 0, 0, 360, 240);
+				const pixels = context.getImageData(104, 67, 115, 96).data;
+				const lightness = [];
+				for (let i = 0; i < pixels.length; i += 4)
+					lightness.push((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3);
+				const sorted = lightness.slice().sort((a, b) => a - b);
+				const plaster = sorted[Math.floor(sorted.length * 0.9)];
+				return lightness.filter((value) => value < plaster * 0.65).length / lightness.length;
+			});
+		}
+		await expect.poll(() => inkFraction(false)).toBeGreaterThan(0.02);
+		await button(page, 'Take photo').tap();
+		await expect(finder.getByRole('img')).toHaveJSProperty('naturalWidth', 1440);
+		await expect.poll(() => inkFraction(true)).toBeGreaterThan(0.02);
+	});
+}

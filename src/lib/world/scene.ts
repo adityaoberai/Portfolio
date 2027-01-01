@@ -547,12 +547,16 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	pictures(geometry.flag, FLAG.texture);
 	for (const print of geometry.prints) pictures(print.geometry, printSrc(print.id));
 
-	// A handwritten thank-you on the inside of the cutaway front wall. The same
-	// interior layer is rendered by both the viewfinder and the shutter.
-	const wallNote = keep(new PlaneGeometry(3.1, (3.1 * 900) / 1536));
+	// Handwritten Easter eggs on the two cutaway walls. The same interior
+	// layer is rendered by both the viewfinder and the shutter.
+	const wallNote = keep(new PlaneGeometry(2.35, (2.35 * 900) / 1536));
 	wallNote.rotateY(Math.PI);
-	wallNote.translate(-1.2, 1.63, ROOM.maxZ - 0.006);
+	wallNote.translate((ROOM.minX + ROOM.maxX) / 2, ROOM.wallHeight / 2, ROOM.maxZ - 0.006);
 	pictures(wallNote, '/room/wall-note.webp', true);
+	const curiosityNote = keep(new PlaneGeometry(2.35, (2.35 * 900) / 1536));
+	curiosityNote.rotateY(-Math.PI / 2);
+	curiosityNote.translate(ROOM.maxX - 0.006, ROOM.wallHeight / 2, (ROOM.minZ + ROOM.maxZ) / 2);
+	pictures(curiosityNote, '/room/wall-note-curiosity.webp', true);
 
 	// The door swings open while its station is focused.
 	const door = new Group();

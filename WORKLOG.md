@@ -13,6 +13,10 @@
 - Appwrite Analytics replaces Google Analytics and runs only on the two production hostnames, respecting Do Not Track.
 - Node 24 is the development and CI default. The minimum supported version is 22.18.
 
+## 1 January 2027 – Camera-only wall notes
+
+- Centered both handwritten Easter eggs on their cutaway walls, including a new note on the right wall. Both are visible only through the in-room camera and its photographs. Moved the two prints above the photography cabinet together away from the corner, keeping the print, frame and picking geometry aligned.
+
 ## 18 December 2026 – Switch cases and desk lighting
 
 - Replaced the standalone PC edition of Assassin’s Creed II with Assassin’s Creed: The Ezio Collection for Switch. Both Switch covers face out on the right. Verified the full cover and reverse in a 390 px mobile viewport.
