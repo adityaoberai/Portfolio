@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { FINDER_FRAME, MIRROR } from '../../src/lib/world/layout';
 
 test.use({
 	viewport: { width: 390, height: 844 },
@@ -62,6 +63,99 @@ test('compose with both lenses, download and pin a local photo across visits in 
 	expect((await pin.getAttribute('src')) === shot).toBe(true);
 	await button(page, 'Unpin').tap();
 	await expect(pin).toHaveCount(0);
+});
+
+test('photography excludes the character from both the viewfinder and the shutter', async ({
+	page
+}) => {
+	await page.goto('/world?diagnostics=1#camera');
+	await expect(page.locator('canvas.loaded')).toBeVisible();
+	await page.evaluate(() =>
+		Reflect.get(window, '__room').setDebugOverrides({
+			holiday: 'none',
+			weather: 'clear',
+			lighting: 'day'
+		})
+	);
+	const result = await page.evaluate((frameScale) => {
+		const room = Reflect.get(window, '__room');
+		const saved = room.snapshot();
+		const canvas = document.createElement('canvas');
+		const composition = { mm: 18, yaw: 0.88, pitch: -0.22 };
+		function render(frameScale: number, width: number, height: number) {
+			canvas.width = width;
+			canvas.height = height;
+			room.compose(canvas, { ...composition, frameScale });
+			return canvas.toDataURL();
+		}
+		try {
+			// First put the character directly in front of the lens, then behind it.
+			room.restore({ x: 0.15, z: 0.25, heading: Math.PI });
+			const preview = render(frameScale, 720, 480);
+			const photo = render(1, 1440, 960);
+			room.restore({ x: 1.5, z: 2.2, heading: 0 });
+			return {
+				samePreview: preview === render(frameScale, 720, 480),
+				samePhoto: photo === render(1, 1440, 960)
+			};
+		} finally {
+			room.restore(saved);
+			room.putAway();
+		}
+	}, FINDER_FRAME);
+	expect(result).toEqual({ samePreview: true, samePhoto: true });
+});
+
+test('photography can show the character in the mirror but not outside the glass', async ({
+	page
+}) => {
+	await page.goto('/world?diagnostics=1#camera');
+	await expect(page.locator('canvas.loaded')).toBeVisible();
+	const changes = await page.evaluate(
+		async (mirror) => {
+			const room = Reflect.get(window, '__room');
+			room.setDebugOverrides({ holiday: 'none', weather: 'clear', lighting: 'day' });
+			const saved = room.snapshot();
+			const canvas = document.createElement('canvas');
+			canvas.width = 360;
+			canvas.height = 240;
+			const ctx = canvas.getContext('2d')!;
+			async function render(pose: { x: number; z: number; heading: number }) {
+				room.restore(pose);
+				// Let the overview update its mirror texture before taking the photo.
+				await new Promise<void>((resolve) =>
+					requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+				);
+				room.compose(canvas, { mm: 45, yaw: -0.025, pitch: -0.14, frameScale: 1 });
+				return {
+					glass: ctx.getImageData(140, 40, 80, 160).data,
+					left: ctx.getImageData(0, 0, 100, 240).data,
+					right: ctx.getImageData(250, 0, 110, 240).data
+				};
+			}
+			function difference(a: Uint8ClampedArray, b: Uint8ClampedArray) {
+				let total = 0;
+				for (let i = 0; i < a.length; i++) total += Math.abs(a[i] - b[i]);
+				return total / a.length;
+			}
+			try {
+				const reflected = await render({ x: mirror.x, z: mirror.z + 0.84, heading: Math.PI });
+				const empty = await render({ x: -0.6, z: 1.8, heading: 0 });
+				return {
+					glass: difference(reflected.glass, empty.glass),
+					left: difference(reflected.left, empty.left),
+					right: difference(reflected.right, empty.right)
+				};
+			} finally {
+				room.restore(saved);
+				room.putAway();
+			}
+		},
+		{ x: MIRROR.x, z: MIRROR.z }
+	);
+	expect(changes.glass).toBeGreaterThan(5);
+	expect(changes.left).toBeLessThan(1);
+	expect(changes.right).toBeLessThan(1);
 });
 
 test('the desk remembers pages and projects and the window only plays audio on request', async ({

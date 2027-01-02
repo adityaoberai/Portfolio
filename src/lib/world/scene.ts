@@ -1,4 +1,11 @@
-import { INTERIOR_LAYER, mountPrint, viewfinder, type Composition } from './camera';
+import {
+	CHARACTER_LAYER,
+	INTERIOR_LAYER,
+	OVERVIEW_ONLY_LAYER,
+	mountPrint,
+	viewfinder,
+	type Composition
+} from './camera';
 import { rainTexture } from './weather';
 import { diwaliFireworksTexture } from './fireworks';
 import { focusViewport, type PanelBounds } from './viewport';
@@ -185,6 +192,8 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const roomRoot = new Group();
 	scene.add(roomRoot);
 	const camera = new OrthographicCamera(-6, 6, 5, -5, 0.1, 80);
+	camera.layers.enable(CHARACTER_LAYER);
+	camera.layers.enable(OVERVIEW_ONLY_LAYER);
 	const hemisphere = new HemisphereLight('#e6efff', '#d8b69c', 2.5);
 	scene.add(hemisphere);
 	const sun = new DirectionalLight('#ffe7bd', 2.2);
@@ -636,6 +645,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	character.add(body);
 	const footShadow = contact(1.18, 0.84, 0.78);
 	footShadow.position.set(0, RUG.top + 0.006, 0);
+	footShadow.layers.set(OVERVIEW_ONLY_LAYER);
 	characterPlacement.add(footShadow);
 	const sleeveBatch = new Batch();
 	buildArm(sleeveBatch);
@@ -675,9 +685,9 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	// The character's reflection in the mirror: a second camera looks along the
 	// reflected view direction and renders only the character (layer 1) into a
 	// small texture, laid over the glass. The rest of the room isn't reflected.
-	const REFLECTED = 1;
-	for (const object of [hemisphere, sun, body, head, ...legs, ...arms])
-		object.layers.enable(REFLECTED);
+	// Put all avatar meshes exclusively on this layer, not the shared room layer.
+	character.traverse((object) => object.layers.set(CHARACTER_LAYER));
+	for (const light of [hemisphere, sun]) light.layers.enable(CHARACTER_LAYER);
 	const { glass } = MIRROR;
 	const mirror = new Group();
 	const mirrorPlacement = new Group();
@@ -725,7 +735,7 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 	const normal = new Vector3(1, 0, 0).transformDirection(mirror.matrixWorld);
 	const glassCentre = reflection.getWorldPosition(new Vector3());
 	const mirrorCamera = new OrthographicCamera();
-	mirrorCamera.layers.set(REFLECTED);
+	mirrorCamera.layers.set(CHARACTER_LAYER);
 	mirrorCamera.up.set(0, 1, 0).transformDirection(mirror.matrixWorld);
 	// Frame the glass exactly: its corners as the mirror camera sees them give the
 	// frustum, and where each corner falls in it is that corner's texture coordinate.
@@ -1560,13 +1570,9 @@ export function createRoom(canvas: HTMLCanvasElement, options: Options) {
 		compose(canvas: HTMLCanvasElement, composition: Composition) {
 			if (disposed) throw new Error('Room closed');
 			finder ??= viewfinder(renderer, scene, lowQuality);
-			const mirrored = reflection.visible;
-			reflection.visible = false;
-			try {
-				finder.draw(canvas, composition);
-			} finally {
-				reflection.visible = mirrored;
-			}
+			// The perspective camera excludes the photographer's geometry, while
+			// the mirror's separate texture remains part of the shared room.
+			finder.draw(canvas, composition);
 		},
 		putAway() {
 			finder?.dispose();
