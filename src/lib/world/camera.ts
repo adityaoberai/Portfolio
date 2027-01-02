@@ -13,8 +13,12 @@ export interface Composition {
 	frameScale: number;
 }
 
-// The overview uses layer 0. The mirror isolates the character on layer 1.
+// The viewfinder sees the shared room (layer 0) and the cutaway walls, but
+// never the photographer or their contact shadow. The mirror sees the
+// character layer separately and composites its texture onto the shared glass.
+export const CHARACTER_LAYER = 1;
 export const INTERIOR_LAYER = 2;
+export const OVERVIEW_ONLY_LAYER = 3;
 
 // A 3:2 crop from a virtual APS-C camera inside the room.
 // Reuse the room's renderer, lights and meshes. Read back only on a change of composition.
